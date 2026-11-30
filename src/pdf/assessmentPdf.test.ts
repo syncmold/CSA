@@ -639,7 +639,7 @@ describe('答案修改紀錄（Q155）', () => {
   // 品保單位的部門主管（第 4 關）在 09:03 把第 1-2 題的執行情形從「是」改成「否」，09:04 核准。
   const changes: AnswerChange[] = [
     {
-      id: 1, control_point_id: 'p2', assessing_unit_name: '品保單位', field: 'execution', old_value: 'yes', new_value: 'no',
+      id: 1, control_point_id: 'p2', section_id: null, assessing_unit_name: '品保單位', field: 'execution', old_value: 'yes', new_value: 'no',
       changed_by_emp_id: 'E4', changed_by_name: '簽核人4', step_id: 'step-4', step_position: 4, step_name: '部門主管－品保單位',
       branch_unit_name: '品保單位', changed_at: '2026-10-16T01:03:30+00:00',
     },
@@ -677,5 +677,49 @@ describe('答案修改紀錄（Q155）', () => {
     expect(changedWithout.map((p) => p.lines.slice(0, -1))).toEqual(plain.map((p) => p.lines.slice(0, -1)))
     // 「※ 尚屬滿意」 is the 整體結論's box as the reader sees it, not a change mark.
     expect(allText(unchanged)).not.toMatch(/？ ※|修改經過|答案修改紀錄|簽核前修改/)
+  }, 30_000)
+})
+
+describe('整組不適用（Q157）', () => {
+  const ticked = (note: string | null) => {
+    const input = pdfInput()
+    // 第 1 章：資材單位答第 1 題、品保單位答第 2 題；資材單位勾了整組不適用，第 1 題原本的答案不印。
+    input.assessment.assessment_section_na = [{ section_id: 's1', assessing_unit_name: '資材單位', not_applicable: true, note }]
+    return input
+  }
+
+  it('ticks 不適用 on the unit’s rows of the card, leaves 內控設計 and 滿意度 blank, and prints the 說明 under the card’s row', async () => {
+    const [page] = await render(ticked('本廠由總公司統一採購'))
+    const text = page!.lines.join('\n')
+    expect(text).toContain('◆ 供應商管理作業（資材單位 本題組不適用）')
+    expect(text).toContain('資材單位 不適用說明：本廠由總公司統一採購')
+    expect(checkedColumns(page!, '1. 原物料')).toEqual(['不適用'])
+    expect(page!.lines.find((l) => l.startsWith('1. 原物料'))).toContain('本題組不適用')
+    // 品保單位沒有勾，第 2 題照舊；第 2 章不受影響。
+    expect(checkedColumns(page!, '2. 供應商之評估')).toEqual(['無內控規範', '否', '需要加強'])
+    expect(text).toContain('◆ 請、採購作業\n')
+  }, 30_000)
+
+  it('prints an unticked card as before', async () => {
+    const input = ticked('說明留著')
+    input.assessment.assessment_section_na[0]!.not_applicable = false
+    const [page] = await render(input)
+    expect(page!.lines.join('\n')).not.toMatch(/本題組不適用|不適用說明/)
+    expect(checkedColumns(page!, '1. 原物料')).toEqual(['有內控規範', '是', '滿意'])
+  }, 30_000)
+
+  it('prints the changes of the card’s 整組不適用 under its row and on the 答案修改紀錄 page', async () => {
+    const changes: AnswerChange[] = [
+      {
+        id: 7, control_point_id: null, section_id: 's1', assessing_unit_name: '資材單位', field: 'not_applicable', old_value: 'false', new_value: 'true',
+        changed_by_emp_id: 'E2', changed_by_name: '簽核人2', step_id: 'step-2', step_position: 2, step_name: '部門主管－資材單位',
+        branch_unit_name: '資材單位', changed_at: '2026-10-16T01:03:30+00:00',
+      },
+    ]
+    const pages = await render({ ...ticked('本廠由總公司統一採購'), changes })
+    const text = allText(pages)
+    expect(text).toContain('※ 本題組不適用修改經過')
+    expect(text).toMatch(/2026-10-16 09:03\s+簽核人2（E2）・資材單位・部門主管\s+資材單位 本題組不適用：未勾選 → 勾選/)
+    expect(pages.at(-1)!.lines.join('\n')).toContain('第 1 章')
   }, 30_000)
 })

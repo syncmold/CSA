@@ -67,13 +67,15 @@
   "violationPoint": "第 {{section}} 章第 {{position}} 個控制要點：{{rule}}",
   "violationPointCode": "第 {{position}} 題：{{rule}}",
   "violationConclusion": "{{unit}} 整體結論：{{rule}}",
+  "violationSection": "第 {{section}} 章 {{unit}} 本題組不適用：{{rule}}",
   "rules": {
     "unanswered": "未作答完整",
     "improvement_required": "勾選「否」「無內控規範」「需要加強」或「不滿意」時須填改善措施",
     "explanation_required": "選「除下列事項外」時須填說明",
     "remark_required": "勾選「否」「需要加強」或「不滿意」時須填補充說明",
     "improvement_required_reverse": "反向題勾選「是」「無內控規範」「需要加強」或「不滿意」時須填改善措施",
-    "remark_required_reverse": "反向題勾選「是」「需要加強」或「不滿意」時須填補充說明"
+    "remark_required_reverse": "反向題勾選「是」「需要加強」或「不滿意」時須填補充說明",
+    "note_required": "勾選本題組不適用時須填不適用說明"
   },
   "errors": {
     "forbidden": "你沒有權限修改這些內容（可能已輪到下一關），請重新整理",
@@ -89,5 +91,21 @@
     "empty": "（空白）",
     "unknownPerson": "系統",
     "noStep": "非關卡"
+  },
+  "sectionNa": {
+    "toggle": "本單位整組不適用",
+    "noteLabel": "不適用說明（必填）",
+    "noteLabelUnit": "{{unit}} 不適用說明（必填）",
+    "notePlaceholder": "說明這一組為什麼不適用，例如：本廠為代工生產廠，無對外投資人與債權人往來。",
+    "noteAria": "第 {{section}} 章 {{unit}} 不適用說明",
+    "hint": "這 {{count}} 題一起記為「不適用」，滿意度不用填；取消勾選後，原本填的答案會回來。",
+    "readOnly": "{{unit}}：本題組不適用",
+    "readOnlyNote": "。說明：{{note}}",
+    "rowText": "本題組不適用",
+    "noChoice": "{{field}}：本題組不適用，不用填",
+    "field": "本題組不適用",
+    "note": "不適用說明",
+    "ticked": "勾選",
+    "unticked": "未勾選"
   }
 }

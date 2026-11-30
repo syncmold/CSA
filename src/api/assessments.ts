@@ -1,5 +1,5 @@
 // 自評表 (#4, answers since #5). Who may read one is decided by RLS (ADR-0001); this file only shapes queries.
-import type { Answer, UnitConclusion } from './answerModel'
+import type { Answer, SectionNaInput, UnitConclusion } from './answerModel'
 import { ASSESSMENT_TREE } from './assessmentQuery'
 import { fetchPeopleNames } from './people'
 import { supabase } from './supabase'
@@ -91,6 +91,8 @@ export interface Assessment {
   assessment_section: AssessmentSection[]
   assessment_step: AssessmentStep[]
   assessment_conclusion: UnitConclusion[]
+  /** 整組不適用 (Q157): one per card × 自評單位 that was ever ticked; RLS shows those of the units whose answers are visible. */
+  assessment_section_na: SectionNaInput[]
 }
 
 export interface AssessmentView extends Assessment {

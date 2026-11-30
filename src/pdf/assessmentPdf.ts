@@ -1,10 +1,19 @@
 // 匯出 PDF（方案A，#7）: one 自評表 snapshot, its answers and 簽核紀錄 in, the paper-shaped PDF out.
 import type { Content, TableCell, TableLayout, TDocumentDefinitions } from 'pdfmake/interfaces'
-import type { AnswerChange } from '../api/answerModel'
+import type { Answer, AnswerChange, SectionNa } from '../api/answerModel'
 import type { Assessment } from '../api/assessments'
 import type { Signoff } from '../api/signoffModel'
-import { changesByPoint, changesBySignoff, inChangedOrder } from '../domain/answerChanges'
-import { showsUnitColumn } from '../domain/answering'
+import { changesByPoint, changesBySection, changesBySignoff, inChangedOrder } from '../domain/answerChanges'
+import {
+  answerKey,
+  assessingUnits,
+  cardUnitRows,
+  NOT_APPLICABLE_ANSWER,
+  notApplicableRows,
+  savedSectionNa,
+  showsUnitColumn,
+  tickedUnits,
+} from '../domain/answering'
 import { cardNumber, outline, pointNumbers } from '../domain/outline'
 import { changedBy, changeRecordPage, whatChanged } from './changes'
 import { columnsFor, pointLine, sectionTitle, unitColumn, type PdfColumn, type PdfRow } from './columns'
@@ -28,7 +37,7 @@ import { conclusionBox, signatureSection } from './signatures'
 
 export type PdfAssessment = Pick<
   Assessment,
-  'template_name' | 'template_layout' | 'annual_cycle' | 'assessment_section' | 'assessment_step' | 'assessment_conclusion'
+  'template_name' | 'template_layout' | 'annual_cycle' | 'assessment_section' | 'assessment_step' | 'assessment_conclusion' | 'assessment_section_na'
 >
 
 export interface AssessmentPdfInput {
@@ -69,26 +78,37 @@ function headerRows(columns: PdfColumn[]): TableCell[][] {
 }
 
 /**
+ * What a row of a card ticked 整組不適用 prints (Q157): 不適用 ticked, 內控設計 and 滿意度 blank, and 「本題組不適用」 where
+ * the 改善措施／補充說明 goes; its 說明 prints once, under the card's row. The answer stored for it is not printed.
+ */
+const NOT_APPLICABLE_ROW: Answer = { ...NOT_APPLICABLE_ANSWER, improvement: '本題組不適用' }
+
+/**
  * The printed rows of one section: each control point once per 自評單位, or once when it has none (#46). `numbers`
  * is each control point's # in its card (domain/outline): the 原檔題號 as written, or its place, printed 「3.」.
+ * `notApplicable` holds the rows (answerKey) of a card ticked 整組不適用.
  */
 function pdfRows(
   points: PdfAssessment['assessment_section'][number]['assessment_control_point'],
   numbers: ReadonlyMap<string, string>,
   changed: ReadonlySet<string>,
+  notApplicable: ReadonlySet<string>,
 ): PdfRow[] {
   return byPosition(points).flatMap((point): PdfRow[] => {
     const number = point.code ?? `${numbers.get(point.id)}.`
     const units = byPosition(point.assessment_control_point_unit)
     if (units.length === 0) return [{ point, unit: null, answer: null, number, first: true, last: true }]
+    // A control point all of whose rows a 整組不適用 covers prints none of its answers, so none of their changes either:
+    // they stay on the 答案修改紀錄 page.
+    const covered = units.every((u) => notApplicable.has(answerKey(point.id, u.assessing_unit_name)))
     return units.map((u, i) => ({
       point,
       unit: u.assessing_unit_name,
-      answer: u.assessment_answer,
+      answer: notApplicable.has(answerKey(point.id, u.assessing_unit_name)) ? NOT_APPLICABLE_ROW : u.assessment_answer,
       number,
       first: i === 0,
       last: i === units.length - 1,
-      changed: changed.has(point.id),
+      changed: changed.has(point.id) && !covered,
     }))
   })
 }
@@ -109,6 +129,8 @@ function pointLabels(a: PdfAssessment): Map<string, string> {
 /** The changes printed in the control-point table, and what names their control points. */
 interface TableChanges {
   byPoint: ReadonlyMap<string, AnswerChange[]>
+  /** The changes of each card's 整組不適用 (Q157), by its 第一層 section. */
+  bySection: ReadonlyMap<string, AnswerChange[]>
   label: (controlPointId: string) => string
   withUnits: boolean
   layout: PdfAssessment['template_layout']
@@ -123,17 +145,39 @@ const CHANGE_ROW_INDENT = 8
  * The rows under a changed control point (Q155): 「※ 第 1-4 題修改經過」, then one line per change, oldest first, each
  * split like a long 改善措施 so that no row is taller than a page.
  */
-function changeRows(columns: PdfColumn[], pointId: string, changes: TableChanges): TableCell[][] {
+function changeRows(columns: PdfColumn[], row: PdfRow, changes: TableChanges): TableCell[][] {
+  const pointId = row.point.id
   const pointChanges = changes.byPoint.get(pointId)
-  if (!pointChanges?.length) return []
+  if (!row.changed || !pointChanges?.length) return []
+  return noteRows(columns, [`※ 第 ${changes.label(pointId)} 題修改經過`, ...pointChanges.map((c) => changeLine(c, changes))])
+}
+
+/** One change on a line: when, who at which 關卡, the 自評單位 (when the table has the column) and what changed. */
+function changeLine(c: AnswerChange, changes: TableChanges): string {
+  const unit = changes.withUnits ? `${c.assessing_unit_name} ` : ''
+  return `${formatSignedAt(c.changed_at, changes.timeZone)}　${changedBy(c)}　${unit}${whatChanged(c, changes.layout)}`
+}
+
+/**
+ * The rows under a card's row when it is ticked 整組不適用 (Q157): each ticked 自評單位's 不適用說明, then, with 簽核時間,
+ * the changes of its 整組不適用 (「※ 本題組不適用修改經過」).
+ */
+function sectionNaRows(
+  columns: PdfColumn[],
+  ticked: { unit: string; na: SectionNa }[],
+  withUnits: boolean,
+  changes: AnswerChange[] | undefined,
+  tableChanges: TableChanges | null,
+): TableCell[][] {
+  const notes = ticked.map(({ unit, na }) => `${withUnits ? `${unit} ` : ''}不適用說明：${na.note?.trim() || '（空白）'}`)
+  const changed = changes?.length && tableChanges ? ['※ 本題組不適用修改經過', ...changes.map((c) => changeLine(c, tableChanges))] : []
+  const lines = [...notes, ...changed]
+  return lines.length ? noteRows(columns, lines) : []
+}
+
+/** Lines of notes as one shaded box spanning the table, each split like a long 改善措施 so no row is taller than a page. */
+function noteRows(columns: PdfColumn[], lines: string[]): TableCell[][] {
   const width = CONTENT_WIDTH - POINT_CELL_PADDING.left - POINT_CELL_PADDING.right - 2 * RULE_WIDTH - CHANGE_ROW_INDENT
-  const lines = [
-    `※ 第 ${changes.label(pointId)} 題修改經過`,
-    ...pointChanges.map((c) => {
-      const unit = changes.withUnits ? `${c.assessing_unit_name} ` : ''
-      return `${formatSignedAt(c.changed_at, changes.timeZone)}　${changedBy(c)}　${unit}${whatChanged(c, changes.layout)}`
-    }),
-  ]
   // One box: no rule between its rows, only above the first and below the last (pdfmake's border is [left, top,
   // right, bottom]), as the paper's merged cell does for a control point's 自評單位 rows.
   const pieces = lines.flatMap((line) => splitForRows(line, width))
@@ -165,12 +209,20 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
   const columns = columnsFor(a.template_layout, showsUnitColumn(a.template_layout, a))
   const unitAt = columns.indexOf(unitColumn)
   const textWidth = pointTextWidth(columns)
+  const withUnits = unitAt >= 0
   const body: TableCell[][] = [...headerRows(columns)]
+  // 整組不適用 (Q157): the 自評單位 that ticked each card (only those with rows in it) and the rows it covers.
+  const sections = byPosition(a.assessment_section)
+  const cardRows = cardUnitRows(sections)
+  const sectionNa = savedSectionNa(a)
+  const notApplicable = notApplicableRows(cardRows, sectionNa)
+  const units = assessingUnits(a)
+  const tickedOn = (sectionId: string) => tickedUnits(sectionId, units, cardRows, (key) => sectionNa[key])
   // A section row per 章節, each 分段 set in by its level; the control points are numbered over their card (Q125).
-  const parts = outline(byPosition(a.assessment_section)).flatMap((card) => {
+  const parts = outline(sections).flatMap((card) => {
     const numbers = pointNumbers(card, (s) => s.assessment_control_point)
     const changed = new Set(changes?.byPoint.keys() ?? [])
-    const rowsOf = card.parts.map(({ section }) => pdfRows(section.assessment_control_point, numbers, changed))
+    const rowsOf = card.parts.map(({ section }) => pdfRows(section.assessment_control_point, numbers, changed, notApplicable))
     // A section row stays on the page of the first control point under it: its own, or for a 章節 that only heads
     // the 分段 after it, theirs (in the same card).
     return card.parts.map(({ section, level }, i) => ({
@@ -178,12 +230,14 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
       level,
       rows: rowsOf[i]!,
       pointsAt: card.parts.find((_, k) => k >= i && rowsOf[k]!.length > 0)?.section.id,
+      ticked: i === 0 ? tickedOn(section.id) : [],
     }))
   })
-  parts.forEach(({ section, level, rows, pointsAt }) => {
+  parts.forEach(({ section, level, rows, pointsAt, ticked }) => {
+    const naMark = ticked.length === 0 ? '' : withUnits ? `（${ticked.map((n) => n.unit).join('、')} 本題組不適用）` : '（本題組不適用）'
     body.push([
       {
-        text: sectionTitle(a.template_layout, { ...section, level }),
+        text: sectionTitle(a.template_layout, { ...section, level }) + naMark,
         color: SECTION_TITLE_COLOR,
         colSpan: columns.length,
         ...(level > 1 ? { margin: [(level - 1) * SUBSECTION_INDENT, 0, 0, 0] } : {}),
@@ -191,6 +245,7 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
       } as TableCell,
       ...columns.slice(1).map(() => ({ text: '' })),
     ])
+    body.push(...sectionNaRows(columns, ticked, withUnits, changes?.bySection.get(section.id), changes))
     // A long 改善措施 goes on in rows marked 「n.（續）」 that repeat the 自評單位 it belongs to, each short enough to fit one page.
     const pieces = rows.map((row) => columns.map((c) => (c.longText && typeof c.width === 'number' ? splitForRows(c.longText(row), c.width) : null)))
     const lineCount = pieces.map((p) => Math.max(1, ...p.map((piece) => piece?.length ?? 0)))
@@ -201,7 +256,7 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
       // 自評單位 rows as a table nested in the cells to the right, sharing the height evenly as on paper (#46).
       if (group.length > 1 && group.every((k) => lineCount[k] === 1)) {
         if (row.first) body.push(mergedRow(columns, group.map((k) => rows[k]!), textWidth, id))
-        if (row.first && changes) body.push(...changeRows(columns, row.point.id, changes))
+        if (row.first && changes) body.push(...changeRows(columns, row, changes))
         return
       }
       // With a continuation row among them the rows are not one block: the text stays in the first row and the rule
@@ -215,7 +270,7 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
           }),
         )
       }
-      if (row.last && changes) body.push(...changeRows(columns, row.point.id, changes))
+      if (row.last && changes) body.push(...changeRows(columns, row, changes))
     })
   })
   return {
@@ -349,14 +404,21 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
   const changes = input.withSignedAt ? inChangedOrder(input.changes) : []
   const labels = pointLabels(a)
   const label = (id: string) => labels.get(id) ?? '?'
+  // A change of a card's 整組不適用 (Q157) is named by the card: 「第 1 章」.
+  const cards = new Map(outline(byPosition(a.assessment_section)).map((card) => [card.parts[0]!.section.id, cardNumber(card)] as const))
+  const cardRef = (sectionId: string) => `第 ${cards.get(sectionId) ?? '?'} 章`
+  /** What a change is about, as the 答案修改紀錄 page's 題號 column names it: 「1-4」 or 「第 1 章」. */
+  const changeLabel = (c: AnswerChange) => (c.control_point_id !== null ? label(c.control_point_id) : cardRef(c.section_id))
+  /** The same in a sentence of the 簽核歷程: 「第 1-4 題」 or 「第 1 章」. */
+  const changeRef = (c: AnswerChange) => (c.control_point_id !== null ? `第 ${changeLabel(c)} 題` : changeLabel(c))
   const withUnits = showsUnitColumn(a.template_layout, a)
   const tableChanges: TableChanges | null = changes.length
-    ? { byPoint: changesByPoint(changes), label, withUnits, layout: a.template_layout, timeZone: input.timeZone }
+    ? { byPoint: changesByPoint(changes), bySection: changesBySection(changes), label, withUnits, layout: a.template_layout, timeZone: input.timeZone }
     : null
   const changedBefore = new Map(
     [...changesBySignoff(changes, input.signoffs)].map(([serial, stepChanges]) => [
       serial,
-      stepChanges.map((c) => `第 ${label(c.control_point_id)} 題${withUnits ? ` ${c.assessing_unit_name}` : ''} ${whatChanged(c, a.template_layout)}`),
+      stepChanges.map((c) => `${changeRef(c)}${withUnits ? ` ${c.assessing_unit_name}` : ''} ${whatChanged(c, a.template_layout)}`),
     ]),
   )
   return {
@@ -379,7 +441,7 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
         ? [{ stack: historyPage(input.signoffs, a.assessment_step, input.timeZone, changedBefore), pageBreak: 'before' as const }]
         : []),
       ...(changes.length
-        ? [{ stack: changeRecordPage(changes, a.template_layout, label, withUnits, input.timeZone), pageBreak: 'before' as const }]
+        ? [{ stack: changeRecordPage(changes, a.template_layout, changeLabel, withUnits, input.timeZone), pageBreak: 'before' as const }]
         : []),
     ],
   }

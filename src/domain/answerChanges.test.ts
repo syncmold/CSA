@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { AnswerChange } from '../api/answerModel'
 import type { Signoff } from '../api/signoffModel'
-import { changesByPoint, changesByRow, changesBySignoff, fieldLabelKey, inChangedOrder, saveCount } from './answerChanges'
-import { answerKey } from './answering'
+import { changesByPoint, changesByRow, changesBySectionNa, changesBySignoff, fieldLabelKey, inChangedOrder, saveCount } from './answerChanges'
+import { answerKey, sectionNaKey } from './answering'
 
 let nextId = 1
-const change = (over: Partial<AnswerChange>): AnswerChange => ({
-  id: nextId++, control_point_id: 'p1', assessing_unit_name: '資材', field: 'execution', old_value: 'yes', new_value: 'no',
-  changed_by_emp_id: 'C', changed_by_name: '林志明', step_id: 'step-2', step_position: 2, step_name: '部門主管', branch_unit_name: '資材',
-  changed_at: '2026-12-03T10:21:00+00:00', ...over,
-})
+const change = (over: Partial<AnswerChange>): AnswerChange =>
+  ({
+    id: nextId++, control_point_id: 'p1', section_id: null, assessing_unit_name: '資材', field: 'execution', old_value: 'yes', new_value: 'no',
+    changed_by_emp_id: 'C', changed_by_name: '林志明', step_id: 'step-2', step_position: 2, step_name: '部門主管', branch_unit_name: '資材',
+    changed_at: '2026-12-03T10:21:00+00:00', ...over,
+  }) as AnswerChange
 const signoff = (serial_no: number, step_id: string, signed_at: string, action: Signoff['action'] = 'approve'): Signoff => ({
   serial_no, step_id, step_position: Number(step_id.slice(5)), step_name: '關卡', action, signer_emp_id: 'C', signer_name: null,
   comment: null, return_to_position: null, signature_method: 'system_record', signed_at, voided_at: null,
@@ -64,5 +65,21 @@ describe('答案修改紀錄', () => {
     expect(fieldLabelKey('execution', true)).toBe('execution')
     expect(fieldLabelKey('execution', false)).toBe('assessmentResult')
     expect(fieldLabelKey('satisfaction', false)).toBe('satisfaction')
+  })
+})
+
+describe('整組不適用的修改紀錄（Q157）', () => {
+  const onCard = change({ control_point_id: null, section_id: 's1', field: 'not_applicable', old_value: 'false', new_value: 'true' } as Partial<AnswerChange>)
+  const onPoint = change({})
+
+  it('keeps a card’s changes apart from the answers’', () => {
+    expect([...changesByRow([onCard, onPoint]).values()].flat()).toEqual([onPoint])
+    expect([...changesByPoint([onCard, onPoint]).values()].flat()).toEqual([onPoint])
+    expect(Object.fromEntries(changesBySectionNa([onCard, onPoint]))).toEqual({ [sectionNaKey('s1', '資材')]: [onCard] })
+  })
+
+  it('names the tick and the 說明', () => {
+    expect(fieldLabelKey('not_applicable', true)).toBe('sectionNa.field')
+    expect(fieldLabelKey('note', false)).toBe('sectionNa.note')
   })
 })

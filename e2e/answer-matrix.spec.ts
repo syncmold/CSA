@@ -54,6 +54,7 @@ const ASSESSMENT = {
     { id: 'st4', position: 4, name: '稽核主管', step_group: 'audit_review', signer_emp_id: 'ZZ0004', editable_unit_name: null, branch_unit_name: null, state: 'pending' },
   ],
   assessment_conclusion: [],
+  assessment_section_na: [],
 }
 
 async function mockApi(page: Page) {

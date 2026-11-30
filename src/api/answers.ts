@@ -7,12 +7,16 @@ import { toWriteError } from './writeError'
 
 export * from './answerModel'
 
-/** 暫存: writes the given answers and 整體結論 in one transaction. A write outside the editable scope fails as a whole. */
+/**
+ * 暫存: writes the given answers, 整體結論 and 整組不適用 (Q157) in one transaction. A write outside the editable scope
+ * fails as a whole.
+ */
 export async function saveAnswers(assessmentId: string, payload: AnswerPayload): Promise<void> {
   const { error } = await supabase.rpc('save_assessment_answers', {
     p_assessment_id: assessmentId,
     p_answers: payload.answers,
     p_conclusions: payload.conclusions,
+    p_section_na: payload.sectionNa,
   })
   if (error) throw toWriteError(error)
 }

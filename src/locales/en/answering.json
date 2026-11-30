@@ -57,13 +57,15 @@
   "violationPoint": "Section {{section}}, control point {{position}}: {{rule}}",
   "violationPointCode": "Control point {{position}}: {{rule}}",
   "violationConclusion": "{{unit}} overall conclusion: {{rule}}",
+  "violationSection": "Section {{section}}, {{unit}} not applicable as a whole: {{rule}}",
   "rules": {
     "unanswered": "Not fully answered",
     "improvement_required": "Improvement actions are required when No, Not documented, Needs improvement or Dissatisfied is ticked",
     "explanation_required": "An explanation is required for \"except for the following\"",
     "remark_required": "Remarks are required when No, Needs improvement or Dissatisfied is ticked",
     "improvement_required_reverse": "On a reverse question, improvement actions are required when Yes, Not documented, Needs improvement or Dissatisfied is ticked",
-    "remark_required_reverse": "On a reverse question, remarks are required when Yes, Needs improvement or Dissatisfied is ticked"
+    "remark_required_reverse": "On a reverse question, remarks are required when Yes, Needs improvement or Dissatisfied is ticked",
+    "note_required": "A section marked not applicable needs an explanation"
   },
   "errors": {
     "forbidden": "You are not allowed to change this (the assessment may have moved on); please reload",
@@ -79,5 +81,21 @@
     "empty": "(blank)",
     "unknownPerson": "System",
     "noStep": "no step"
+  },
+  "sectionNa": {
+    "toggle": "Not applicable to my unit",
+    "noteLabel": "Why it does not apply (required)",
+    "noteLabelUnit": "{{unit}}: why it does not apply (required)",
+    "notePlaceholder": "Explain why this section does not apply, e.g. the plant has no dealings with outside investors or creditors.",
+    "noteAria": "Section {{section}}, {{unit}}: why it does not apply",
+    "hint": "These {{count}} questions are recorded as Not applicable, with no satisfaction level; untick to bring back the answers given before.",
+    "readOnly": "{{unit}}: not applicable as a whole",
+    "readOnlyNote": ". Why: {{note}}",
+    "rowText": "Section not applicable",
+    "noChoice": "{{field}}: not needed, section not applicable",
+    "field": "Section not applicable",
+    "note": "Why it does not apply",
+    "ticked": "ticked",
+    "unticked": "not ticked"
   }
 }

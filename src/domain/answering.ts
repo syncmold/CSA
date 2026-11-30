@@ -4,18 +4,22 @@
 import {
   DESIGN_OPTIONS,
   ELEMENT_EXECUTION_OPTIONS,
+  EMPTY_ANSWER,
   EMPTY_CONCLUSION,
+  EMPTY_SECTION_NA,
   EXECUTION_OPTIONS,
   SATISFACTION_OPTIONS,
   type Answer,
   type AnswerPayload,
   type Conclusion,
+  type SectionNa,
   type Violation,
   type ViolationRule,
 } from '../api/answerModel'
 import type { TFunction } from 'i18next'
-import type { AssessmentControlPoint, AssessmentView } from '../api/assessments'
+import type { AssessmentControlPoint, AssessmentSection, AssessmentView } from '../api/assessments'
 import type { TemplateLayout } from '../api/templates'
+import { outline } from './outline'
 
 /** A tick-box column of the paper form: which answer field, its options, and its i18n group in `answering`. */
 export interface ChoiceField {
@@ -126,10 +130,81 @@ export interface AnswerProgress {
   unanswered: string[]
 }
 
-/** 已答 a／b 題 over `rowKeys` (one 自評單位's rows in paper order) and what is left, from the answers on screen. */
-export function answerProgress(layout: TemplateLayout, rowKeys: readonly string[], answers: Readonly<Record<string, Answer>>): AnswerProgress {
-  const unanswered = rowKeys.filter((key) => !isAnswered(layout, answers[key]))
+/**
+ * 已答 a／b 題 over `rowKeys` (one 自評單位's rows in paper order) and what is left, from the answers on screen. A row in
+ * a card ticked 整組不適用 (`notApplicable`, Q157) counts as answered, as the database's my_answer_progress counts it.
+ */
+export function answerProgress(
+  layout: TemplateLayout,
+  rowKeys: readonly string[],
+  answers: Readonly<Record<string, Answer>>,
+  notApplicable: ReadonlySet<string> = new Set(),
+): AnswerProgress {
+  const unanswered = rowKeys.filter((key) => !notApplicable.has(key) && !isAnswered(layout, answers[key]))
   return { answered: rowKeys.length - unanswered.length, total: rowKeys.length, unanswered }
+}
+
+/** Identifies one card × 自評單位's 整組不適用 (Q157): the card's 第一層 section and the unit, like an answer row's key. */
+export const sectionNaKey = answerKey
+
+/** The card (its 第一層 section) and the 自評單位 a sectionNaKey names. */
+export function splitSectionNaKey(key: string): { section_id: string; assessing_unit_name: string | null } {
+  const { control_point_id: section_id, assessing_unit_name } = splitAnswerKey(key)
+  return { section_id, assessing_unit_name }
+}
+
+/** What a row of a card ticked 整組不適用 shows and prints (Q157): 不適用, nothing in 內控設計 or 滿意度. */
+export const NOT_APPLICABLE_ANSWER: Answer = { ...EMPTY_ANSWER, execution: 'not_applicable' }
+
+/**
+ * The 自評單位 that ticked 整組不適用 on the card `cardId`, in `units` order (paper order, assessingUnits), with their
+ * tick and 說明 from `naOf`: only units with rows in the card count, as only they get the tick (cardUnitRows).
+ */
+export function tickedUnits(
+  cardId: string,
+  units: readonly string[],
+  cardRows: ReadonlyMap<string, string[]>,
+  naOf: (key: string) => SectionNa | undefined,
+): { unit: string; key: string; na: SectionNa }[] {
+  return units.flatMap((unit) => {
+    const key = sectionNaKey(cardId, unit)
+    const na = naOf(key)
+    return cardRows.has(key) && na?.not_applicable ? [{ unit, key, na }] : []
+  })
+}
+
+/**
+ * Each card's rows (answerKey) of each 自評單位, its 分段 included, keyed by sectionNaKey (the card's 第一層 section ×
+ * the unit): what a 整組不適用 there covers (Q157). A card × unit without a row is not there: it gets no tick.
+ */
+export function cardUnitRows(sections: readonly AssessmentSection[]): Map<string, string[]> {
+  const rows = new Map<string, string[]>()
+  for (const card of outline(sections)) {
+    const head = card.parts[0]!.section.id
+    for (const { section } of card.parts) {
+      for (const r of answerRows(section.assessment_control_point)) {
+        if (!r.unit) continue
+        const key = sectionNaKey(head, r.unit)
+        rows.set(key, [...(rows.get(key) ?? []), r.key])
+      }
+    }
+  }
+  return rows
+}
+
+/**
+ * The answer rows (answerKey) a ticked 整組不適用 covers (Q157): every row of each card × 自評單位 ticked in `state`
+ * (keyed by sectionNaKey). The same rule as the database's is_section_not_applicable.
+ */
+export function notApplicableRows(cardRows: ReadonlyMap<string, string[]>, state: Readonly<Record<string, SectionNa>>): Set<string> {
+  return new Set([...cardRows].flatMap(([key, rows]) => (state[key]?.not_applicable ? rows : [])))
+}
+
+/** The 整組不適用 stored for the 自評表, keyed by sectionNaKey. */
+export function savedSectionNa(assessment: Pick<AssessmentView, 'assessment_section_na'>): Record<string, SectionNa> {
+  return Object.fromEntries(
+    assessment.assessment_section_na.map((n) => [sectionNaKey(n.section_id, n.assessing_unit_name), { not_applicable: n.not_applicable, note: n.note }]),
+  )
 }
 
 /**
@@ -156,39 +231,48 @@ export interface ViolationIndex {
   points: Map<string, ViolationRule[]>
   /** 自評單位 name → broken rules of its 整體結論 */
   conclusions: Map<string, ViolationRule[]>
+  /** sectionNaKey (card × 自評單位) → broken rules of its 整組不適用 (Q157) */
+  sections: Map<string, ViolationRule[]>
 }
 
-/** Groups the database's violation list by what the page highlights: a control point row or a 整體結論. */
+/** Groups the database's violation list by what the page highlights: a control point row, a 整體結論 or a card's 整組不適用. */
 export function indexViolations(violations: Violation[]): ViolationIndex {
-  const index: ViolationIndex = { points: new Map(), conclusions: new Map() }
+  const index: ViolationIndex = { points: new Map(), conclusions: new Map(), sections: new Map() }
   for (const v of violations) {
-    const [map, key] = v.kind === 'control_point' ? [index.points, v.control_point_id] : [index.conclusions, v.assessing_unit_name]
+    const [map, key] =
+      v.kind === 'control_point'
+        ? [index.points, v.control_point_id]
+        : v.kind === 'section'
+          ? [index.sections, sectionNaKey(v.section_id, v.assessing_unit_name)]
+          : [index.conclusions, v.assessing_unit_name]
     map.set(key, [...(map.get(key) ?? []), v.rule])
   }
   return index
 }
 
-/** Drops the highlights of a row the user has just edited: the database re-checks it on the next 送出. */
-export function clearViolations(
-  violations: Violation[],
-  edited: { controlPointId: string } | { assessingUnitName: string },
-): Violation[] {
-  const next = violations.filter((v) =>
-    'controlPointId' in edited
-      ? !(v.kind === 'control_point' && v.control_point_id === edited.controlPointId)
-      : !(v.kind === 'conclusion' && v.assessing_unit_name === edited.assessingUnitName),
-  )
+/** What the user has just edited: a control point row, a 整體結論, or a card's 整組不適用 (by sectionNaKey). */
+export type EditedPart = { controlPointId: string } | { assessingUnitName: string } | { sectionNaKey: string }
+
+/** Drops the highlights of what the user has just edited: the database re-checks it on the next 送出. */
+export function clearViolations(violations: Violation[], edited: EditedPart): Violation[] {
+  const next = violations.filter((v) => {
+    if ('controlPointId' in edited) return !(v.kind === 'control_point' && v.control_point_id === edited.controlPointId)
+    if ('sectionNaKey' in edited) return !(v.kind === 'section' && sectionNaKey(v.section_id, v.assessing_unit_name) === edited.sectionNaKey)
+    return !(v.kind === 'conclusion' && v.assessing_unit_name === edited.assessingUnitName)
+  })
   return next.length === violations.length ? violations : next
 }
 
 /**
  * What a 暫存 sends: only the rows (control point × 自評單位, keyed by answerKey) edited since the last 暫存, and the
- * 整體結論 if it was edited. Sending untouched rows would overwrite answers saved meanwhile from another tab with stale ones.
+ * 整體結論 if it was edited, and the 整組不適用 (sectionNaKey) edited (Q157). Sending untouched rows would overwrite answers
+ * saved meanwhile from another tab with stale ones.
  */
 export function buildPayload(
   answers: Readonly<Record<string, Answer>>,
   editedRows: ReadonlySet<string>,
   conclusion: { unit: string; value: Conclusion | undefined; edited: boolean } | null,
+  sectionNa: { state: Readonly<Record<string, SectionNa>>; edited: ReadonlySet<string> } = { state: {}, edited: new Set() },
 ): AnswerPayload {
   return {
     answers: [...editedRows].flatMap((key) => {
@@ -198,5 +282,9 @@ export function buildPayload(
       return answer && assessing_unit_name !== null ? [{ control_point_id, assessing_unit_name, ...answer }] : []
     }),
     conclusions: conclusion?.edited ? [{ assessing_unit_name: conclusion.unit, ...(conclusion.value ?? EMPTY_CONCLUSION) }] : [],
+    sectionNa: [...sectionNa.edited].flatMap((key) => {
+      const { section_id, assessing_unit_name } = splitSectionNaKey(key)
+      return assessing_unit_name === null ? [] : [{ section_id, assessing_unit_name, ...(sectionNa.state[key] ?? EMPTY_SECTION_NA) }]
+    }),
   }
 }

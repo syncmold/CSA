@@ -107,6 +107,7 @@ export function pdfInput(overrides: Partial<AssessmentPdfInput> = {}): Assessmen
         { assessing_unit_name: '資材單位', conclusion: 'satisfied', exceptions: null },
         { assessing_unit_name: '品保單位', conclusion: 'satisfied_except', exceptions: '供應商評估頻率不足' },
       ],
+      assessment_section_na: [],
     },
     ...overrides,
   }

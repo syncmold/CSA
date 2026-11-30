@@ -139,7 +139,7 @@ describe('可編輯範圍', () => {
     const me = await as(EMP.checker)
     const { data, error } = await save(me, [answer('p1')], [{ assessing_unit_name: UNIT.a, conclusion: 'satisfied' }])
     expect(error).toBeNull()
-    expect(data).toEqual({ ok: true, answers: 1, conclusions: 1 })
+    expect(data).toEqual({ ok: true, answers: 1, conclusions: 1, section_na: 0 })
     expect(await answerOf('p1')).toMatchObject({ ...COMPLETE, updated_by: EMP.checker })
   })
 

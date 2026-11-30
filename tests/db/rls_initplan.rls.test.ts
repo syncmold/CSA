@@ -46,6 +46,6 @@ describe('RLS 的身分判斷每個查詢只算一次', () => {
     const perRow = new RegExp(`(?<![\\w.])(public\\.)?(${functions.join('|')})\\(`)
     expect(policies.filter((p) => perRow.test(p.expr)).map((p) => `${p.policy}: ${p.expr}`)).toEqual([])
     expect(policies.filter((p) => p.expr.includes('my_visible_assessment_ids')).length).toBe(8)
-    expect(policies.filter((p) => p.expr.includes('my_visible_answer_units')).length).toBe(3)
+    expect(policies.filter((p) => p.expr.includes('my_visible_answer_units')).length).toBe(4)
   })
 })

@@ -49,6 +49,7 @@ const ASSESSMENT = {
     { id: 'st2', position: 2, name: '稽核主管', step_group: 'audit_review', signer_emp_id: 'ZZ0004', editable_unit_name: null, branch_unit_name: null, state: 'pending' },
   ],
   assessment_conclusion: [],
+  assessment_section_na: [],
 }
 /** The same two questions on a 控制活動類 自評表, whose free-text column is 改善措施. */
 const ACTIVITY_ASSESSMENT = { ...ASSESSMENT, id: '00000000-0000-0000-0000-000000000235', template_code: 'SY-07', template_name: '投資循環', template_layout: 'control_activity' }

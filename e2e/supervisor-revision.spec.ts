@@ -37,9 +37,10 @@ const ASSESSMENT = {
     { id: 'st3', position: 3, name: '稽核主管', step_group: 'audit_review', signer_emp_id: 'ZZ0004', editable_unit_name: null, branch_unit_name: null, state: 'pending' },
   ],
   assessment_conclusion: [{ assessing_unit_name: UNIT, conclusion: 'satisfied', exceptions: null }],
+  assessment_section_na: [],
 }
 const CHANGE = {
-  id: 1, control_point_id: 'a2', assessing_unit_name: UNIT, field: 'execution', old_value: 'no', new_value: 'yes',
+  id: 1, control_point_id: 'a2', section_id: null, assessing_unit_name: UNIT, field: 'execution', old_value: 'no', new_value: 'yes',
   changed_by_emp_id: EMPLOYEE.emp_id, changed_by_name: '林志明', step_id: 'st2', step_position: 2, step_name: `部門主管－${UNIT}`,
   branch_unit_name: UNIT, changed_at: '2026-12-03T02:21:00+00:00',
 }
@@ -102,7 +103,7 @@ test.describe('部門主管修改答案', () => {
 
     await panel.getByTestId('save-answers').click()
     await expect.poll(() => rpcCalls(writes, 'save_assessment_answers')).toEqual([
-      { p_assessment_id: ASSESSMENT.id, p_answers: [{ control_point_id: 'a1', assessing_unit_name: UNIT, ...DONE, execution: 'no' }], p_conclusions: [] },
+      { p_assessment_id: ASSESSMENT.id, p_answers: [{ control_point_id: 'a1', assessing_unit_name: UNIT, ...DONE, execution: 'no' }], p_conclusions: [], p_section_na: [] },
     ])
     await expect(panel.getByTestId('signoff-unsaved')).toHaveCount(0)
     await expect(panel.getByTestId('open-approve')).toBeEnabled()

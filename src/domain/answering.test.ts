@@ -9,12 +9,15 @@ import {
   answerRows,
   assessingUnits,
   buildPayload,
+  cardUnitRows,
   choiceFields,
   clearViolations,
   indexViolations,
   isAnswered,
   matrixHeader,
   nextUnanswered,
+  notApplicableRows,
+  sectionNaKey,
   showsUnitColumn,
   splitAnswerKey,
   unitOnlyRows,
@@ -44,10 +47,10 @@ const point = (id: string, position: number, units: string[]) => ({
   is_reverse: false,
   assessment_control_point_unit: units.map((assessing_unit_name, i) => ({ position: i + 1, assessing_unit_name, assessment_answer: null })),
 })
-const section = (position: number, points: ReturnType<typeof point>[]) => ({
+const section = (position: number, points: ReturnType<typeof point>[], level = 1) => ({
   id: `s${position}`,
   position,
-  level: 1,
+  level,
   code: null,
   name: '',
   assessment_control_point: points,
@@ -137,6 +140,7 @@ describe('buildPayload', () => {
     expect(payload).toEqual({
       answers: [{ control_point_id: 'p2', assessing_unit_name: '品保單位', design: null, execution: 'no', satisfaction: null, improvement: '加強' }],
       conclusions: [],
+      sectionNa: [],
     })
   })
 
@@ -146,7 +150,54 @@ describe('buildPayload', () => {
   })
 
   it('sends nothing for a read-only sheet', () => {
-    expect(buildPayload(answers, new Set(), null)).toEqual({ answers: [], conclusions: [] })
+    expect(buildPayload(answers, new Set(), null)).toEqual({ answers: [], conclusions: [], sectionNa: [] })
+  })
+
+  it('sends each edited 整組不適用 with its card and 自評單位, unticked ones too (Q157)', () => {
+    const state = { [sectionNaKey('s1', '品保單位')]: { not_applicable: false, note: '本廠沒有' } }
+    const payload = buildPayload(answers, new Set(), null, { state, edited: new Set([sectionNaKey('s1', '品保單位'), sectionNaKey('s2', '品保單位')]) })
+    expect(payload.sectionNa).toEqual([
+      { section_id: 's1', assessing_unit_name: '品保單位', not_applicable: false, note: '本廠沒有' },
+      { section_id: 's2', assessing_unit_name: '品保單位', not_applicable: false, note: null },
+    ])
+  })
+})
+
+describe('整組不適用 (Q157)', () => {
+  // 第一張卡片 s1，底下的分段 s2；第二張卡片 s3。
+  const sections = [
+    section(1, [point('p1', 1, ['資材單位', '品保單位'])]),
+    section(2, [point('p2', 1, ['資材單位'])], 2),
+    section(3, [point('p3', 1, ['資材單位'])]),
+  ]
+  const cards = cardUnitRows(sections)
+
+  it('gathers each card’s rows of each 自評單位, its 分段 included', () => {
+    expect(Object.fromEntries(cards)).toEqual({
+      [sectionNaKey('s1', '資材單位')]: [answerKey('p1', '資材單位'), answerKey('p2', '資材單位')],
+      [sectionNaKey('s1', '品保單位')]: [answerKey('p1', '品保單位')],
+      [sectionNaKey('s3', '資材單位')]: [answerKey('p3', '資材單位')],
+    })
+  })
+
+  it('covers the rows of the ticked card × 自評單位 only, and none once unticked', () => {
+    const ticked = { [sectionNaKey('s1', '資材單位')]: { not_applicable: true, note: null } }
+    expect([...notApplicableRows(cards, ticked)]).toEqual([answerKey('p1', '資材單位'), answerKey('p2', '資材單位')])
+    expect(notApplicableRows(cards, { [sectionNaKey('s1', '資材單位')]: { not_applicable: false, note: '說明' } }).size).toBe(0)
+  })
+
+  it('counts the covered rows as answered, whatever their answers', () => {
+    const keys = [answerKey('p1', '資材單位'), answerKey('p2', '資材單位'), answerKey('p3', '資材單位')]
+    const covered = new Set([answerKey('p1', '資材單位'), answerKey('p2', '資材單位')])
+    expect(answerProgress('control_activity', keys, {}, covered)).toEqual({ answered: 2, total: 3, unanswered: [answerKey('p3', '資材單位')] })
+  })
+
+  it('indexes and clears the violation of a card’s 不適用說明', () => {
+    const missing: Violation = { kind: 'section', section_id: 's1', section_position: 1, assessing_unit_name: '資材單位', rule: 'note_required' }
+    const list = [...VIOLATIONS, missing]
+    expect(Object.fromEntries(indexViolations(list).sections)).toEqual({ [sectionNaKey('s1', '資材單位')]: ['note_required'] })
+    expect(clearViolations(list, { sectionNaKey: sectionNaKey('s1', '資材單位') })).toEqual(VIOLATIONS)
+    expect(clearViolations(list, { sectionNaKey: sectionNaKey('s1', '品保單位') })).toBe(list)
   })
 })
 

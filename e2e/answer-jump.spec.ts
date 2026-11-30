@@ -78,6 +78,7 @@ function assessment({
       { id: 'st4', position: 4, name: '稽核主管', step_group: 'audit_review', signer_emp_id: 'ZZ0001', editable_unit_name: null, branch_unit_name: null, state: 'pending' },
     ],
     assessment_conclusion: concluded ? [{ assessing_unit_name: MINE, conclusion: 'satisfied', exceptions: null }] : [],
+    assessment_section_na: [],
   }
 }
 

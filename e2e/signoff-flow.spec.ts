@@ -54,6 +54,7 @@ function assessment(count: number) {
       step(branchSteps.length + 4, '稽核主管', null, 'pending', 'audit_review'),
     ],
     assessment_conclusion: [],
+    assessment_section_na: [],
   }
 }
 

@@ -1,7 +1,7 @@
 // 答案修改紀錄 on the PDF with 簽核時間 (Q155): under each changed control point, under each sign-off of the 簽核歷程,
 // and as the last page. The PDF is printed in 繁中 only (Q20), so the labels are written here as on the paper.
 import type { Content, TableCell } from 'pdfmake/interfaces'
-import type { AnswerChange, AnswerField } from '../api/answerModel'
+import type { AnswerChange, AnswerField, SectionNaField } from '../api/answerModel'
 import type { TemplateLayout } from '../api/templates'
 import { inChangedOrder } from '../domain/answerChanges'
 import { formatSigner, stepLabel } from '../domain/signoff'
@@ -22,21 +22,24 @@ const VALUE_TEXT: Record<string, string> = {
   dissatisfied: '不滿意',
 }
 
-/** The changed column as each 版型's paper heads it. */
-export function fieldText(field: AnswerField, layout: TemplateLayout): string {
+/** The changed column as each 版型's paper heads it; a card's 整組不適用 (Q157) changes its tick or its 說明. */
+export function fieldText(field: AnswerField | SectionNaField, layout: TemplateLayout): string {
   const isControlActivity = layout === 'control_activity'
   return {
     design: '內部控制制度設計',
     execution: isControlActivity ? '內部控制制度執行情形' : '評估結果',
     satisfaction: '滿意度',
     improvement: isControlActivity ? '改善措施' : '補充說明',
+    not_applicable: '本題組不適用',
+    note: '不適用說明',
   }[field]
 }
 
-/** A value before or after: the paper's word for a choice, the text as typed, or 「（空白）」. */
+/** A value before or after: the paper's word for a choice, the text as typed, 勾選／未勾選 for 整組不適用, or 「（空白）」. */
 export function valueText(c: AnswerChange, value: string | null): string {
   if (value === null) return '（空白）'
-  return c.field === 'improvement' ? value : (VALUE_TEXT[value] ?? value)
+  if (c.field === 'not_applicable') return value === 'true' ? '勾選' : '未勾選'
+  return c.field === 'improvement' || c.field === 'note' ? value : (VALUE_TEXT[value] ?? value)
 }
 
 /** Who changed it: 「林志明（A1234）」, or 「系統」 for a write that no signed-in employee made. */
@@ -56,13 +59,13 @@ export function whatChanged(c: AnswerChange, layout: TemplateLayout): string {
 }
 
 /**
- * The 答案修改紀錄 page: every change in the order made. `pointLabel` names a control point as the table numbers it
- * (「1-4」, or its 原檔題號); the 自評單位 column is there only when the table has one.
+ * The 答案修改紀錄 page: every change in the order made. `label` names what changed as the table numbers it: a control
+ * point (「1-4」, or its 原檔題號) or a card's 整組不適用 (Q157); the 自評單位 column is there only when the table has one.
  */
 export function changeRecordPage(
   changes: readonly AnswerChange[],
   layout: TemplateLayout,
-  pointLabel: (controlPointId: string) => string,
+  label: (change: AnswerChange) => string,
   withUnits: boolean,
   timeZone: string,
 ): Content[] {
@@ -73,7 +76,7 @@ export function changeRecordPage(
     head,
     ...inChangedOrder(changes).map((c): TableCell[] => [
       { text: formatSignedAt(c.changed_at, timeZone) },
-      { text: pointLabel(c.control_point_id), alignment: 'center' },
+      { text: label(c), alignment: 'center' },
       ...(withUnits ? [{ text: c.assessing_unit_name }] : []),
       { text: fieldText(c.field, layout) },
       { text: valueText(c, c.old_value) },

@@ -8,7 +8,8 @@ export const ASSESSMENT_TREE =
   'assessment_control_point(id,position,code,text,is_reverse,' +
   'assessment_control_point_unit(position,assessing_unit_name,assessment_answer(design,execution,satisfaction,improvement)))),' +
   'assessment_step(id,position,name,step_group,signer_emp_id,editable_unit_name,branch_unit_name,state),' +
-  'assessment_conclusion(assessing_unit_name,conclusion,exceptions)'
+  'assessment_conclusion(assessing_unit_name,conclusion,exceptions),' +
+  'assessment_section_na(section_id,assessing_unit_name,not_applicable,note)'
 
 /** 簽核歷程 (#6): every 簽核紀錄 of a 自評表, voided ones included; the page orders them by signed_at, serial_no. */
 export const SIGNOFF_COLUMNS =

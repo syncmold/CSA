@@ -3,7 +3,17 @@ import type { ColumnsType, ColumnType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CONCLUSION_OPTIONS, EMPTY_ANSWER, type Answer, type AnswerChange, type Conclusion, type Violation, type ViolationRule } from '../api/answers'
+import {
+  CONCLUSION_OPTIONS,
+  EMPTY_ANSWER,
+  EMPTY_SECTION_NA,
+  type Answer,
+  type AnswerChange,
+  type Conclusion,
+  type SectionNa,
+  type Violation,
+  type ViolationRule,
+} from '../api/answers'
 import type { AssessmentSection, AssessmentView } from '../api/assessments'
 import { WriteError } from '../api/writeError'
 import {
@@ -11,18 +21,24 @@ import {
   answerRows,
   assessingUnits,
   buildPayload,
+  cardUnitRows,
   choiceFields,
   clearViolations,
   indexViolations,
   matrixHeader,
   nextUnanswered,
+  notApplicableRows,
+  NOT_APPLICABLE_ANSWER,
+  savedSectionNa,
+  sectionNaKey,
+  tickedUnits,
   showsUnitColumn,
   splitAnswerKey,
   unitOnlyRows,
   type AnswerRow,
   type ChoiceField,
 } from '../domain/answering'
-import { changesByRow, fieldLabelKey, saveCount } from '../domain/answerChanges'
+import { changesByRow, changesBySectionNa, fieldLabelKey, saveCount } from '../domain/answerChanges'
 import { errorText } from '../domain/errors'
 import { cardNumber, cardTitle, isSubheading, numberColumnWidth, outline, outlineRows, pointNumbers, type SubheadingRow } from '../domain/outline'
 import { advanceMessageKey, formatSigner, myAnswerStep, myRevisableUnit, stepLabel } from '../domain/signoff'
@@ -37,6 +53,14 @@ type Notify = ReturnType<typeof message.useMessage>[0]
 const VIOLATION_STYLE = { background: INK.red.background } as const
 /** Background of the rows the signed-in employee may answer, so they stand out among the read-only ones. */
 const EDITABLE_STYLE = { background: SHEET.editableRow } as const
+/** Rows of a card ticked 整組不適用 (Q157): greyed out, nothing to answer on them. */
+const NOT_APPLICABLE_STYLE = { background: INK.grey.background, color: INK.grey.color } as const
+/** The 不適用說明 box under a card's title (Q157), in the editable rows' purple. */
+const SECTION_NA_STYLE: CSSProperties = {
+  padding: '8px var(--csa-card-pad)',
+  background: palette.selectedBg,
+  borderBottom: `1px solid ${palette.border}`,
+}
 /** Header text keeps the line breaks the `headers` translations put between words. */
 const HEADER_STYLE = { whiteSpace: 'pre-line' } as const
 /** One tick-box column, narrow enough that a whole 控制活動類 row fits a laptop screen (the header carries the option). */
@@ -159,7 +183,10 @@ export function AnswerSheet({
   const revisableUnit = myRevisableUnit(a)
   const changes = useAnswerChanges(a.id)
   const rowChanges = useMemo(() => changesByRow(changes.data ?? []), [changes.data])
+  const sectionNaChanges = useMemo(() => changesBySectionNa(changes.data ?? []), [changes.data])
   const isControlActivity = a.template_layout === 'control_activity'
+  // The unit whose answers, and 整組不適用 (Q157), this employee may change now: the one they answer, or a 主管's (Q155).
+  const writableUnit = editableUnit ?? revisableUnit
 
   const sections = useMemo(() => a.assessment_section.map((s) => ({ ...s, rows: answerRows(s.assessment_control_point) })), [a.assessment_section])
   // 只看我的題目 (#134): off on every visit, not remembered. Hiding rows changes nothing else: 已答, 下一題未填 and
@@ -231,6 +258,22 @@ export function AnswerSheet({
   // Rows edited since the last 暫存: only these are sent, so another tab's newer answers are not overwritten.
   const [editedRows, setEditedRows] = useState<ReadonlySet<string>>(new Set())
   const [conclusionEdited, setConclusionEdited] = useState(false)
+  // 整組不適用 (Q157), by sectionNaKey (card × 自評單位): the writable unit's start from what is saved and change on
+  // screen; the other units' keep showing what is saved, as their answers do.
+  const cardRows = useMemo(() => cardUnitRows(a.assessment_section), [a.assessment_section])
+  const savedNa = useMemo(() => savedSectionNa(a), [a])
+  const [sectionNa, setSectionNa] = useState(savedNa)
+  const [editedNa, setEditedNa] = useState<ReadonlySet<string>>(new Set())
+  const naOf = useCallback(
+    (key: string): SectionNa | undefined => (splitAnswerKey(key).assessing_unit_name === writableUnit ? sectionNa : savedNa)[key],
+    [sectionNa, savedNa, writableUnit],
+  )
+  const shownNa = useMemo(
+    () => Object.fromEntries([...cardRows.keys()].flatMap((key) => (naOf(key) ? [[key, naOf(key)!]] : []))),
+    [cardRows, naOf],
+  )
+  // The rows a ticked 整組不適用 covers: nothing to answer on them, and they count as answered.
+  const naRows = useMemo(() => notApplicableRows(cardRows, shownNa), [cardRows, shownNa])
   const [violations, setViolations] = useState<Violation[]>([])
   const [submitRound, setSubmitRound] = useState(0)
   // Which action reported the violations on screen: a 送出 (自行檢查人員) or a refused 核准 (部門主管, Q155).
@@ -239,11 +282,11 @@ export function AnswerSheet({
   const conclusionsRef = useRef<HTMLDivElement>(null)
 
   // The latest state for 暫存, which can run right after a text box commits on blur in the same click.
-  const latest = useRef({ answers, conclusions, editedRows, conclusionEdited })
-  latest.current = { answers, conclusions, editedRows, conclusionEdited }
+  const latest = useRef({ answers, conclusions, editedRows, conclusionEdited, sectionNa, editedNa })
+  latest.current = { answers, conclusions, editedRows, conclusionEdited, sectionNa, editedNa }
 
   // Q135 (3): a failed 匯出 import must not reload away answers not yet 暫存.
-  const unsaved = editedRows.size > 0 || conclusionEdited
+  const unsaved = editedRows.size > 0 || conclusionEdited || editedNa.size > 0
   useEffect(() => {
     holdReloadsWhile(unsaved)
     return () => holdReloadsWhile(false)
@@ -289,6 +332,18 @@ export function AnswerSheet({
   )
   const commitImprovement = useCallback((key: string, text: string) => setAnswer(key, { improvement: text }), [setAnswer])
   const commitExceptions = useCallback((unit: string, text: string) => setConclusion(unit, { exceptions: text }), [setConclusion])
+  const markNa = useCallback((key: string) => {
+    setEditedNa((prev) => (prev.has(key) ? prev : new Set(prev).add(key)))
+    setViolations((prev) => clearViolations(prev, { sectionNaKey: key }))
+  }, [])
+  const setNa = useCallback(
+    (key: string, patch: Partial<SectionNa>) => {
+      setSectionNa((prev) => ({ ...prev, [key]: { ...(prev[key] ?? EMPTY_SECTION_NA), ...patch } }))
+      markNa(key)
+    },
+    [markNa],
+  )
+  const commitNaNote = useCallback((key: string, text: string) => setNa(key, { note: text }), [setNa])
 
   useEffect(() => {
     if (submitRound > 0) violationsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -300,7 +355,7 @@ export function AnswerSheet({
     () => (editableUnit ? sections.flatMap((s) => s.rows.filter((r) => r.unit === editableUnit).map((r) => r.key)) : []),
     [sections, editableUnit],
   )
-  const progress = useMemo(() => answerProgress(a.template_layout, myRowKeys, answers), [a.template_layout, myRowKeys, answers])
+  const progress = useMemo(() => answerProgress(a.template_layout, myRowKeys, answers, naRows), [a.template_layout, myRowKeys, answers, naRows])
   const allAnswered = progress.unanswered.length === 0
   const conclusionOpen = !!editableUnit && !conclusions[editableUnit]?.conclusion
   const allDone = allAnswered && !conclusionOpen
@@ -341,11 +396,13 @@ export function AnswerSheet({
       sent.answers,
       sent.editedRows,
       editableUnit ? { unit: editableUnit, value: sent.conclusions[editableUnit], edited: sent.conclusionEdited } : null,
+      { state: sent.sectionNa, edited: sent.editedNa },
     )
-    if (payload.answers.length === 0 && payload.conclusions.length === 0) return
+    if (payload.answers.length === 0 && payload.conclusions.length === 0 && payload.sectionNa.length === 0) return
     await save.mutateAsync(payload)
     const now = latest.current
     setEditedRows((prev) => new Set([...prev].filter((key) => now.answers[key] !== sent.answers[key])))
+    setEditedNa((prev) => new Set([...prev].filter((key) => now.sectionNa[key] !== sent.sectionNa[key])))
     if (editableUnit && now.conclusions[editableUnit] === sent.conclusions[editableUnit]) setConclusionEdited(false)
   }
 
@@ -402,12 +459,100 @@ export function AnswerSheet({
     if (label && codedPoints.has(v.control_point_id)) return t('violationPointCode', { position: label.number, rule })
     return t('violationPoint', { section: label?.section ?? v.section_position, position: label?.number ?? v.position, rule })
   }
-  const isEditable = (r: AnswerRow) => !!r.unit && (r.unit === editableUnit || r.unit === revisableUnit)
-  const answerOf = (r: AnswerRow) => (isEditable(r) ? answers : savedAnswers)[r.key]
+  const cardLabels = useMemo(() => new Map(cards.map((card) => [card.key, card.label] as const)), [cards])
+  const violationSectionText = (v: Extract<Violation, { kind: 'section' }>) =>
+    t('violationSection', { section: cardLabels.get(v.section_id) ?? v.section_position, unit: v.assessing_unit_name, rule: ruleText(v.rule) })
+  const isNotApplicable = (r: AnswerRow) => naRows.has(r.key)
+  const isEditable = (r: AnswerRow) => !!r.unit && (r.unit === editableUnit || r.unit === revisableUnit) && !isNotApplicable(r)
+  const answerOf = (r: AnswerRow) => (isNotApplicable(r) ? NOT_APPLICABLE_ANSWER : (isEditable(r) ? answers : savedAnswers)[r.key])
   const brokenRules = (r: AnswerRow) => (isEditable(r) ? index.points.get(r.point.id) : undefined)
-  const rowStyle = (r: AnswerRow): CSSProperties | undefined => (brokenRules(r) ? VIOLATION_STYLE : isEditable(r) ? EDITABLE_STYLE : undefined)
+  const rowStyle = (r: AnswerRow): CSSProperties | undefined =>
+    brokenRules(r) ? VIOLATION_STYLE : isNotApplicable(r) ? NOT_APPLICABLE_STYLE : isEditable(r) ? EDITABLE_STYLE : undefined
   const fields = useMemo(() => choiceFields(a.template_layout), [a.template_layout])
   const withUnitColumn = showsUnitColumn(a.template_layout, a)
+
+  /**
+   * 「本單位整組不適用」 on a card's title (Q157): for the writable unit, on a card with rows of it. Ticking it drops what
+   * a refused 送出 said about the rows it now covers: they need no answer any more.
+   */
+  const naToggle = (cardKey: string) => {
+    const key = writableUnit ? sectionNaKey(cardKey, writableUnit) : null
+    const rows = key ? cardRows.get(key) : undefined
+    if (!key || !rows) return null
+    return (
+      <Checkbox
+        checked={!!sectionNa[key]?.not_applicable}
+        onChange={(e) => {
+          setNa(key, { not_applicable: e.target.checked })
+          if (e.target.checked) {
+            setViolations((prev) => rows.reduce((list, row) => clearViolations(list, { controlPointId: splitAnswerKey(row).control_point_id }), prev))
+          }
+        }}
+        data-testid="section-na-toggle"
+      >
+        {t('sectionNa.toggle')}
+      </Checkbox>
+    )
+  }
+  /**
+   * The 答案修改紀錄 of a card's 整組不適用 for each unit not ticked now (Q157), on the card's title: a ticked one shows
+   * them in its box, and an unticked one would otherwise hide that it was ever ticked.
+   */
+  const naChangesWhenUnticked = (cardKey: string) =>
+    assessingUnits(a).flatMap((unit) => {
+      const key = sectionNaKey(cardKey, unit)
+      return naOf(key)?.not_applicable ? [] : [<ChangesTag key={unit} changes={sectionNaChanges.get(key)} fields={fields} isControlActivity={isControlActivity} />]
+    })
+  /**
+   * Under a card's title, one box per 自評單位 that ticked 整組不適用 (Q157): the writable unit types its 不適用說明 there,
+   * the others' show as text. Each has its 答案修改紀錄 and, after a refused 送出／核准, what is missing.
+   */
+  const naNotes = (card: { key: string; label: string }) =>
+    tickedUnits(card.key, assessingUnits(a), cardRows, naOf).map(({ unit, key, na }) => {
+      const writable = unit === writableUnit
+      const broken = writable ? index.sections.get(key) : undefined
+      return (
+        <Flex
+          key={unit}
+          vertical
+          gap={4}
+          style={broken ? { ...SECTION_NA_STYLE, ...VIOLATION_STYLE } : SECTION_NA_STYLE}
+          data-testid="section-na"
+          data-unit={unit}
+          data-violation={broken ? 'true' : 'false'}
+        >
+          {writable ? (
+            <>
+              <Typography.Text style={{ fontWeight: 500 }}>
+                {withUnitColumn ? t('sectionNa.noteLabelUnit', { unit }) : t('sectionNa.noteLabel')}
+              </Typography.Text>
+              <CommitTextArea
+                id={key}
+                value={na.note}
+                minRows={2}
+                placeholder={t('sectionNa.notePlaceholder')}
+                label={t('sectionNa.noteAria', { section: card.label, unit })}
+                onTouch={markNa}
+                onCommit={commitNaNote}
+                testId="section-na-note"
+              />
+              <Typography.Text type="secondary">{t('sectionNa.hint', { count: cardRows.get(key)!.length })}</Typography.Text>
+            </>
+          ) : (
+            <Typography.Text style={{ whiteSpace: 'pre-wrap' }}>
+              {t('sectionNa.readOnly', { unit })}
+              {na.note ? t('sectionNa.readOnlyNote', { note: na.note }) : ''}
+            </Typography.Text>
+          )}
+          <ChangesTag changes={sectionNaChanges.get(key)} fields={fields} isControlActivity={isControlActivity} />
+          {broken?.map((rule) => (
+            <Typography.Text key={rule} type="danger" data-testid="section-na-violation">
+              {ruleText(rule)}
+            </Typography.Text>
+          ))}
+        </Flex>
+      )
+    })
 
   const columnsFor = (card: { label: string; numbers: ReadonlyMap<string, string>; headingCodes: (string | null)[] }): ColumnsType<AnswerRow> => {
     const numberOf = (r: AnswerRow) => card.numbers.get(r.point.id)
@@ -441,6 +586,10 @@ export function AnswerSheet({
               onCommit={commitImprovement}
               testId="answer-improvement"
             />
+          ) : isNotApplicable(r) ? (
+            <Typography.Text type="secondary" data-testid="answer-not-applicable">
+              {t('sectionNa.rowText')}
+            </Typography.Text>
           ) : (
             <Typography.Text style={{ whiteSpace: 'pre-wrap' }}>{answerOf(r)?.improvement}</Typography.Text>
           )}
@@ -471,7 +620,11 @@ export function AnswerSheet({
               onHeaderCell: () => ({ style: { ...HEADER_STYLE, fontSize: textSize(11), fontWeight: 500, lineHeight: 1.3, paddingInline: 4 } }),
               // On the row being answered, the option's label fills the cell (#133).
               onCell: (r) => ({ ...unitCell.onCell(r), className: 'csa-choice-cell' }),
-              render: (_, r) => (
+              // A card ticked 整組不適用 (Q157) leaves 內控設計 and 滿意度 empty: a dash, not a choice.
+              render: (_, r) =>
+                isNotApplicable(r) && f.field !== 'execution' ? (
+                  <span aria-label={t('sectionNa.noChoice', { field: title })}>—</span>
+                ) : (
                 <ChoiceRadio
                   rowKey={r.key}
                   field={f.field}
@@ -487,7 +640,7 @@ export function AnswerSheet({
                   })}
                   onChange={setAnswer}
                 />
-              ),
+                ),
             }
             return i === 0 ? edgeBefore(column) : column
           }),
@@ -548,7 +701,9 @@ export function AnswerSheet({
                   <li key={i}>
                     {v.kind === 'control_point'
                       ? violationPointText(v)
-                      : t('violationConclusion', { unit: v.assessing_unit_name, rule: ruleText(v.rule) })}
+                      : v.kind === 'section'
+                        ? violationSectionText(v)
+                        : t('violationConclusion', { unit: v.assessing_unit_name, rule: ruleText(v.rule) })}
                   </li>
                 ))}
               </ul>
@@ -562,18 +717,22 @@ export function AnswerSheet({
           key={section.key}
           title={section.title}
           extra={
-            section.otherUnits > 0 &&
-            !section.folded && (
-              <Typography.Text type="secondary" data-testid="hidden-rows">
-                {t('hiddenRows', { count: section.otherUnits })}
-              </Typography.Text>
-            )
+            <Flex gap={16} align="center">
+              {section.otherUnits > 0 && !section.folded && (
+                <Typography.Text type="secondary" data-testid="hidden-rows">
+                  {t('hiddenRows', { count: section.otherUnits })}
+                </Typography.Text>
+              )}
+              {naChangesWhenUnticked(section.key)}
+              {naToggle(section.key)}
+            </Flex>
           }
           size="small"
           style={CARD_STYLE}
           styles={{ header: CARD_HEADER_STYLE, body: { padding: 0 } }}
           data-testid="assessment-section"
         >
+          {naNotes(section)}
           {section.folded ? (
             <Typography.Text type="secondary" style={{ display: 'block', padding: '12px var(--csa-card-pad)' }} data-testid="section-folded">
               {t('sectionFolded', { count: section.total })}
@@ -684,7 +843,7 @@ export function AnswerSheet({
                 {allAnswered ? t('toConclusion') : t('nextUnanswered')}
               </Button>
               <span style={{ flex: 1 }} />
-              {(editedRows.size > 0 || conclusionEdited) && <Typography.Text type="warning">{t('unsaved')}</Typography.Text>}
+              {unsaved && <Typography.Text type="warning">{t('unsaved')}</Typography.Text>}
               <Button onClick={onSave} loading={save.isPending && !submit.isPending} disabled={submit.isPending} data-testid="save-answers">
                 {t('save')}
               </Button>
@@ -711,6 +870,7 @@ function ChangesTag({ changes, fields, isControlActivity }: { changes: AnswerCha
   if (!changes?.length) return null
   const value = (c: AnswerChange, v: string | null) => {
     if (v === null) return t('changes.empty')
+    if (c.field === 'not_applicable') return t(v === 'true' ? 'sectionNa.ticked' : 'sectionNa.unticked')
     const group = fields.find((f) => f.field === c.field)?.group
     return group ? t(`${group}.${v}`) : v
   }
