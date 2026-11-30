@@ -1,8 +1,9 @@
-import { Affix, Alert, Button, Card, Checkbox, Divider, Flex, Input, Popconfirm, Radio, Table, Typography, type message } from 'antd'
+import { Affix, Alert, Button, Card, Checkbox, Divider, Flex, Input, Popconfirm, Popover, Radio, Table, Tag, Typography, type message } from 'antd'
 import type { ColumnsType, ColumnType } from 'antd/es/table'
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent } from 'react'
+import dayjs from 'dayjs'
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CONCLUSION_OPTIONS, EMPTY_ANSWER, type Answer, type Conclusion, type Violation, type ViolationRule } from '../api/answers'
+import { CONCLUSION_OPTIONS, EMPTY_ANSWER, type Answer, type AnswerChange, type Conclusion, type Violation, type ViolationRule } from '../api/answers'
 import type { AssessmentSection, AssessmentView } from '../api/assessments'
 import { WriteError } from '../api/writeError'
 import {
@@ -21,10 +22,11 @@ import {
   type AnswerRow,
   type ChoiceField,
 } from '../domain/answering'
+import { changesByRow, fieldLabelKey, saveCount } from '../domain/answerChanges'
 import { errorText } from '../domain/errors'
 import { cardNumber, cardTitle, isSubheading, numberColumnWidth, outline, outlineRows, pointNumbers, type SubheadingRow } from '../domain/outline'
-import { advanceMessageKey, myAnswerStep } from '../domain/signoff'
-import { useAnswering } from '../hooks/useAnswering'
+import { advanceMessageKey, formatSigner, myAnswerStep, myRevisableUnit, stepLabel } from '../domain/signoff'
+import { useAnswerChanges, useAnswering } from '../hooks/useAnswering'
 import { holdReloadsWhile } from '../loadChunk'
 import { PointText } from './PointText'
 import { CARD_HEADER_STYLE, CARD_STYLE, INK, palette, SHEET, subheadingNameStyle, subheadingStyle, textSize } from '../theme'
@@ -117,20 +119,46 @@ function jumpToStop(target: HTMLElement, { smooth, focus }: { smooth: boolean; f
   })
 }
 
+/** What a refused 核准 reported (Q155): the 主管's unit's control points to fix; `round` tells one refusal from the next. */
+export interface ApproveViolations {
+  violations: Violation[]
+  round: number
+}
+
 /**
  * The answers of one 自評表 (#5), laid out like the paper (#46): the options are column headers, every 自評單位 of a
  * control point answers on its own row, and the control point's number and text are merged over its rows. The
  * 自評單位 whose 自行檢查人員 關卡 is the signed-in employee's turn (`my_current_steps`) gets inputs, everything else is
- * read-only; someone at two units' 關卡 at once answers them one after the other (myAnswerStep, Q116). Messages go
- * through the page's `notify`, because a successful 送出 re-mounts this component on the next 關卡.
+ * read-only; someone at two units' 關卡 at once answers them one after the other (myAnswerStep, Q116). A 部門主管 whose
+ * turn it is may change their unit's answers, not its 整體結論, and 暫存 them before signing (myRevisableUnit, Q155);
+ * their 暫存 sits on the 核准／退回 panel (`saveRef`), which stays shut while `onUnsavedChange` says some are not saved,
+ * and the page hands back what a refused 核准 listed (`approveViolations`). Rows changed after the unit's 送出 say so
+ * and show their 答案修改紀錄. Messages go through the page's `notify`, because a successful 送出 re-mounts this
+ * component on the next 關卡.
  */
-export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentView; notify: Notify }) {
+export function AnswerSheet({
+  assessment: a,
+  notify,
+  onUnsavedChange,
+  approveViolations,
+  saveRef,
+}: {
+  assessment: AssessmentView
+  notify: Notify
+  onUnsavedChange?: (unsaved: boolean) => void
+  approveViolations?: ApproveViolations | null
+  /** Set to this sheet's 暫存, for the 核准／退回 panel of a 部門主管 who may change answers (Q155). */
+  saveRef?: RefObject<(() => Promise<boolean>) | null>
+}) {
   const { t, i18n } = useTranslation('answering')
   const { t: tc } = useTranslation()
   const language = i18n.resolvedLanguage ?? i18n.language
   const { save, submit } = useAnswering(a.id)
   const answerStep = myAnswerStep(a)
   const editableUnit = answerStep?.editable_unit_name ?? null
+  const revisableUnit = myRevisableUnit(a)
+  const changes = useAnswerChanges(a.id)
+  const rowChanges = useMemo(() => changesByRow(changes.data ?? []), [changes.data])
   const isControlActivity = a.template_layout === 'control_activity'
 
   const sections = useMemo(() => a.assessment_section.map((s) => ({ ...s, rows: answerRows(s.assessment_control_point) })), [a.assessment_section])
@@ -205,6 +233,8 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
   const [conclusionEdited, setConclusionEdited] = useState(false)
   const [violations, setViolations] = useState<Violation[]>([])
   const [submitRound, setSubmitRound] = useState(0)
+  // Which action reported the violations on screen: a 送出 (自行檢查人員) or a refused 核准 (部門主管, Q155).
+  const [violationsFrom, setViolationsFrom] = useState<'submit' | 'approve'>('submit')
   const violationsRef = useRef<HTMLDivElement>(null)
   const conclusionsRef = useRef<HTMLDivElement>(null)
 
@@ -218,6 +248,20 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
     holdReloadsWhile(unsaved)
     return () => holdReloadsWhile(false)
   }, [unsaved])
+  useEffect(() => {
+    onUnsavedChange?.(unsaved)
+  }, [unsaved, onUnsavedChange])
+  useEffect(() => () => onUnsavedChange?.(false), [onUnsavedChange])
+  // A refused 核准 lists its unit's rows here, the way a refused 送出 does; one from before this sheet was mounted (the
+  // 關卡 has moved on since) is not shown again.
+  const shownApproveRound = useRef(approveViolations?.round ?? 0)
+  useEffect(() => {
+    if (!approveViolations || approveViolations.round <= shownApproveRound.current) return
+    shownApproveRound.current = approveViolations.round
+    setViolations(approveViolations.violations)
+    setViolationsFrom('approve')
+    setSubmitRound((n) => n + 1)
+  }, [approveViolations])
 
   // Only the editable unit's rows can be edited, and the database reports violations of that unit only,
   // so the control point a row key names is the one whose violations an edit clears.
@@ -308,14 +352,21 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
   const writeFailure = (error: unknown) =>
     error instanceof WriteError && error.reason !== 'other' ? t(`errors.${error.reason}`) : errorText(error)
 
+  /** 暫存 with its message; true when it saved. */
   const onSave = async () => {
     try {
       await persist()
       void notify.success(t('saved'))
+      return true
     } catch (error) {
       void notify.error(writeFailure(error))
+      return false
     }
   }
+  useEffect(() => {
+    if (!saveRef) return
+    saveRef.current = revisableUnit ? onSave : null
+  })
 
   const onSubmit = async () => {
     try {
@@ -326,6 +377,7 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
         void notify.success(t(advanceMessageKey('submitted', a, result.current_step_position), { position: result.current_step_position }))
       } else if (result.error === 'incomplete') {
         setViolations(result.violations)
+        setViolationsFrom('submit')
         setSubmitRound((n) => n + 1)
       } else {
         void notify.error(t(`errors.${result.error}`))
@@ -350,7 +402,7 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
     if (label && codedPoints.has(v.control_point_id)) return t('violationPointCode', { position: label.number, rule })
     return t('violationPoint', { section: label?.section ?? v.section_position, position: label?.number ?? v.position, rule })
   }
-  const isEditable = (r: AnswerRow) => !!editableUnit && r.unit === editableUnit
+  const isEditable = (r: AnswerRow) => !!r.unit && (r.unit === editableUnit || r.unit === revisableUnit)
   const answerOf = (r: AnswerRow) => (isEditable(r) ? answers : savedAnswers)[r.key]
   const brokenRules = (r: AnswerRow) => (isEditable(r) ? index.points.get(r.point.id) : undefined)
   const rowStyle = (r: AnswerRow): CSSProperties | undefined => (brokenRules(r) ? VIOLATION_STYLE : isEditable(r) ? EDITABLE_STYLE : undefined)
@@ -392,6 +444,7 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
           ) : (
             <Typography.Text style={{ whiteSpace: 'pre-wrap' }}>{answerOf(r)?.improvement}</Typography.Text>
           )}
+          <ChangesTag changes={rowChanges.get(r.key)} fields={fields} isControlActivity={isControlActivity} />
           {brokenRules(r)?.map((rule) => (
             <Typography.Text key={rule} type="danger" data-testid="answer-violation">
               {ruleText(rule, r.point.is_reverse)}
@@ -473,15 +526,22 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
 
   return (
     <>
-      <div style={editableUnit ? EDITING_NOTE_STYLE : READ_ONLY_NOTE_STYLE} data-testid={editableUnit ? 'editing-note' : 'read-only-note'}>
-        {editableUnit ? t('editingNote', { unit: editableUnit }) : tc('assessments.readOnlyNote')}
+      <div
+        style={editableUnit || revisableUnit ? EDITING_NOTE_STYLE : READ_ONLY_NOTE_STYLE}
+        data-testid={editableUnit ? 'editing-note' : revisableUnit ? 'revising-note' : 'read-only-note'}
+      >
+        {editableUnit
+          ? t('editingNote', { unit: editableUnit })
+          : revisableUnit
+            ? t('revisingNote', { unit: revisableUnit })
+            : tc('assessments.readOnlyNote')}
       </div>
       <div ref={violationsRef} style={{ scrollMarginTop: 16 }}>
         {violations.length > 0 && (
           <Alert
             type="error"
             showIcon
-            title={t('violationsTitle', { count: violations.length })}
+            title={t(violationsFrom === 'approve' ? 'approveViolationsTitle' : 'violationsTitle', { count: violations.length })}
             description={
               <ul style={{ margin: 0, paddingInlineStart: 20 }}>
                 {violations.map((v, i) => (
@@ -638,6 +698,44 @@ export function AnswerSheet({ assessment: a, notify }: { assessment: AssessmentV
         </Affix>
       )}
     </>
+  )
+}
+
+/**
+ * 「已修改 N 次」 under a row whose answer changed after its unit's 送出 (Q155), N counting each 暫存 once; a click lists
+ * the changes, oldest first, each with when, who at which 關卡, the column and its value before and after. Nothing for
+ * a row never changed. A choice is named as its option header names it (`fields`, the 版型's columns).
+ */
+function ChangesTag({ changes, fields, isControlActivity }: { changes: AnswerChange[] | undefined; fields: ChoiceField[]; isControlActivity: boolean }) {
+  const { t } = useTranslation('answering')
+  if (!changes?.length) return null
+  const value = (c: AnswerChange, v: string | null) => {
+    if (v === null) return t('changes.empty')
+    const group = fields.find((f) => f.field === c.field)?.group
+    return group ? t(`${group}.${v}`) : v
+  }
+  const content = (
+    <ol style={{ margin: 0, paddingInlineStart: 20, maxWidth: 420 }} data-testid="answer-change-list">
+      {changes.map((c) => (
+        <li key={c.id}>
+          {t('changes.line', {
+            at: dayjs(c.changed_at).format('MM-DD HH:mm'),
+            who: c.changed_by_emp_id ? formatSigner(c.changed_by_name, c.changed_by_emp_id) : t('changes.unknownPerson'),
+            step: c.step_name ? stepLabel({ name: c.step_name, branch_unit_name: c.branch_unit_name }) : t('changes.noStep'),
+            field: t(fieldLabelKey(c.field, isControlActivity)),
+            from: value(c, c.old_value),
+            to: value(c, c.new_value),
+          })}
+        </li>
+      ))}
+    </ol>
+  )
+  return (
+    <Popover content={content} title={t('changes.title')} trigger="click">
+      <Tag color="orange" style={{ cursor: 'pointer', alignSelf: 'flex-start', marginInlineEnd: 0 }} data-testid="answer-changed">
+        {t('changes.tag', { count: saveCount(changes) })}
+      </Tag>
+    </Popover>
   )
 }
 

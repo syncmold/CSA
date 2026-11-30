@@ -7,9 +7,15 @@ import { formatSignedAt, HEADER_FONT_SIZE, TABLE_FONT_SIZE, THIN_RULES } from '.
 
 /**
  * The PDF's 簽核歷程 page. 關卡 are named as on screen, 「資材單位・部門主管」 (#99): the 分流 run side by side, so a
- * 「第 N 關」 would not be the order they signed in.
+ * 「第 N 關」 would not be the order they signed in. `changedBefore` gives, by 簽核記錄編號, the lines of the answers
+ * that 關卡 changed before signing (Q155); they print under the 意見／原因.
  */
-export function historyPage(signoffs: Signoff[], steps: AssessmentStep[], timeZone: string): Content[] {
+export function historyPage(
+  signoffs: Signoff[],
+  steps: AssessmentStep[],
+  timeZone: string,
+  changedBefore: ReadonlyMap<number, string[]> = new Map(),
+): Content[] {
   // A 退回 says where it went on a line of its own, as on the 自評表 page.
   const action: Record<Signoff['action'], (s: Signoff) => { text: string } | { stack: string[] }> = {
     submit: () => ({ text: '送出' }),
@@ -30,7 +36,7 @@ export function historyPage(signoffs: Signoff[], steps: AssessmentStep[], timeZo
         { text: signedStepLabel(steps, s.step_position, s.step_name) },
         { text: formatSigner(s.signer_name, s.signer_emp_id) },
         action[s.action](s),
-        { text: s.comment ?? '' },
+        commentCell(s.comment, changedBefore.get(s.serial_no)),
         // Only a 送出 or 核准 can be voided; a 退回 stays as it is.
         { text: isSignOff(s) ? (s.voided_at ? '作廢' : '有效') : '', alignment: 'center' },
       ].map((cell) => ({ ...cell, color }) as TableCell)
@@ -47,4 +53,16 @@ export function historyPage(signoffs: Signoff[], steps: AssessmentStep[], timeZo
     },
     ...(rows.length === 0 ? [{ text: '還沒有任何簽核紀錄', alignment: 'center' as const, margin: [0, 8, 0, 0] as [number, number, number, number] }] : []),
   ]
+}
+
+/** 意見／原因, then 「簽核前修改的答案：」 and one line per change (Q155). */
+function commentCell(comment: string | null, changes: string[] | undefined): { text: string } | { stack: Content[] } {
+  if (!changes?.length) return { text: comment ?? '' }
+  return {
+    stack: [
+      ...(comment ? [{ text: comment, margin: [0, 0, 0, 2] as [number, number, number, number] }] : []),
+      { text: '簽核前修改的答案：', bold: true },
+      ...changes.map((text) => ({ text })),
+    ],
+  }
 }

@@ -1,6 +1,7 @@
 import { Affix, Alert, Button, Card, Flex, Form, Input, Modal, Select, Typography, type message } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Violation } from '../api/answerModel'
 import type { AssessmentView } from '../api/assessments'
 import { WriteError } from '../api/writeError'
 import { errorText } from '../domain/errors'
@@ -12,14 +13,30 @@ type Notify = ReturnType<typeof message.useMessage>[0]
 /**
  * 核准／退回 (#6) for the signer of a 主管 or 稽核 關卡 whose turn it is. The page shows it only when the
  * database says so (`can_approve`); which 關卡 a return may target and what it voids is checked again there.
- * Someone whose turn it is in two 分流 at once signs them one after the other (mySignStep, Q116).
+ * Someone whose turn it is in two 分流 at once signs them one after the other (mySignStep, Q116). A 部門主管 who may
+ * change answers 暫存 them here and cannot sign while some are not saved (`unsaved`, Q155); a 核准 the database refuses
+ * because a changed answer breaks the rules goes back to the answer sheet (`onIncomplete`), which lists the rows.
  */
-export function SignoffPanel({ assessment: a, notify }: { assessment: AssessmentView; notify: Notify }) {
+export function SignoffPanel({
+  assessment: a,
+  notify,
+  unsaved = false,
+  onIncomplete,
+  onSave,
+}: {
+  assessment: AssessmentView
+  notify: Notify
+  unsaved?: boolean
+  onIncomplete?: (violations: Violation[]) => void
+  /** The answer sheet's 暫存, for a 部門主管 who may change answers (Q155); the panel then shows a 暫存 button. */
+  onSave?: () => Promise<boolean>
+}) {
   const { t } = useTranslation('signoff')
   const { approve, returnToStep } = useSignoffActions(a.id)
   const [approving, setApproving] = useState(false)
   const [returning, setReturning] = useState(false)
   const [comment, setComment] = useState('')
+  const [saving, setSaving] = useState(false)
   const [returnForm] = Form.useForm<{ toPosition: number; reason: string }>()
 
   const step = mySignStep(a)
@@ -35,6 +52,10 @@ export function SignoffPanel({ assessment: a, notify }: { assessment: Assessment
     try {
       const result = await approve.mutateAsync({ stepPosition: step.position, comment })
       if (!result.ok) {
+        if (result.error === 'incomplete') {
+          setApproving(false)
+          onIncomplete?.(result.violations)
+        }
         void notify.error(t(`errors.${result.error}`))
         return
       }
@@ -72,13 +93,40 @@ export function SignoffPanel({ assessment: a, notify }: { assessment: Assessment
       <Affix offsetBottom={0}>
         <Card size="small" data-testid="signoff-panel">
           <Flex gap={8} align="center" justify="space-between" wrap>
-            <Typography.Text>{t('panelNote', { name: stepLabel(step) })}</Typography.Text>
-            <Flex gap={8}>
-              <Button danger disabled={earlierSteps.length === 0} onClick={() => setReturning(true)} data-testid="open-return">
+            <Typography.Text>
+              {step.revisable_unit_name
+                ? t('panelNoteRevise', { name: stepLabel(step), unit: step.revisable_unit_name })
+                : t('panelNote', { name: stepLabel(step) })}
+            </Typography.Text>
+            <Flex gap={8} align="center" wrap>
+              {unsaved && (
+                <Typography.Text type="warning" data-testid="signoff-unsaved">
+                  {t('unsavedAnswers')}
+                </Typography.Text>
+              )}
+              {onSave && (
+                <Button
+                  disabled={!unsaved}
+                  loading={saving}
+                  onClick={async () => {
+                    setSaving(true)
+                    try {
+                      await onSave()
+                    } finally {
+                      setSaving(false)
+                    }
+                  }}
+                  data-testid="save-answers"
+                >
+                  {t('save')}
+                </Button>
+              )}
+              <Button danger disabled={unsaved || earlierSteps.length === 0} onClick={() => setReturning(true)} data-testid="open-return">
                 {t('return')}
               </Button>
               <Button
                 type="primary"
+                disabled={unsaved}
                 onClick={() => {
                   setComment('')
                   setApproving(true)

@@ -2,6 +2,7 @@
 // PDF that comes out. Checked against the paper 02 採購及付款循環 sample.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import type { AnswerChange } from '../api/answerModel'
 import type { AssessmentControlPoint } from '../api/assessments'
 import { renderAssessmentPdf } from './assessmentPdf'
 import { NAME_ONLY_FONT_SIZE, SIGNED_CELL_FONT_SIZE, SIGNED_CELL_HEIGHT } from './signatures'
@@ -630,5 +631,51 @@ describe('控制要點的換行（#170）', () => {
     expect(at('(若客戶端採上線模式')).toBeGreaterThan(at('1. 銷貨單據是否序時序號連續開立？'))
     expect(at('· 企業策略目標之達成。')).toBeGreaterThan(at('2. 是否評估下列暴險，包括：'))
     expect(at('· 資產之保全。')).toBeGreaterThan(at('· 企業策略目標之達成。'))
+  }, 30_000)
+})
+
+describe('答案修改紀錄（Q155）', () => {
+  const signed = [signoff(1, 11), signoff(2, 12), signoff(3, 13), signoff(4, 14)]
+  // 品保單位的部門主管（第 4 關）在 09:03 把第 1-2 題的執行情形從「是」改成「否」，09:04 核准。
+  const changes: AnswerChange[] = [
+    {
+      id: 1, control_point_id: 'p2', assessing_unit_name: '品保單位', field: 'execution', old_value: 'yes', new_value: 'no',
+      changed_by_emp_id: 'E4', changed_by_name: '簽核人4', step_id: 'step-4', step_position: 4, step_name: '部門主管－品保單位',
+      branch_unit_name: '品保單位', changed_at: '2026-10-16T01:03:30+00:00',
+    },
+  ]
+  const input = (withSignedAt = true) => pdfInput({ signoffs: signed, changes, withSignedAt })
+
+  it('marks the changed control point and prints its changes under it', async () => {
+    const text = allText(await render(input()))
+    expect(text).toContain('※ 第 1-2 題修改經過')
+    // The reader turns the full-width spaces between the parts into plain ones.
+    expect(text).toMatch(/2026-10-16 09:03\s+簽核人4（E4）・品保單位・部門主管\s+品保單位 內部控制制度執行情形：是 → 否/)
+    expect(text).toMatch(/規定辦理？ ※/)
+  }, 30_000)
+
+  it('lists under the 核准 of that 關卡 what it changed before signing', async () => {
+    const history = (await render(input())).find((p) => p.lines.includes('簽核歷程'))!
+    const text = history.lines.join('\n')
+    // The 意見／原因 column wraps the line; the reader puts the 狀態 of the row on the first line of it.
+    expect(text).toMatch(/14 2026-10-16 09:04 品保單位・部門主管 簽核人4（E4） 核准 簽核前修改的答案： 有效\n第 1-2 題 品保單位 內部控制制度執行情\n?形：是 → 否/)
+  }, 30_000)
+
+  it('ends with the 答案修改紀錄 page', async () => {
+    const last = (await render(input())).at(-1)!.lines.join('\n')
+    expect(last).toContain('答案修改紀錄')
+    expect(last).toContain('部門主管')
+    expect(last).toContain('2026-10-16 09:03')
+  }, 30_000)
+
+  it('prints no change and no extra page without 簽核時間, or when nothing changed', async () => {
+    const [plain, unchanged, changedWithout] = await Promise.all([
+      render(pdfInput({ signoffs: signed, withSignedAt: false })),
+      render(pdfInput({ signoffs: signed })),
+      render(input(false)),
+    ])
+    expect(changedWithout.map((p) => p.lines.slice(0, -1))).toEqual(plain.map((p) => p.lines.slice(0, -1)))
+    // 「※ 尚屬滿意」 is the 整體結論's box as the reader sees it, not a change mark.
+    expect(allText(unchanged)).not.toMatch(/？ ※|修改經過|答案修改紀錄|簽核前修改/)
   }, 30_000)
 })

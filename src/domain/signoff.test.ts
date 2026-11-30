@@ -54,7 +54,7 @@ const branched = (states: StepState[]): AssessmentStep[] =>
   ].map((s, i) => ({ ...s, state: states[i]! }))
 
 const mine = (position: number, editable: string | null, targets: number[] = [], closes = false): MyCurrentStep => ({
-  position, name: `關卡${position}`, branch_unit_name: null, editable_unit_name: editable, return_targets: targets, closes,
+  position, name: `關卡${position}`, branch_unit_name: null, editable_unit_name: editable, revisable_unit_name: null, return_targets: targets, closes,
 })
 
 let serial = 0

@@ -52,8 +52,8 @@ const approveAs = async (who: string) =>
 async function exportAs(client: SupabaseClient) {
   const source = await readAssessmentPdfSource(client, assessmentId)
   expect(source).not.toBeNull()
-  const { assessment, signoffs, company } = source!
-  const pdf = await renderAssessmentPdf({ assessment, signoffs, companyName: company.name, timeZone: 'Asia/Taipei', withSignedAt: true }, engine)
+  const { assessment, signoffs, changes, company } = source!
+  const pdf = await renderAssessmentPdf({ assessment, signoffs, changes, companyName: company.name, timeZone: 'Asia/Taipei', withSignedAt: true }, engine)
   return { pages: await readPdf(pdf), signoffs }
 }
 

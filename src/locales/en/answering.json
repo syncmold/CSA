@@ -1,5 +1,6 @@
 {
   "editingNote": "It is your turn to answer the control points and overall conclusion of {{unit}}; other units are read-only. Save as you go and submit when everything is complete.",
+  "revisingNote": "It is your turn to approve {{unit}}. You may change this unit’s answers and notes directly, then Save below; every change after the self-check staff submitted is recorded and printed on the PDF with sign-off times. The overall conclusion stays with the self-check staff.",
   "design": "Control design",
   "execution": "Control execution",
   "satisfaction": "Effectiveness satisfaction",
@@ -52,6 +53,7 @@
   "sectionFolded_one": "None of your questions ({{count}} question, folded)",
   "sectionFolded_other": "None of your questions ({{count}} questions, folded)",
   "violationsTitle": "{{count}} item(s) still need attention; the assessment was not submitted",
+  "approveViolationsTitle": "{{count}} item(s) still need attention; not approved",
   "violationPoint": "Section {{section}}, control point {{position}}: {{rule}}",
   "violationPointCode": "Control point {{position}}: {{rule}}",
   "violationConclusion": "{{unit}} overall conclusion: {{rule}}",
@@ -69,5 +71,13 @@
     "invalid": "An answer is not one of this questionnaire's options; please choose again",
     "stale": "This page is out of date (the assessment or the app has been updated); reload it and answer again",
     "no_next_step": "There is no step after this one, so it cannot be submitted; ask the audit admin to check the approval route"
+  },
+  "changes": {
+    "tag": "Changed {{count}}×",
+    "title": "Change record",
+    "line": "{{at}} {{who}}, {{step}}: {{field}} {{from}} → {{to}}",
+    "empty": "(blank)",
+    "unknownPerson": "System",
+    "noStep": "no step"
   }
 }

@@ -52,3 +52,30 @@ export type SubmitResult =
   | { ok: true; current_step_position: number | null }
   | { ok: false; error: 'incomplete'; violations: Violation[] }
   | { ok: false; error: 'not_self_check_step' | 'no_next_step' }
+
+/** The answer column an 答案修改紀錄 is about (Q155). */
+export type AnswerField = 'design' | 'execution' | 'satisfaction' | 'improvement'
+
+/**
+ * One 答案修改紀錄 (Q155): one column of one answer changed after the 自評單位's first 送出. Values are the database's
+ * enum values (or the text, for 改善措施／補充說明); null is empty. Who changed it and at which 關卡 are snapshots;
+ * `step_id` is the 關卡 whose next sign-off the change belongs to, null when it was not written through a 關卡.
+ */
+export interface AnswerChange {
+  id: number
+  control_point_id: string
+  assessing_unit_name: string
+  field: AnswerField
+  old_value: string | null
+  new_value: string | null
+  changed_by_emp_id: string | null
+  changed_by_name: string | null
+  step_id: string | null
+  step_position: number | null
+  step_name: string | null
+  branch_unit_name: string | null
+  changed_at: string
+}
+
+export const ANSWER_CHANGE_COLUMNS =
+  'id,control_point_id,assessing_unit_name,field,old_value,new_value,changed_by_emp_id,changed_by_name,step_id,step_position,step_name,branch_unit_name,changed_at'

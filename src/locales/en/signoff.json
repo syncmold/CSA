@@ -1,5 +1,8 @@
 {
   "panelNote": "It is your turn to sign off \"{{name}}\". Control points are read-only; review them, then approve or return the assessment to an earlier step.",
+  "panelNoteRevise": "It is your turn to sign {{name}}. You may change the answers and notes of {{unit}} and save them first, then approve, or return it to an earlier step.",
+  "save": "Save",
+  "unsavedAnswers": "Some answer changes are not saved; save them before approving or returning",
   "approve": "Approve",
   "return": "Return",
   "approveTitle": "Approve: {{name}}",
@@ -20,7 +23,8 @@
     "forbidden": "It is no longer your step, or the assessment is closed; reload the page",
     "self_check_step": "Self-check steps sign off by submitting their answers",
     "reason_required": "Enter the reason for returning",
-    "invalid_target": "This step cannot return to that one; reload the page"
+    "invalid_target": "This step cannot return to that one; reload the page",
+    "incomplete": "The changed answers still need attention, so this was not approved; see the items listed above"
   },
   "history": {
     "title": "Sign-off history",

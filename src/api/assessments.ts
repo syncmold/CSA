@@ -63,6 +63,11 @@ export interface MyCurrentStep {
   branch_unit_name: string | null
   /** Set for a 自行檢查人員 關卡 (送出); null for a 主管 or 稽核 關卡 (核准／退回). */
   editable_unit_name: string | null
+  /**
+   * The 自評單位 whose answers this 主管 關卡 may change before it signs (Q155): a 關卡 after the 自行檢查人員 in that unit's
+   * 分流. Null for every other 關卡; the 整體結論 stays the 自行檢查人員's either way.
+   */
+  revisable_unit_name: string | null
   /** The 關卡 a 退回 from here may target (Q116 (10)); the database checks it again. */
   return_targets: number[]
   /** Whether 核准 here closes the 自評表 (every other 關卡 is done). */

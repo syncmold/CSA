@@ -1,5 +1,6 @@
 // 簽核紀錄 (#6) data shapes, without a client so src/domain and tests/db can import them.
 // 🔴 OPEN-1: a 簽核紀錄 is the interim 方案A system record (signature_method = system_record).
+import type { Violation } from './answerModel'
 
 export type SignoffAction = 'submit' | 'approve' | 'return'
 
@@ -27,7 +28,11 @@ export interface Signoff {
  * `current_step_position` is the 關卡 the 核准 moved on to: the next one of the same 分流, the first after the 匯流,
  * or null while other 分流 are still running (Q116).
  */
-export type ApproveResult = { ok: true; closed: boolean; current_step_position: number | null } | { ok: false; error: 'self_check_step' }
+export type ApproveResult =
+  | { ok: true; closed: boolean; current_step_position: number | null }
+  | { ok: false; error: 'self_check_step' }
+  /** A 主管 關卡 that may change the answers is checked like a 送出 first (Q155); these are its unit's control points. */
+  | { ok: false; error: 'incomplete'; violations: Violation[] }
 
 export type ReturnResult =
   | { ok: true; current_step_position: number; voided: number }

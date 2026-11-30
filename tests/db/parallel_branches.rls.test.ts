@@ -245,7 +245,7 @@ describe('四個單位的自評表', () => {
     const finMgr = await as(EMP.finMgr)
     const mine = ok(await finMgr.from('assessment').select('my_current_steps').eq('id', a).single()) as { my_current_steps: object[] }
     expect(mine.my_current_steps).toEqual([
-      { position: 8, name: '部門主管－財務', branch_unit_name: UNIT.fin, editable_unit_name: null, return_targets: [7], closes: false },
+      { position: 8, name: '部門主管－財務', branch_unit_name: UNIT.fin, editable_unit_name: null, revisable_unit_name: UNIT.fin, return_targets: [7], closes: false },
     ])
     // 分流內只能退回本分流的前一關（Q116 (10)）：不能跨分流，也不能跳過課長
     expect(ok(await returnTo(finMgr, a, 2))).toEqual({ ok: false, error: 'invalid_target' })

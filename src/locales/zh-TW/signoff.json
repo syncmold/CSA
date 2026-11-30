@@ -1,5 +1,8 @@
 {
   "panelNote": "輪到你簽核「{{name}}」。控制要點唯讀，請檢視後核准，或退回之前的關卡。",
+  "panelNoteRevise": "輪到你簽核「{{name}}」。可以先修改「{{unit}}」的答案與說明並暫存，再核准，或退回之前的關卡。",
+  "save": "暫存",
+  "unsavedAnswers": "答案有尚未暫存的修改，暫存後才能核准或退回",
   "approve": "核准",
   "return": "退回",
   "approveTitle": "核准：{{name}}",
@@ -20,7 +23,8 @@
     "forbidden": "現在不是你的關卡，或自評表已結案；請重新整理頁面",
     "self_check_step": "自行檢查人員關卡以「送出」簽核",
     "reason_required": "請填寫退回原因",
-    "invalid_target": "這一關不能退回到那一關；請重新整理頁面"
+    "invalid_target": "這一關不能退回到那一關；請重新整理頁面",
+    "incomplete": "修改後的答案還有地方需要補齊，尚未核准；請看上方列出的題目"
   },
   "history": {
     "title": "簽核歷程",

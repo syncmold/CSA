@@ -1,16 +1,20 @@
 // 匯出 PDF（方案A，#7）: one 自評表 snapshot, its answers and 簽核紀錄 in, the paper-shaped PDF out.
 import type { Content, TableCell, TableLayout, TDocumentDefinitions } from 'pdfmake/interfaces'
+import type { AnswerChange } from '../api/answerModel'
 import type { Assessment } from '../api/assessments'
 import type { Signoff } from '../api/signoffModel'
+import { changesByPoint, changesBySignoff, inChangedOrder } from '../domain/answerChanges'
 import { showsUnitColumn } from '../domain/answering'
-import { outline, pointNumbers } from '../domain/outline'
-import { columnsFor, sectionTitle, unitColumn, type PdfColumn, type PdfRow } from './columns'
+import { cardNumber, outline, pointNumbers } from '../domain/outline'
+import { changedBy, changeRecordPage, whatChanged } from './changes'
+import { columnsFor, pointLine, sectionTitle, unitColumn, type PdfColumn, type PdfRow } from './columns'
 import { PDF_FONT, type PdfEngine } from './engine'
 import { historyPage } from './history'
 import {
   byPosition,
   CONTENT_WIDTH,
   estimateLines,
+  formatSignedAt,
   HEADER_FONT_SIZE,
   PAGE_MARGIN,
   POINT_CELL_PADDING,
@@ -32,12 +36,15 @@ export interface AssessmentPdfInput {
   companyName: string
   /** The whole 簽核歷程, voided sign-offs included. */
   signoffs: Signoff[]
+  /** The 答案修改紀錄 the exporter may see (Q155); printed only with `withSignedAt`. */
+  changes: AnswerChange[]
   /** IANA zone the sign-off times are printed in. */
   timeZone: string
   /**
    * Q109: true prints each 簽核欄 cell's time and 簽核記錄編號 and ends with the 簽核歷程 page (Q88 (1)); false prints
    * the names only and leaves the 簽核歷程 page out, so the PDF carries no 方案A evidence (🔴 OPEN-1: the system
-   * records stand).
+   * records stand). Only true prints the 答案修改紀錄 (Q155): under each changed control point, under each sign-off
+   * of the 簽核歷程, and as the last page.
    */
   withSignedAt: boolean
   /** Image data URLs for the header: the group logo (left) and the company's (right); a missing one leaves space. */
@@ -65,7 +72,11 @@ function headerRows(columns: PdfColumn[]): TableCell[][] {
  * The printed rows of one section: each control point once per 自評單位, or once when it has none (#46). `numbers`
  * is each control point's # in its card (domain/outline): the 原檔題號 as written, or its place, printed 「3.」.
  */
-function pdfRows(points: PdfAssessment['assessment_section'][number]['assessment_control_point'], numbers: ReadonlyMap<string, string>): PdfRow[] {
+function pdfRows(
+  points: PdfAssessment['assessment_section'][number]['assessment_control_point'],
+  numbers: ReadonlyMap<string, string>,
+  changed: ReadonlySet<string>,
+): PdfRow[] {
   return byPosition(points).flatMap((point): PdfRow[] => {
     const number = point.code ?? `${numbers.get(point.id)}.`
     const units = byPosition(point.assessment_control_point_unit)
@@ -77,9 +88,67 @@ function pdfRows(points: PdfAssessment['assessment_section'][number]['assessment
       number,
       first: i === 0,
       last: i === units.length - 1,
+      changed: changed.has(point.id),
     }))
   })
 }
+
+/**
+ * How the 答案修改紀錄 names a control point (Q155): its 原檔題號, else 「章-題」 (「1-4」), since the table numbers the
+ * control points of each card from 1.
+ */
+function pointLabels(a: PdfAssessment): Map<string, string> {
+  return new Map(
+    outline(byPosition(a.assessment_section)).flatMap((card) => {
+      const coded = new Set(card.parts.flatMap(({ section }) => section.assessment_control_point.filter((p) => p.code).map((p) => p.id)))
+      return [...pointNumbers(card, (s) => s.assessment_control_point)].map(([id, number]) => [id, coded.has(id) ? number : `${cardNumber(card)}-${number}`] as const)
+    }),
+  )
+}
+
+/** The changes printed in the control-point table, and what names their control points. */
+interface TableChanges {
+  byPoint: ReadonlyMap<string, AnswerChange[]>
+  label: (controlPointId: string) => string
+  withUnits: boolean
+  layout: PdfAssessment['template_layout']
+  timeZone: string
+}
+
+/** The rows of a control point's changes are shaded and set in, so they read as notes on it, not as another control point. */
+const CHANGE_ROW_FILL = '#f4f4f4'
+const CHANGE_ROW_INDENT = 8
+
+/**
+ * The rows under a changed control point (Q155): 「※ 第 1-4 題修改經過」, then one line per change, oldest first, each
+ * split like a long 改善措施 so that no row is taller than a page.
+ */
+function changeRows(columns: PdfColumn[], pointId: string, changes: TableChanges): TableCell[][] {
+  const pointChanges = changes.byPoint.get(pointId)
+  if (!pointChanges?.length) return []
+  const width = CONTENT_WIDTH - POINT_CELL_PADDING.left - POINT_CELL_PADDING.right - 2 * RULE_WIDTH - CHANGE_ROW_INDENT
+  const lines = [
+    `※ 第 ${changes.label(pointId)} 題修改經過`,
+    ...pointChanges.map((c) => {
+      const unit = changes.withUnits ? `${c.assessing_unit_name} ` : ''
+      return `${formatSignedAt(c.changed_at, changes.timeZone)}　${changedBy(c)}　${unit}${whatChanged(c, changes.layout)}`
+    }),
+  ]
+  // One box: no rule between its rows, only above the first and below the last (pdfmake's border is [left, top,
+  // right, bottom]), as the paper's merged cell does for a control point's 自評單位 rows.
+  const pieces = lines.flatMap((line) => splitForRows(line, width))
+  return pieces.map((piece, i): TableCell[] => [
+    {
+      text: piece,
+      colSpan: columns.length,
+      fillColor: CHANGE_ROW_FILL,
+      margin: [CHANGE_ROW_INDENT, 0, 0, 0],
+      border: [true, i === 0, true, i === pieces.length - 1],
+    } as TableCell,
+    ...columns.slice(1).map(() => ({ text: '' })),
+  ])
+}
+
 
 /** The content width pdfmake gives the control-point column ('*'): what the fixed columns, cell padding and rules leave. */
 function pointTextWidth(columns: PdfColumn[]): number {
@@ -92,7 +161,7 @@ const SECTION_TITLE_COLOR = '#ff0000'
 /** How far each 分段 level sits in from the one above it (Q125). */
 const SUBSECTION_INDENT = 12
 
-function controlPointTable(a: PdfAssessment): Content {
+function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Content {
   const columns = columnsFor(a.template_layout, showsUnitColumn(a.template_layout, a))
   const unitAt = columns.indexOf(unitColumn)
   const textWidth = pointTextWidth(columns)
@@ -100,7 +169,8 @@ function controlPointTable(a: PdfAssessment): Content {
   // A section row per 章節, each 分段 set in by its level; the control points are numbered over their card (Q125).
   const parts = outline(byPosition(a.assessment_section)).flatMap((card) => {
     const numbers = pointNumbers(card, (s) => s.assessment_control_point)
-    const rowsOf = card.parts.map(({ section }) => pdfRows(section.assessment_control_point, numbers))
+    const changed = new Set(changes?.byPoint.keys() ?? [])
+    const rowsOf = card.parts.map(({ section }) => pdfRows(section.assessment_control_point, numbers, changed))
     // A section row stays on the page of the first control point under it: its own, or for a 章節 that only heads
     // the 分段 after it, theirs (in the same card).
     return card.parts.map(({ section, level }, i) => ({
@@ -131,6 +201,7 @@ function controlPointTable(a: PdfAssessment): Content {
       // 自評單位 rows as a table nested in the cells to the right, sharing the height evenly as on paper (#46).
       if (group.length > 1 && group.every((k) => lineCount[k] === 1)) {
         if (row.first) body.push(mergedRow(columns, group.map((k) => rows[k]!), textWidth, id))
+        if (row.first && changes) body.push(...changeRows(columns, row.point.id, changes))
         return
       }
       // With a continuation row among them the rows are not one block: the text stays in the first row and the rule
@@ -144,6 +215,7 @@ function controlPointTable(a: PdfAssessment): Content {
           }),
         )
       }
+      if (row.last && changes) body.push(...changeRows(columns, row.point.id, changes))
     })
   })
   return {
@@ -169,7 +241,7 @@ const NESTED_RULES: TableLayout = {
  */
 function mergedRow(columns: PdfColumn[], units: PdfRow[], textWidth: number, id: object): TableCell[] {
   const first = units[0]!
-  const text = `${first.number} ${first.point.text}`
+  const text = pointLine(first)
   const rest = columns.slice(1)
   const layout = spanLayout(text, textWidth, units.length)
   const pad = POINT_CELL_PADDING
@@ -274,6 +346,19 @@ function header(input: AssessmentPdfInput): Content {
 
 export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefinitions {
   const a = input.assessment
+  const changes = input.withSignedAt ? inChangedOrder(input.changes) : []
+  const labels = pointLabels(a)
+  const label = (id: string) => labels.get(id) ?? '?'
+  const withUnits = showsUnitColumn(a.template_layout, a)
+  const tableChanges: TableChanges | null = changes.length
+    ? { byPoint: changesByPoint(changes), label, withUnits, layout: a.template_layout, timeZone: input.timeZone }
+    : null
+  const changedBefore = new Map(
+    [...changesBySignoff(changes, input.signoffs)].map(([serial, stepChanges]) => [
+      serial,
+      stepChanges.map((c) => `第 ${label(c.control_point_id)} 題${withUnits ? ` ${c.assessing_unit_name}` : ''} ${whatChanged(c, a.template_layout)}`),
+    ]),
+  )
   return {
     pageSize: 'A4',
     pageOrientation: 'landscape',
@@ -284,13 +369,18 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
     // pdfmake 0.3 passes the node and a helper object; @types/pdfmake still describes the older argument list.
     pageBreakBefore: keepSectionsWithFirstPoint as unknown as TDocumentDefinitions['pageBreakBefore'],
     content: [
-      controlPointTable(a),
+      controlPointTable(a, tableChanges),
       {
         // The 整體結論 may run onto the next page; the 簽核欄 rows (廠區端, 稽核室覆核) move together, never split.
         stack: [conclusionBox(a), { stack: signatureSection(a, input.signoffs, input.timeZone, input.withSignedAt), unbreakable: true }],
         pageBreak: 'before',
       },
-      ...(input.withSignedAt ? [{ stack: historyPage(input.signoffs, a.assessment_step, input.timeZone), pageBreak: 'before' as const }] : []),
+      ...(input.withSignedAt
+        ? [{ stack: historyPage(input.signoffs, a.assessment_step, input.timeZone, changedBefore), pageBreak: 'before' as const }]
+        : []),
+      ...(changes.length
+        ? [{ stack: changeRecordPage(changes, a.template_layout, label, withUnits, input.timeZone), pageBreak: 'before' as const }]
+        : []),
     ],
   }
 }

@@ -211,6 +211,14 @@ export function mySignStep(a: Pick<AssessmentView, 'my_current_steps'>): MyCurre
   return a.my_current_steps.find((s) => s.editable_unit_name === null) ?? null
 }
 
+/**
+ * The 自評單位 whose answers the signed-in employee may change before signing mySignStep (Q155): set when that 關卡
+ * comes after the 自行檢查人員 in the unit's 分流 (部門主管), null otherwise.
+ */
+export function myRevisableUnit(a: Pick<AssessmentView, 'my_current_steps'>): string | null {
+  return mySignStep(a)?.revisable_unit_name ?? null
+}
+
 /** The 自行檢查人員 關卡 the answer sheet works on now; like mySignStep, one unit at a time. */
 export function myAnswerStep(a: Pick<AssessmentView, 'my_current_steps'>): MyCurrentStep | null {
   return a.my_current_steps.find((s) => s.editable_unit_name !== null) ?? null

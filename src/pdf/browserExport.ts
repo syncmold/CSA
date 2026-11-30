@@ -80,6 +80,7 @@ export async function exportAssessmentPdf(source: AssessmentPdfSource, withSigne
     {
       assessment: source.assessment,
       signoffs: source.signoffs,
+      changes: source.changes,
       companyName: source.company.name,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       withSignedAt,

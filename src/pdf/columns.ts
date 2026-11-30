@@ -23,6 +23,8 @@ export interface PdfRow {
   number: string
   first: boolean
   last: boolean
+  /** The control point's answer changed after its 送出 (Q155): the text ends in 「※」 and its changes print below it. */
+  changed?: boolean
 }
 
 export interface PdfColumn {
@@ -67,11 +69,14 @@ const IMPROVEMENT_HEADER = '所需採行之改善措施/\n其他考量'
 
 const improvement = (r: PdfRow) => r.answer?.improvement ?? ''
 
+/** What the control-point column prints on a control point's first row: number, text and 「※」 when it changed (Q155). */
+export const pointLine = (r: Pick<PdfRow, 'number' | 'point' | 'changed'>) => `${r.number} ${r.point.text}${r.changed ? ' ※' : ''}`
+
 const pointText: PdfColumn = {
   header: '控制要點',
   width: '*',
   // pdfmake's cell border is [left, top, right, bottom]: no rule between the rows of one control point.
-  cell: (r) => ({ text: r.first ? `${r.number} ${r.point.text}` : '', border: [true, r.first, true, r.last] }),
+  cell: (r) => ({ text: r.first ? pointLine(r) : '', border: [true, r.first, true, r.last] }),
 }
 
 export const unitColumn: PdfColumn = {

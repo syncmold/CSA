@@ -72,6 +72,7 @@ export function pdfInput(overrides: Partial<AssessmentPdfInput> = {}): Assessmen
     timeZone: 'Asia/Taipei',
     withSignedAt: true,
     signoffs: [],
+    changes: [],
     assessment: {
       template_name: '採購及付款循環',
       template_layout: 'control_activity',
