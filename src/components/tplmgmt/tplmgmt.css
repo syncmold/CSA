@@ -1,0 +1,527 @@
+/*
+ * 自評範本管理 (Q158 (7)): both tabs share one frame. A toolbar row, the table scrolling inside its own box with the
+ * header standing still, and a status bar at the bottom (同 #215：清單各自捲動). Colours are the theme's (src/theme.ts);
+ * the custom properties (TPL_VARS) are set where each part starts: the card, the bookmarks and the pick dialog's body. Font sizes are set in the components through textSize (Q108).
+ */
+.tpl-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tpl-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  padding-top: 14px;
+}
+.tpl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.tpl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius-lg);
+}
+.tpl-statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin-inline: calc(-1 * var(--csa-card-pad));
+  padding: 9px var(--csa-card-pad);
+  border-top: 1px solid var(--tpl-line);
+  color: var(--tpl-ink3);
+}
+.tpl-statusbar .tpl-sb-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.tpl-statusbar .tpl-sb-note {
+  padding-left: 14px;
+  border-left: 1px solid var(--tpl-line);
+}
+
+/* 自評範本管理's three tabs as bookmarks on the card below: flush with its left edge, square corners. */
+.tpl-booktabs {
+  display: flex;
+  gap: 4px;
+}
+.tpl-booktab {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  border: 1px solid var(--tpl-line);
+  border-bottom: 0;
+  border-radius: 0;
+  background: var(--tpl-head);
+  color: var(--tpl-ink2);
+  cursor: pointer;
+}
+.tpl-booktab:hover {
+  color: var(--tpl-sel-ink);
+}
+.tpl-booktab[aria-current='page'] {
+  background: var(--tpl-primary);
+  border-color: var(--tpl-primary);
+  color: var(--tpl-surface);
+  font-weight: 600;
+}
+.tpl-booktab[aria-current='page'] .tpl-booktab-badge {
+  background: var(--tpl-surface);
+}
+.tpl-booktab-badge {
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--tpl-orange-line);
+  background: var(--tpl-orange-bg);
+  color: var(--tpl-orange);
+  font-weight: 500;
+}
+
+/* 範本版本庫's 選用廠區: one line, the whole list on hover. */
+.tpl-plants {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tpl-ink2);
+}
+
+/* Pills: the 組成要素 filter of 範本版本庫. */
+.tpl-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tpl-pill {
+  font: inherit;
+  line-height: 26px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--tpl-control);
+  background: var(--tpl-surface);
+  color: var(--tpl-ink2);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tpl-pill .tpl-num {
+  color: var(--tpl-ink3);
+  margin-left: 4px;
+}
+.tpl-pill:hover {
+  background: var(--tpl-head);
+}
+.tpl-pill[aria-pressed='true'] {
+  background: var(--tpl-sel-bg);
+  border-color: var(--tpl-sel-line);
+  color: var(--tpl-sel-ink);
+  font-weight: 600;
+}
+.tpl-pill[aria-pressed='true'] .tpl-num {
+  color: inherit;
+}
+.tpl-pill.tpl-todo {
+  border-color: var(--tpl-orange-line);
+  background: var(--tpl-orange-bg);
+  color: var(--tpl-orange);
+}
+.tpl-pill.tpl-todo .tpl-num {
+  color: inherit;
+}
+.tpl-pill.tpl-todo[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--tpl-orange);
+}
+
+/* Plain tables: the tree of 範本版本庫, the matrix of 範本選用, the 發起預覽 list and the 歷程. */
+.tpl-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.tpl-table th,
+.tpl-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--tpl-row-line);
+  text-align: left;
+  vertical-align: middle;
+}
+.tpl-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--tpl-head);
+  color: var(--tpl-ink2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tpl-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tpl-table .tpl-num-cell {
+  font-variant-numeric: tabular-nums;
+}
+.tpl-table tr.tpl-l1 td {
+  background: var(--tpl-head);
+  font-weight: 600;
+  color: var(--tpl-ink);
+}
+.tpl-table tr.tpl-l2 td {
+  background: var(--tpl-sel-faint);
+  color: var(--tpl-ink2);
+  font-weight: 500;
+  padding-left: 28px;
+}
+.tpl-table tr.tpl-empty td {
+  color: var(--tpl-ink3);
+}
+.tpl-table tr.tpl-vrow td {
+  background: var(--tpl-faint);
+  color: var(--tpl-ink2);
+}
+.tpl-chev {
+  border: 0;
+  background: none;
+  padding: 0 4px 0 0;
+  cursor: pointer;
+  color: var(--tpl-ink3);
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+}
+.tpl-chev svg {
+  transition: transform 0.15s;
+}
+.tpl-chev:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+.tpl-chev[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/*
+ * 範本選用's table (使用者 2026-12-01, as 題庫正規化's 廠區適用對照): 評估類別 down, plants across, one quiet line a cell,
+ * so a whole year fits on a screen. Cells of a row that use the same template share a pale tint, set inline from the theme.
+ * Two columns stand still on the left: the 組成要素, once for its rows, and the 評估類別's own name.
+ */
+.tpl-mx {
+  width: auto;
+}
+.tpl-mx th,
+.tpl-mx td {
+  border-right: 1px solid var(--tpl-row-line);
+}
+.tpl-mx thead th {
+  text-align: center;
+  padding: 7px 4px;
+}
+.tpl-mx .tpl-rowh,
+.tpl-mx .tpl-rowh2 {
+  position: sticky;
+  z-index: 1;
+  background: var(--tpl-surface);
+  white-space: nowrap;
+  text-align: left;
+  padding: 0 12px;
+}
+.tpl-mx .tpl-rowh {
+  left: 0;
+  width: 148px;
+  min-width: 148px;
+  max-width: 148px;
+}
+/* One line a row: a long name (投資循環、融資循環、內部管理控制制度) ends in 「…」, the whole of it on hover. */
+.tpl-mx .tpl-rowh2 {
+  left: 148px;
+  min-width: 176px;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  color: var(--tpl-ink2);
+  border-right: 1px solid var(--tpl-control);
+}
+.tpl-mx thead .tpl-rowh,
+.tpl-mx thead .tpl-rowh2 {
+  z-index: 3;
+  background: var(--tpl-head);
+  color: var(--tpl-ink2);
+  font-weight: 600;
+}
+.tpl-mx tbody .tpl-comp {
+  vertical-align: top;
+  padding-top: 8px;
+  font-weight: 600;
+  color: var(--tpl-ink);
+  background: var(--tpl-head);
+}
+/* Without the 組成要素 column the 評估類別 stand at the left edge. */
+.tpl-mx.tpl-nocomp .tpl-rowh2 {
+  left: 0;
+}
+.tpl-iconbtn {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--tpl-radius);
+  background: none;
+  color: var(--tpl-ink3);
+  cursor: pointer;
+}
+.tpl-iconbtn:hover {
+  background: var(--tpl-sel-bg);
+  color: var(--tpl-sel-ink);
+}
+.tpl-fold {
+  font: inherit;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin-left: -4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.tpl-fold-count {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--tpl-ink3);
+}
+.tpl-fold:hover {
+  color: var(--tpl-sel-ink);
+}
+.tpl-mx tr.tpl-mx-folded th,
+.tpl-mx tr.tpl-mx-folded td {
+  height: 40px;
+  color: var(--tpl-ink3);
+}
+.tpl-mx tr.tpl-mx-folded td {
+  background: var(--tpl-faint);
+}
+/* A firmer line where the next 組成要素 starts. */
+.tpl-mx tr.tpl-mx-first > * {
+  border-top: 1px solid var(--tpl-control);
+}
+.tpl-mx td {
+  padding: 0;
+  text-align: center;
+  min-width: 76px;
+}
+.tpl-cell {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tpl-ink2);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+button.tpl-cell {
+  cursor: pointer;
+}
+button.tpl-cell:hover {
+  box-shadow: inset 0 0 0 1px var(--tpl-sel-ink);
+}
+button.tpl-cell.tpl-flash {
+  box-shadow: inset 0 0 0 2px var(--tpl-sel-ink);
+}
+/* 未選用 is a gap to fill (orange); 本廠沒有 is settled and quiet (grey). */
+.tpl-cell.tpl-unset {
+  color: var(--tpl-orange);
+}
+.tpl-cell.tpl-na {
+  color: var(--tpl-ink3);
+}
+.tpl-cell.tpl-noeff {
+  color: var(--tpl-orange);
+}
+.tpl-cell.tpl-ro {
+  color: var(--tpl-ink3);
+}
+/* A launched cell (Q158 (4)): grey, quiet, with a lock; it cannot be changed. */
+.tpl-mx td.tpl-locked {
+  background: var(--tpl-head);
+}
+.tpl-locked-cell {
+  color: var(--tpl-ink3);
+  cursor: default;
+}
+.tpl-locked-demo {
+  background: var(--tpl-head);
+  color: var(--tpl-ink3);
+}
+/* The legend's samples in the status bar. */
+.tpl-cell.tpl-demo {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  width: auto;
+  min-height: 0;
+  padding: 0 8px;
+  border-radius: var(--tpl-radius);
+  vertical-align: middle;
+}
+
+/* Choosing a cell's template. */
+.tpl-pick-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0 0 14px;
+}
+.tpl-pick-facts div {
+  display: flex;
+  gap: 8px;
+}
+.tpl-pick-facts dt {
+  color: var(--tpl-ink3);
+}
+.tpl-pick-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.tpl-pick-box {
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius-lg);
+  overflow: hidden;
+}
+.tpl-pick td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.tpl-pick thead th {
+  position: static;
+}
+.tpl-pick-row {
+  cursor: pointer;
+}
+.tpl-pick-row:hover td {
+  background: var(--tpl-faint);
+}
+.tpl-pick-row.tpl-picked td {
+  background: var(--tpl-sel-faint);
+}
+.tpl-current {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--tpl-radius);
+  background: var(--tpl-sel-bg);
+  color: var(--tpl-sel-ink);
+  font-weight: 500;
+}
+
+/* The 範本明細's content. */
+.tpl-sec {
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius-lg);
+  overflow: hidden;
+}
+.tpl-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px;
+  background: var(--tpl-head);
+  font-weight: 600;
+}
+.tpl-cp {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 14px;
+  border-top: 1px solid var(--tpl-row-line);
+}
+.tpl-cp.tpl-edit {
+  grid-template-columns: 32px minmax(0, 1fr) 360px;
+}
+.tpl-cp .tpl-no {
+  color: var(--tpl-ink3);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.tpl-cp .tpl-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.tpl-cp.tpl-gone,
+.tpl-sec.tpl-gone {
+  color: var(--tpl-ink3);
+}
+.tpl-cp.tpl-gone .tpl-text,
+.tpl-sec.tpl-gone .tpl-sec-name {
+  text-decoration: line-through;
+}
+.tpl-versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tpl-vcard {
+  font: inherit;
+  text-align: left;
+  min-width: 190px;
+  padding: 10px 14px;
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius-lg);
+  background: var(--tpl-surface);
+  cursor: pointer;
+  line-height: 1.6;
+  color: var(--tpl-ink);
+}
+.tpl-vcard[aria-current='true'] {
+  border: 2px solid var(--tpl-sel-ink);
+  padding: 9px 13px;
+  background: var(--tpl-sel-faint);
+}
+.tpl-vcard small {
+  display: block;
+  color: var(--tpl-ink3);
+}
+
+@media (max-width: 780px) {
+  .tpl-scroll {
+    flex: none;
+  }
+  .tpl-cp.tpl-edit {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  .tpl-cp.tpl-edit .tpl-units {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+  .tpl-statusbar .tpl-sb-note {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

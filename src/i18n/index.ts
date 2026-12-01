@@ -17,6 +17,8 @@ import zhTWPdf from '../locales/zh-TW/pdf.json'
 import enPdf from '../locales/en/pdf.json'
 import zhTWHome from '../locales/zh-TW/home.json'
 import enHome from '../locales/en/home.json'
+import zhTWTplmgmt from '../locales/zh-TW/tplmgmt.json'
+import enTplmgmt from '../locales/en/tplmgmt.json'
 import zhTWTracking from '../locales/zh-TW/tracking.json'
 import enTracking from '../locales/en/tracking.json'
 import zhTWAccess from '../locales/zh-TW/access.json'
@@ -103,6 +105,10 @@ i18n.addResourceBundle('en', 'records', enRecords)
 // 分派填寫人 (#101)
 i18n.addResourceBundle('zh-TW', 'assignment', zhTWAssignment)
 i18n.addResourceBundle('en', 'assignment', enAssignment)
+
+// 自評範本管理 (Q154, Q158)：過渡期的新頁籤
+i18n.addResourceBundle('zh-TW', 'tplmgmt', zhTWTplmgmt)
+i18n.addResourceBundle('en', 'tplmgmt', enTplmgmt)
 
 // 簽核設定（簽核流程管理＋指派簽核人合併頁，2026-11-30 起的測試頁籤）
 i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)

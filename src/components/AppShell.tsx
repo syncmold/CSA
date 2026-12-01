@@ -1,5 +1,5 @@
 import {
-  ApartmentOutlined, BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
+  ApartmentOutlined, BarChartOutlined, FileSyncOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined, TeamOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -89,6 +89,9 @@ const accessManager = (me: Me) => managesAccess(me.role)
 const NAV: readonly NavEntry[] = [
   { path: '/', section: 'home', label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
   { path: '/admin/templates', section: 'steps', step: 1, label: 'templates.title', icon: <FileTextOutlined />, testId: 'nav-templates', shows: settingsReader },
+  // 自評範本管理 on trial beside 題庫管理 (Q158 (9)): no number, marked 新, and only for 系統維護員 and 稽核主管 until the
+  // 稽核主管 confirms it; it then replaces step 1.
+  { path: '/admin/template-mgmt', section: 'steps', label: 'tplmgmt:nav', icon: <FileSyncOutlined />, testId: 'nav-template-mgmt', shows: auditAdmin, isNew: true },
   { path: '/admin/flows', section: 'steps', step: 2, label: 'flows:title', icon: <ApartmentOutlined />, testId: 'nav-flows', shows: settingsReader },
   { path: '/admin/assignment', section: 'steps', step: 3, label: 'assignment:nav', icon: <TeamOutlined />, testId: 'nav-assignment', shows: (me) => me.assigns },
   // 簽核設定 under trial (簽核流程管理＋指派簽核人, 2026-11-30): only 稽核主管 and 系統維護員 until the 稽核者 confirm it.

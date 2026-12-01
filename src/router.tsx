@@ -13,6 +13,8 @@ import { RouteListPage } from './pages/RouteListPage'
 import { SignoffSettingsPage } from './pages/SignoffSettingsPage'
 import { TemplateDetailPage } from './pages/TemplateDetailPage'
 import { TemplateListPage } from './pages/TemplateListPage'
+import { TemplateMgmtPage } from './pages/TemplateMgmtPage'
+import { TemplateVersionPage } from './pages/TemplateVersionPage'
 import { TrackingPage } from './pages/TrackingPage'
 
 /** Front-end gate only; the real permission check is RLS in the database (ADR-0001). */
@@ -41,6 +43,9 @@ export const router = createBrowserRouter([
       { path: '/admin/templates/:id', element: <TemplateDetailPage /> },
       { path: '/admin/templates/:id/edit', element: <TemplateDetailPage editing /> },
       { path: '/admin/assessing-units', element: <AssessingUnitsPage /> },
+      // 自評範本管理 (Q158)：過渡期的新頁籤；同上不在前端擋角色，讀寫都由資料庫決定（tpl_*）。
+      { path: '/admin/template-mgmt', element: <TemplateMgmtPage /> },
+      { path: '/admin/template-mgmt/:id', element: <TemplateVersionPage /> },
       // 流程編輯器 (#11)：同範本管理，不在前端擋角色，非稽核管理者看到 RLS 回的空清單。
       { path: '/admin/flows', element: <RouteListPage /> },
       { path: '/admin/flows/:id', element: <RouteEditorPage /> },

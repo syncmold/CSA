@@ -1,0 +1,633 @@
+import { useIsMutating } from '@tanstack/react-query'
+import { Alert, App, Button, Checkbox, Flex, Input, Modal, Select, Spin } from 'antd'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate, useParams } from 'react-router'
+import type { AssessingUnit } from '../api/assessingUnits'
+import type { Category, EventRow, SectionRow, TemplateRow, VersionRow } from '../api/templateVersions'
+import { AppShell } from '../components/AppShell'
+import { InkDot } from '../components/InkDot'
+import { LastModifiedLine } from '../components/LastModified'
+import { PageHeader } from '../components/PageHeader'
+import { FIELD_LABEL, formatDate, formatTime, SMALL, StatusTag, TPL_VARS, UnitChip, useTplYear, useWho } from '../components/tplmgmt/shared'
+import { actsAsAuditAdmin } from '../domain/access'
+import { errorText } from '../domain/errors'
+import {
+  categoryLabel, defaultVersion, diffVersions, effectiveVersion, newPoint, newSection, nextVersionNo, openVersion, plantsChoosing,
+  STATUS_INK, toDraft, toSectionInput, tplErrorMessage, unitsPerPoint, type Draft, type DraftPoint, type VersionDiff,
+} from '../domain/templateVersions'
+import { useAssessingUnits } from '../hooks/useAssessingUnits'
+import { useMyAuditRole } from '../hooks/useMyAuditRole'
+import { usePlants } from '../hooks/usePlants'
+import { useCategories, useEvents, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
+import { useUrlParam } from '../hooks/useUrlParam'
+import { INK, palette, POINT_TEXT_STYLE, textSize } from '../theme'
+
+/**
+ * 範本明細 of 自評範本管理 (Q158 (1)(2)(7)): the template's versions as cards, the chosen one's state with what can be
+ * done to it now, and its content, editable while 編修中 by whoever may change the template (saved as you type), with
+ * what changed from the version it was copied from. `?no=` picks the version; without it the open one, else the one
+ * in effect.
+ */
+export function TemplateVersionPage() {
+  const { t } = useTranslation('tplmgmt')
+  const { id } = useParams<{ id: string }>()
+  const [noParam, setNo] = useUrlParam('no')
+  const { year } = useTplYear()
+  const templates = useTemplateRows()
+  const categories = useCategories()
+  const plants = usePlants()
+  const selection = useSelection(year)
+  const events = useEvents(id)
+  const units = useAssessingUnits()
+  const role = useMyAuditRole()
+
+  const tpl = templates.data?.find((x) => x.id === id)
+  const version = tpl && (tpl.tpl_version.find((v) => String(v.no) === noParam) ?? defaultVersion(tpl))
+  const base = tpl && version?.from_no ? tpl.tpl_version.find((v) => v.no === version.from_no) : undefined
+  const content = useVersionContent(version?.id)
+  const baseContent = useVersionContent(base?.id)
+  // A version's editor starts from what it read, once: wait until no save is on its way and the rows and content
+  // it starts from are fresh (a save made when leaving a version refreshes them), then keep it mounted.
+  const saving = useIsMutating() > 0
+  const settled = !!content.data && !content.isFetching && !templates.isFetching && !saving && (!base || !!baseContent.data)
+  const [shownFor, setShownFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (version && settled && shownFor !== version.id) setShownFor(version.id)
+  }, [version, settled, shownFor])
+  const category = tpl && categories.data?.find((c) => c.id === tpl.category_id)
+  const failed = [templates, categories, plants, units].find((q) => q.isError)
+
+  if (failed) return <AppShell><Alert type="warning" showIcon title={errorText(failed.error)} /></AppShell>
+  if (!templates.data || !categories.data || !plants.data || !units.data) return <AppShell><Spin style={{ margin: 40 }} /></AppShell>
+  if (!tpl || !version || !category) {
+    return (
+      <AppShell>
+        <Alert type="info" showIcon title={t('detail.notFound')} action={<Link to="/admin/template-mgmt?tab=library">{t('detail.crumbLibrary')}</Link>} />
+      </AppShell>
+    )
+  }
+
+  const eff = effectiveVersion(tpl)
+  const chosenBy = year !== null && selection.data ? plantsChoosing(tpl.id, selection.data, plants.data).map((p) => p.factory_code) : []
+  const yearQuery = year !== null ? `&year=${year}` : ''
+
+  return (
+    <AppShell>
+      <div style={{ ...TPL_VARS, display: 'flex', flexDirection: 'column', gap: 16 }} className="tpl-frame">
+        <nav aria-label="breadcrumb" style={{ fontSize: textSize(13), color: palette.textTertiary }}>
+          <Link to={`/admin/template-mgmt?tab=selection${yearQuery}`}>{t('title')}</Link>
+          {' ／ '}
+          <Link to={`/admin/template-mgmt?tab=library${yearQuery}`}>{t('detail.crumbLibrary')}</Link>
+          {' ／ '}
+          {categoryLabel(t, category)}
+        </nav>
+        <PageHeader
+          title={
+            <span data-testid="tpl-detail-title">
+              {tpl.code}　{tpl.name}
+            </span>
+          }
+          subtitle={
+            <>
+              <span>
+                {t('detail.category')}：<b style={{ color: palette.text }}>{categoryLabel(t, category)}</b>
+              </span>
+              {year !== null && (
+                <span>
+                  {t('detail.plantsOfYear', { year })}：{chosenBy.length ? <b style={{ color: palette.text }}>{chosenBy.join('、')}</b> : t('detail.noPlants')}{' '}
+                  <Link to={`/admin/template-mgmt?tab=selection${yearQuery}`}>{t('detail.goSelect')}</Link>
+                </span>
+              )}
+              <span>
+                {t('detail.launchUses')}：{eff ? <b style={{ color: palette.text }}>{t('versionNo', { no: eff.no })}</b> : t('detail.noEffective')}
+              </span>
+            </>
+          }
+        />
+        <div className="tpl-versions" aria-label={t('library.version')}>
+          {tpl.tpl_version.map((v) => (
+            <VersionCard key={v.id} v={v} current={v.id === version.id} onClick={() => setNo(String(v.no))} />
+          ))}
+        </div>
+        {content.isError && <Alert type="warning" showIcon title={errorText(content.error)} />}
+        {shownFor !== version.id || !content.data || (base && !baseContent.data) ? (
+          <Spin style={{ margin: 40 }} />
+        ) : (
+          <VersionBody
+            key={version.id}
+            tpl={tpl}
+            version={version}
+            category={category}
+            content={content.data!}
+            base={base && baseContent.data ? toDraft(baseContent.data, base.element_unit_id) : undefined}
+            baseNo={base?.no}
+            units={units.data}
+            approves={actsAsAuditAdmin(role.data)}
+            events={events.data ?? []}
+            onVersion={(no) => setNo(String(no))}
+          />
+        )}
+        <History events={events.data ?? []} />
+      </div>
+    </AppShell>
+  )
+}
+
+function VersionCard({ v, current, onClick }: { v: VersionRow; current: boolean; onClick: () => void }) {
+  const { t } = useTranslation('tplmgmt')
+  const lines = [
+    v.note,
+    v.from_no === null ? `${t('detail.baseline')}．${t('detail.created', { date: formatDate(v.created_at) })}` : t('detail.copiedFrom', { no: v.from_no }),
+    v.status === 'pending' && v.submitted_at && t('detail.submitted', { date: formatDate(v.submitted_at) }),
+    v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
+    v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
+  ].filter(Boolean)
+  return (
+    <button type="button" className="tpl-vcard" aria-current={current} onClick={onClick} data-testid={`tpl-vcard-${v.no}`}>
+      <Flex align="center" gap={8}>
+        <b>{t('versionNo', { no: v.no })}</b>
+        <StatusTag status={v.status} />
+      </Flex>
+      {lines.map((l) => (
+        <small key={String(l)} style={{ ...SMALL, maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={String(l)}>{l}</small>
+      ))}
+    </button>
+  )
+}
+
+interface BodyProps {
+  tpl: TemplateRow
+  version: VersionRow
+  category: Category
+  content: SectionRow[]
+  base: Draft | undefined
+  baseNo: number | undefined
+  units: AssessingUnit[]
+  approves: boolean
+  events: EventRow[]
+  onVersion: (no: number) => void
+}
+
+type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string; stale: boolean }
+
+/**
+ * One version: the banner with what can be done now, its notes, the 自評單位 of a 要素類 template, and the content.
+ * While 編修中 and editable the content is a form that saves itself shortly after each change, one save at a time, each
+ * sending the updated_at it last got back (the database refuses a stale one).
+ */
+function VersionBody({ tpl, version, category, content, base, baseNo, units, approves, events, onVersion }: BodyProps) {
+  const { t } = useTranslation('tplmgmt')
+  const { message, modal } = App.useApp()
+  const navigate = useNavigate()
+  const writes = useTemplateVersionWrites()
+  const editing = version.status === 'editing'
+  const editable = editing && tpl.editable
+  const perPoint = unitsPerPoint(category)
+  const [draft, setDraft] = useState<Draft>(() => toDraft(content, version.element_unit_id))
+  const [save, setSave] = useState<SaveState>({ kind: 'idle' })
+  const expected = useRef(version.updated_at)
+  const dirty = useRef(false)
+  const chain = useRef<Promise<void>>(Promise.resolve())
+  const latest = useRef(draft)
+  latest.current = draft
+
+  const flush = (): Promise<void> => {
+    if (!dirty.current) return chain.current
+    dirty.current = false
+    setSave({ kind: 'saving' })
+    // After a refused save the next one still runs: the chain goes on from a settled promise either way.
+    chain.current = chain.current.catch(() => {}).then(async () => {
+      try {
+        expected.current = await writes.save.run({
+          versionId: version.id, expected: expected.current, elementUnitId: latest.current.elementUnitId, sections: toSectionInput(latest.current),
+        })
+        setSave({ kind: 'saved' })
+      } catch (error) {
+        const stale = typeof error === 'object' && !!error && 'hint' in error && error.hint === 'stale'
+        setSave({ kind: 'failed', message: tplErrorMessage(t, error), stale })
+        throw error
+      }
+    })
+    return chain.current
+  }
+
+  useEffect(() => {
+    if (!dirty.current) return
+    const handle = setTimeout(() => void flush().catch(() => {}), 700)
+    return () => clearTimeout(handle)
+    // flush reads the latest draft through refs, so the timer only restarts on a change.
+  }, [draft])
+
+  // Leaving the version (another card, another page) saves what the timer had not yet.
+  useEffect(() => () => void flush().catch(() => {}), [])
+
+  const change = (update: (d: Draft) => Draft) => {
+    dirty.current = true
+    setDraft((d) => update(d))
+  }
+  const setPoint = (sKey: string, pKey: string, patch: Partial<DraftPoint>) =>
+    change((d) => ({ ...d, sections: d.sections.map((s) => (s.key !== sKey ? s : { ...s, points: s.points.map((p) => (p.key === pKey ? { ...p, ...patch } : p)) })) }))
+
+  const run = async (write: () => Promise<unknown>, done: string) => {
+    try {
+      await write()
+      void message.success(done)
+    } catch (error) {
+      void message.error(tplErrorMessage(t, error))
+    }
+  }
+
+  const submit = async () => {
+    try {
+      await flush()
+    } catch {
+      return
+    }
+    await run(() => writes.submit.run(version.id), t('detail.submittedToast', { no: version.no }))
+  }
+
+  const approve = () => {
+    const eff = effectiveVersion(tpl)
+    modal.confirm({
+      title: t('detail.approveTitle', { no: version.no }),
+      content: (
+        <ul style={{ paddingLeft: 18, margin: 0 }}>
+          <li>{t('detail.approveNew', { code: tpl.code, no: version.no })}</li>
+          <li>{eff ? t('detail.approveRetire', { old: eff.no }) : t('detail.approveFirst')}</li>
+          <li>{t('detail.approveLock')}</li>
+        </ul>
+      ),
+      okText: t('detail.approve'),
+      onOk: () => run(() => writes.approve.run(version.id), t('detail.approvedToast', { no: version.no })),
+    })
+  }
+
+  const remove = () => {
+    const whole = tpl.tpl_version.length === 1
+    modal.confirm({
+      title: t('detail.deleteTitle', { no: version.no }),
+      content: whole ? t('detail.deleteWhole', { code: tpl.code }) : t('detail.deleteBody'),
+      okText: t('detail.deleteOk'),
+      okButtonProps: { danger: true },
+      onOk: async () => {
+        try {
+          const gone = await writes.remove.run(version.id)
+          if (gone) {
+            void message.success(t('detail.deletedTemplateToast', { code: tpl.code }))
+            navigate('/admin/template-mgmt?tab=library')
+          } else {
+            void message.success(t('detail.deletedToast', { no: version.no }))
+            onVersion(version.from_no ?? 1)
+          }
+        } catch (error) {
+          void message.error(tplErrorMessage(t, error))
+        }
+      },
+    })
+  }
+
+  const [rejecting, setRejecting] = useState(false)
+  const [copying, setCopying] = useState(false)
+  const open = openVersion(tpl)
+  const lastReject = events.find((e) => e.version_no === version.no && (e.kind === 'rejected' || e.kind === 'submitted'))
+  const rejectedNow = editing && lastReject?.kind === 'rejected'
+  const diff = base ? diffVersions(draft, base) : undefined
+
+  const actions: ReactNode[] = []
+  if (editable) {
+    actions.push(<Button key="del" danger onClick={remove} data-testid="tpl-delete-version">{t('detail.deleteVersion')}</Button>)
+    actions.push(<Button key="submit" type="primary" onClick={() => void submit()} loading={writes.submit.isPending} data-testid="tpl-submit">{t('detail.submit')}</Button>)
+  }
+  if (version.status === 'pending' && approves) {
+    actions.push(<Button key="reject" onClick={() => setRejecting(true)} data-testid="tpl-reject">{t('detail.reject')}</Button>)
+    actions.push(<Button key="approve" type="primary" onClick={approve} data-testid="tpl-approve">{t('detail.approve')}</Button>)
+  }
+  if ((version.status === 'effective' || version.status === 'retired') && tpl.editable) {
+    actions.push(
+      <Button key="copy" disabled={!!open} title={open ? t('detail.copyBlocked') : undefined} onClick={() => setCopying(true)} data-testid="tpl-copy">
+        {t('detail.copy', { no: nextVersionNo(tpl) })}
+      </Button>,
+    )
+  }
+  const tone = INK[STATUS_INK[version.status]]
+  const who = useWho()
+
+  return (
+    <>
+      <Flex
+        align="center"
+        justify="space-between"
+        gap={12}
+        wrap
+        style={{ padding: '10px 16px', borderRadius: palette.radiusLG, background: tone.background, border: `1px solid ${tone.border}` }}
+        data-testid="tpl-banner"
+      >
+        <Flex align="center" gap={10}>
+          <StatusTag status={version.status} />
+          <span>{t(editing && !editable ? 'detail.banner.editingReadOnly' : `detail.banner.${version.status}`, { no: version.no })}</span>
+        </Flex>
+        {actions.length > 0 && <Flex gap={8}>{actions}</Flex>}
+      </Flex>
+      {rejectedNow && lastReject && (
+        <Alert type="warning" showIcon data-testid="tpl-rejected-note" title={t('detail.rejectedNote', { reason: lastReject.reason, by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })} />
+      )}
+      <Flex vertical gap={2} style={{ color: palette.textTertiary, fontSize: textSize(13) }}>
+        {version.note && <span>{t('detail.note', { note: version.note })}</span>}
+        <span>
+          {t('detail.createdBy', { by: who(version.created_by, version.created_by_name), date: formatDate(version.created_at) })}
+          {'　'}
+          <LastModifiedLine row={version} />
+          {editable && <SaveIndicator state={save} />}
+        </span>
+      </Flex>
+      {save.kind === 'failed' && (
+        <Alert type="error" showIcon title={t('detail.saveFailed', { error: save.message })} action={save.stale ? <Button size="small" onClick={() => window.location.reload()}>{t('detail.reload')}</Button> : undefined} />
+      )}
+      {!perPoint && (
+        <Flex align="center" gap={12} wrap style={{ padding: '10px 14px', border: `1px solid ${palette.border}`, borderRadius: palette.radiusLG, background: palette.surface }} data-testid="tpl-element-unit">
+          <b style={{ color: palette.textSecondary }}>{t('detail.elementUnit')}</b>
+          {editable ? (
+            <Select<string>
+              value={draft.elementUnitId ?? undefined}
+              placeholder={t('detail.pickUnit')}
+              status={draft.elementUnitId ? undefined : 'warning'}
+              style={{ minWidth: 180 }}
+              onChange={(value) => change((d) => ({ ...d, elementUnitId: value }))}
+              options={units.map((u) => ({ value: u.id, label: u.name }))}
+              data-testid="tpl-element-unit-select"
+            />
+          ) : draft.elementUnitId ? (
+            <UnitChip>{units.find((u) => u.id === draft.elementUnitId)?.name ?? '—'}</UnitChip>
+          ) : (
+            <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitNone')}</span>
+          )}
+          <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitHint', { category: categoryLabel(t, category) })}</span>
+          {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
+        </Flex>
+      )}
+      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} diff={diff} no={version.no} change={change} setPoint={setPoint} />
+      {base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
+        <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
+      ) : null}
+      {rejecting && <RejectDialog version={version} onClose={() => setRejecting(false)} />}
+      {copying && <CopyDialog tpl={tpl} source={version} onClose={() => setCopying(false)} onCopied={onVersion} />}
+    </>
+  )
+}
+
+function SaveIndicator({ state }: { state: SaveState }) {
+  const { t } = useTranslation('tplmgmt')
+  if (state.kind === 'saving') return <span style={{ marginLeft: 12 }} data-testid="tpl-save-state">{t('detail.saving')}</span>
+  if (state.kind === 'saved') return <span style={{ marginLeft: 12, color: INK.green.color }} data-testid="tpl-save-state">{t('detail.saved')}</span>
+  return null
+}
+
+function DiffTag({ kind, no }: { kind: 'added' | 'text' | 'units' | 'reverse' | 'removed' | 'renamed' | 'removedSection'; no: number }) {
+  const { t } = useTranslation('tplmgmt')
+  const ink = kind === 'added' ? INK.green : kind === 'removed' || kind === 'removedSection' ? INK.red : INK.blue
+  return (
+    <span style={{ fontSize: textSize(11), padding: '0 6px', borderRadius: palette.radius, color: ink.color, background: ink.background, border: `1px solid ${ink.border}`, whiteSpace: 'nowrap' }} data-testid={`tpl-diff-${kind}`}>
+      {t(`detail.diff.${kind}`, { no })}
+    </span>
+  )
+}
+
+interface ContentProps {
+  draft: Draft
+  editable: boolean
+  perPoint: boolean
+  units: AssessingUnit[]
+  diff: VersionDiff | undefined
+  no: number
+  change: (update: (d: Draft) => Draft) => void
+  setPoint: (sKey: string, pKey: string, patch: Partial<DraftPoint>) => void
+}
+
+function Content({ draft, editable, perPoint, units, diff, no, change, setPoint }: ContentProps) {
+  const { t } = useTranslation('tplmgmt')
+  const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
+  const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
+
+  if (!editable && draft.sections.length === 0) return <p style={{ color: palette.textTertiary }}>{t('detail.emptyVersion')}</p>
+
+  return (
+    <Flex vertical gap={12} data-testid="tpl-content">
+      {draft.sections.map((s) => {
+        const sChange = diff?.sections.get(s.key)
+        return (
+          <div key={s.key} className="tpl-sec">
+            <div className="tpl-sec-head">
+              {editable ? (
+                <Flex align="center" gap={8} style={{ flex: 1 }}>
+                  <Input
+                    value={s.name}
+                    placeholder={t('detail.sectionPlaceholder')}
+                    aria-label={t('detail.sectionPlaceholder')}
+                    style={{ maxWidth: 320, fontWeight: 600 }}
+                    status={s.name.trim() ? undefined : 'warning'}
+                    onChange={(e) => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, name: e.target.value } : x)) }))}
+                    data-testid="tpl-section-name"
+                  />
+                  {sChange && <DiffTag kind={sChange} no={no} />}
+                </Flex>
+              ) : (
+                <Flex align="center" gap={8}>
+                  <span>{s.name}</span>
+                  {sChange && <DiffTag kind={sChange} no={no} />}
+                </Flex>
+              )}
+              {editable && (
+                <Flex gap={6}>
+                  <Button size="small" onClick={() => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, points: [...x.points, newPoint()] } : x)) }))} data-testid="tpl-add-point">
+                    {t('detail.addPoint')}
+                  </Button>
+                  <Button size="small" danger onClick={() => change((d) => ({ ...d, sections: d.sections.filter((x) => x.key !== s.key) }))}>
+                    {t('detail.deleteSection')}
+                  </Button>
+                </Flex>
+              )}
+            </div>
+            {s.points.map((p, i) => {
+              const pChanges = diff?.points.get(p.key) ?? []
+              return (
+                <div key={p.key} className={`tpl-cp${editable ? ' tpl-edit' : ''}`} data-testid="tpl-point">
+                  <span className="tpl-no">{i + 1}</span>
+                  <Flex vertical gap={4}>
+                    {editable ? (
+                      <Input.TextArea
+                        value={p.text}
+                        autoSize={{ minRows: 1, maxRows: 6 }}
+                        placeholder={t('detail.pointPlaceholder')}
+                        aria-label={`${s.name} ${i + 1}`}
+                        status={p.text.trim() ? undefined : 'warning'}
+                        onChange={(e) => setPoint(s.key, p.key, { text: e.target.value })}
+                        data-testid="tpl-point-text"
+                      />
+                    ) : (
+                      <span className="tpl-text" style={POINT_TEXT_STYLE}>{p.text}</span>
+                    )}
+                    {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
+                      <Flex gap={4} wrap>
+                        {!editable && p.is_reverse && <InkDot ink="orange">{t('detail.reverse')}</InkDot>}
+                        {pChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                      </Flex>
+                    )}
+                  </Flex>
+                  <div className="tpl-units">
+                    {editable ? (
+                      <>
+                        {perPoint && (
+                          <Select<string[]>
+                            mode="multiple"
+                            value={p.unit_ids}
+                            placeholder={t('detail.addUnit')}
+                            status={p.unit_ids.length ? undefined : 'warning'}
+                            style={{ minWidth: 180, flex: 1 }}
+                            onChange={(ids) => setPoint(s.key, p.key, { unit_ids: ids })}
+                            options={units.map((u) => ({ value: u.id, label: u.name }))}
+                            optionFilterProp="label"
+                            aria-label={t('detail.addUnit')}
+                            data-testid="tpl-point-units"
+                          />
+                        )}
+                        <Checkbox checked={p.is_reverse} onChange={(e) => setPoint(s.key, p.key, { is_reverse: e.target.checked })}>
+                          {t('detail.reverse')}
+                        </Checkbox>
+                        <Button size="small" danger type="text" onClick={() => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, points: x.points.filter((y) => y.key !== p.key) } : x)) }))}>
+                          {t('detail.deletePoint')}
+                        </Button>
+                      </>
+                    ) : (
+                      perPoint && unitChips(p.unit_ids)
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+            {diff?.removedPoints.get(s.key)?.map((p) => (
+              <div key={p.key} className="tpl-cp tpl-gone">
+                <span className="tpl-no">—</span>
+                <Flex gap={6} align="center" wrap>
+                  <span className="tpl-text">{p.text}</span>
+                  <DiffTag kind="removed" no={no} />
+                </Flex>
+                <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
+              </div>
+            ))}
+            {s.points.length === 0 && !editable && (
+              <div className="tpl-cp">
+                <span />
+                <span style={{ color: palette.textTertiary }}>{t('detail.emptySection')}</span>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {diff?.removedSections.map((s) => (
+        <div key={s.key} className="tpl-sec tpl-gone">
+          <div className="tpl-sec-head">
+            <span className="tpl-sec-name">{s.name}</span>
+            <DiffTag kind="removedSection" no={no} />
+          </div>
+          {s.points.map((p) => (
+            <div key={p.key} className="tpl-cp tpl-gone">
+              <span className="tpl-no">—</span>
+              <span className="tpl-text">{p.text}</span>
+              <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
+            </div>
+          ))}
+        </div>
+      ))}
+      {editable && (
+        <div>
+          <Button onClick={() => change((d) => ({ ...d, sections: [...d.sections, newSection(d.sections.length)] }))} data-testid="tpl-add-section">
+            {t('detail.addSection')}
+          </Button>
+        </div>
+      )}
+    </Flex>
+  )
+}
+
+function RejectDialog({ version, onClose }: { version: VersionRow; onClose: () => void }) {
+  const { t } = useTranslation('tplmgmt')
+  const { message } = App.useApp()
+  const writes = useTemplateVersionWrites()
+  const [reason, setReason] = useState('')
+  const ok = async () => {
+    try {
+      await writes.reject.run(version.id, reason)
+      void message.success(t('detail.rejectedToast', { no: version.no }))
+      onClose()
+    } catch (error) {
+      void message.error(tplErrorMessage(t, error))
+    }
+  }
+  return (
+    <Modal open title={t('detail.rejectTitle', { no: version.no })} onCancel={onClose} onOk={ok} okText={t('detail.reject')} okButtonProps={{ disabled: !reason.trim(), loading: writes.reject.isPending }}>
+      <label htmlFor="tpl-reject-reason" style={FIELD_LABEL}>{t('detail.rejectReason')}</label>
+      <Input.TextArea id="tpl-reject-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('detail.rejectPlaceholder')} data-testid="tpl-reject-reason" />
+    </Modal>
+  )
+}
+
+function CopyDialog({ tpl, source, onClose, onCopied }: { tpl: TemplateRow; source: VersionRow; onClose: () => void; onCopied: (no: number) => void }) {
+  const { t } = useTranslation('tplmgmt')
+  const { message } = App.useApp()
+  const writes = useTemplateVersionWrites()
+  const [note, setNote] = useState('')
+  const next = nextVersionNo(tpl)
+  const ok = async () => {
+    try {
+      const no = await writes.copy.run(source.id, note)
+      void message.success(t('detail.copiedToast', { no }))
+      onClose()
+      onCopied(no)
+    } catch (error) {
+      void message.error(tplErrorMessage(t, error))
+    }
+  }
+  return (
+    <Modal open title={t('detail.copyTitle', { no: next })} onCancel={onClose} onOk={ok} okText={t('detail.copyOk', { no: next })} okButtonProps={{ disabled: !note.trim(), loading: writes.copy.isPending }}>
+      <p style={{ marginTop: 0 }}>
+        {t('detail.copySource', { no: source.no })} <StatusTag status={source.status} />
+      </p>
+      <label htmlFor="tpl-copy-note" style={FIELD_LABEL}>{t('detail.copyNote')}</label>
+      <Input.TextArea id="tpl-copy-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t('detail.copyNotePlaceholder')} data-testid="tpl-copy-note" />
+      <p style={{ color: palette.textTertiary, fontSize: textSize(12), margin: '4px 0 12px' }}>{t('detail.copyNoteHint')}</p>
+      <p style={{ margin: 0 }}>{t('detail.copyIntro', { no: source.no })}</p>
+    </Modal>
+  )
+}
+
+function History({ events }: { events: EventRow[] }) {
+  const { t } = useTranslation('tplmgmt')
+  const who = useWho()
+  if (events.length === 0) return null
+  return (
+    <section>
+      <h3 style={{ fontSize: textSize(15), margin: '8px 0' }}>{t('detail.history')}</h3>
+      <div style={{ border: `1px solid ${palette.border}`, borderRadius: palette.radiusLG, overflow: 'hidden' }}>
+        <table className="tpl-table" data-testid="tpl-history">
+          <thead>
+            <tr>
+              <th style={{ width: 170, position: 'static' }}>{t('detail.historyDate')}</th>
+              <th style={{ width: 140, position: 'static' }}>{t('detail.historyBy')}</th>
+              <th style={{ position: 'static' }}>{t('detail.historyWhat')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {events.map((e) => (
+              <tr key={e.id}>
+                <td className="tpl-num-cell">{formatTime(e.at)}</td>
+                <td>{who(e.by, e.by_name)}</td>
+                <td>{t(`detail.events.${e.kind}`, { no: e.version_no, reason: e.reason ?? '' })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
