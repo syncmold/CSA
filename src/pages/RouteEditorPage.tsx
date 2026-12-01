@@ -4,13 +4,14 @@ import type { ColumnsType } from 'antd/es/table'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
-import type { RouteStepRow, StepInput } from '../api/approvalRoutes'
+import type { RouteStepRow } from '../api/approvalRoutes'
 import { AppShell } from '../components/AppShell'
 import { EditModeControls } from '../components/EditModeControls'
 import { InkDot, SymbolMark } from '../components/InkDot'
 import { NextLaunchNote } from '../components/NextLaunchNote'
 import { PageHeader } from '../components/PageHeader'
 import { RouteBranchCard } from '../components/RouteBranchCard'
+import { MergeBand, SectionHeading } from '../components/RouteSections'
 import { BranchStepModal } from '../components/RouteBranchModals'
 import { RouteStepModal } from '../components/RouteStepModal'
 import { TypeToDeleteModal } from '../components/TypeToDeleteModal'
@@ -18,12 +19,12 @@ import { greyHandle, useDragReorder } from '../components/useDragReorder'
 import { useWriteToast } from '../components/useWriteToast'
 import { assignmentPath } from '../domain/assignment'
 import { errorText } from '../domain/errors'
-import { launchProblems, type Branch, linkedSignerText, mergeWaitsFor, reorderMerged, routeLayout, routeWriteError, signerLabel } from '../domain/routes'
+import { launchProblems, type Branch, linkedSignerText, mergeWaitsFor, reorderMerged, routeLayout, routeWriteError, signerLabel, stepInput } from '../domain/routes'
 import { listPathFor } from '../domain/templates'
 import { useApprovalRoute, useRouteEditing } from '../hooks/useApprovalRoutes'
 import { useEmployees } from '../hooks/useEmployeeSearch'
 import { useSettingsRights } from '../hooks/useMyAuditRole'
-import { CARD_BODY_STYLE, CARD_STYLE, INK, LINK_BUTTON, NOTE_BOX, palette, TABLE_MIN_WIDTH, textSize } from '../theme'
+import { CARD_BODY_STYLE, CARD_STYLE, INK, LINK_BUTTON, NOTE_BOX, palette, TABLE_MIN_WIDTH } from '../theme'
 import { NO_WRAP } from '../components/tableColumns'
 
 /** 群組 and 簽核人 on one line each, yet sharing the table's width with 關卡名稱 rather than squeezed to the right, as the mockup. */
@@ -316,43 +317,6 @@ export function RouteEditorPage({ editing: editPage = false }: { editing?: boole
       />
       {body}
     </AppShell>
-  )
-}
-
-function stepInput(step: RouteStepRow): StepInput {
-  return { name: step.name, step_group: step.step_group, signer_emp_id: step.signer_emp_id, editable_unit_id: step.editable_unit_id }
-}
-
-/** A section card's heading row: its title, and under it what the section is (方向 A, #123). */
-function SectionHeading({ title, hint }: { title: string; hint: string }) {
-  return (
-    <div className="csa-edge-row" style={{ paddingBlock: 10, borderBottom: `1px solid ${palette.border}` }}>
-      <Typography.Title level={3} style={{ margin: 0, fontSize: textSize(14), fontWeight: 600, lineHeight: 1.5 }}>
-        {title}
-      </Typography.Title>
-      <div style={{ color: palette.textTertiary, fontSize: textSize(13) }}>{hint}</div>
-    </div>
-  )
-}
-
-/**
- * Between the 分流 and the 匯流後 steps: which units the 匯流 waits for, on a dashed line through a diamond (the 匯流's
- * sign, kept in 方向 A as a meaningful drawing).
- */
-function MergeBand({ units }: { units: string[] }) {
-  const { t } = useTranslation('flows')
-  const line = { flex: 1, minWidth: 16, borderTop: `1px dashed ${palette.dashed}` }
-  return (
-    <Flex align="center" gap={12} style={{ padding: '4px 0 14px', color: palette.textSecondary, fontSize: textSize(13) }} data-testid="merge-band">
-      <span aria-hidden style={line} />
-      <svg width={28} height={28} viewBox="0 0 28 28" aria-hidden style={{ flex: 'none' }}>
-        <path d="M14 1l13 13-13 13L1 14z" fill={palette.selectedBg} stroke={palette.primary} strokeWidth={1.5} />
-      </svg>
-      <span style={{ textAlign: 'center' }}>
-        {units.length ? t('mergeBand', { units: units.join('、'), count: units.length }) : t('mergeBandNone')}
-      </span>
-      <span aria-hidden style={line} />
-    </Flex>
   )
 }
 

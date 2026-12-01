@@ -63,11 +63,17 @@ export function AssignmentSheetActions({
   entries,
   canImport,
   onImported,
+  inHeader = false,
 }: {
   plant: PagePlant
   entries: SheetEntry[]
   canImport: boolean
   onImported: (summary: ImportSummary) => void
+  /**
+   * In a card's header (簽核設定, Q159): small, and both in colour so they stand out there (使用者 2026-12-01): 下載 pale
+   * purple, 匯入 solid.
+   */
+  inHeader?: boolean
 }) {
   const { t } = useTranslation('assignment')
   const input = useRef<HTMLInputElement>(null)
@@ -119,11 +125,18 @@ export function AssignmentSheetActions({
 
   return (
     <Flex gap={8} wrap>
-      <Button icon={<DownloadOutlined />} loading={downloading} onClick={() => void download()} data-testid="assignment-download">
+      <Button
+        size={inHeader ? 'small' : undefined}
+        {...(inHeader ? { color: 'primary', variant: 'filled' } : {})}
+        icon={<DownloadOutlined />}
+        loading={downloading}
+        onClick={() => void download()}
+        data-testid="assignment-download"
+      >
         {t('sheet.download')}
       </Button>
       {canImport && (
-        <Button type="primary" icon={<UploadOutlined />} onClick={() => input.current?.click()} data-testid="assignment-import">
+        <Button type="primary" size={inHeader ? 'small' : undefined} icon={<UploadOutlined />} onClick={() => input.current?.click()} data-testid="assignment-import">
           {t('sheet.import')}
         </Button>
       )}

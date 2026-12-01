@@ -25,6 +25,8 @@ import zhTWAssignment from '../locales/zh-TW/assignment.json'
 import enAssignment from '../locales/en/assignment.json'
 import zhTWRecords from '../locales/zh-TW/records.json'
 import enRecords from '../locales/en/records.json'
+import zhTWSignoffSettings from '../locales/zh-TW/signoffSettings.json'
+import enSignoffSettings from '../locales/en/signoffSettings.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
 export const LANGUAGE_STORAGE_KEY = 'csa.language'
@@ -101,5 +103,9 @@ i18n.addResourceBundle('en', 'records', enRecords)
 // 分派填寫人 (#101)
 i18n.addResourceBundle('zh-TW', 'assignment', zhTWAssignment)
 i18n.addResourceBundle('en', 'assignment', enAssignment)
+
+// 簽核設定（簽核流程管理＋指派簽核人合併頁，2026-11-30 起的測試頁籤）
+i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)
+i18n.addResourceBundle('en', 'signoffSettings', enSignoffSettings)
 
 export default i18n

@@ -1,6 +1,6 @@
 import {
   ApartmentOutlined, BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
-  RightOutlined, SendOutlined, TeamOutlined,
+  NodeIndexOutlined, RightOutlined, SendOutlined, TeamOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
@@ -61,6 +61,8 @@ interface NavEntry {
   testId: string
   /** Who sees the entry. Showing and hiding only; the database decides what they get. */
   shows: (me: Me) => boolean
+  /** A tab under trial beside the page it will replace (2026-11-30): a small 「新」 after its name. */
+  isNew?: boolean
 }
 
 /** What the menu knows about the signed-in employee. */
@@ -89,6 +91,8 @@ const NAV: readonly NavEntry[] = [
   { path: '/admin/templates', section: 'steps', step: 1, label: 'templates.title', icon: <FileTextOutlined />, testId: 'nav-templates', shows: settingsReader },
   { path: '/admin/flows', section: 'steps', step: 2, label: 'flows:title', icon: <ApartmentOutlined />, testId: 'nav-flows', shows: settingsReader },
   { path: '/admin/assignment', section: 'steps', step: 3, label: 'assignment:nav', icon: <TeamOutlined />, testId: 'nav-assignment', shows: (me) => me.assigns },
+  // 簽核設定 under trial (簽核流程管理＋指派簽核人, 2026-11-30): only 稽核主管 and 系統維護員 until the 稽核者 confirm it.
+  { path: '/admin/signoff-settings', section: 'steps', label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: auditAdmin, isNew: true },
   { path: '/admin/launch', section: 'steps', step: 4, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
   { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
   { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
@@ -166,7 +170,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     label: (
       <Link to={n.path} data-testid={n.testId} onClick={() => setMenuOpen(false)}>
         <Flex justify="space-between" align="center" gap={8}>
-          <span style={{ fontWeight: n === active ? 500 : undefined }}>{t(n.label)}</span>
+          <span style={{ fontWeight: n === active ? 500 : undefined }}>
+            {t(n.label)}
+            {n.isNew && (
+              <span style={{ marginInlineStart: 6, padding: '0 5px', borderRadius: palette.radius, background: palette.selectedBg, color: palette.selectedText, fontSize: textSize(11) }} data-testid={`${n.testId}-new`}>
+                {t('app.newTag')}
+              </span>
+            )}
+          </span>
           {countOf(n) > 0 && (
             <span data-testid="nav-pending-count" style={{ fontSize: textSize(12), color: palette.textTertiary, fontVariantNumeric: 'tabular-nums' }}>
               {countOf(n)}

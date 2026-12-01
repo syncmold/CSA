@@ -2,7 +2,7 @@
 // the database (assign_route_signer, assign_step_signer, refresh_assessment_steps; ADR-0001); these only shape its rows
 // for the page.
 import type { TFunction } from 'i18next'
-import type { AssignableStep, AssignmentForm } from '../api/assignment'
+import type { AssignableStep, AssignmentForm, AssignmentRoute } from '../api/assignment'
 import { errorText } from './errors'
 
 /**
@@ -86,3 +86,31 @@ export function assignmentWriteError(t: TFunction, error: unknown, issued = true
   if (code === '42501') return t(issued ? 'errors.deniedIssued' : 'errors.denied')
   return errorText(error)
 }
+
+/**
+ * A row of the list on the left: a 簽核流程 (下次發出) or an issued 自評表, with its 關卡 and where to open it (null: not
+ * for this person).
+ */
+export interface Entry {
+  id: string
+  template_code: string
+  template_name: string
+  steps: AssignableStep[]
+  open: { to: string; label: string } | null
+}
+
+export const routeEntry = (r: AssignmentRoute, openLabel: string | null): Entry => ({
+  id: r.id,
+  template_code: r.template_code,
+  template_name: r.template_name,
+  steps: r.route_step,
+  open: openLabel ? { to: `/admin/flows/${r.id}`, label: openLabel } : null,
+})
+
+export const formEntry = (f: AssignmentForm, openLabel: string): Entry => ({
+  id: f.id,
+  template_code: f.template_code,
+  template_name: f.template_name,
+  steps: f.assessment_step,
+  open: { to: `/assessments/${f.id}`, label: openLabel },
+})

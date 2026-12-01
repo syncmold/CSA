@@ -2,7 +2,7 @@
 // these only turn its answers into words for the 流程編輯器.
 import type { TFunction } from 'i18next'
 import type { PickerRow } from '../../exchange/core'
-import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, RouteSummary } from '../api/approvalRoutes'
+import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, RouteSummary, StepInput } from '../api/approvalRoutes'
 import { stepLabel } from './signoff'
 import { writeErrorMessage } from './templates'
 import { compareTemplateCode } from './tracking'
@@ -126,4 +126,9 @@ export function routesOfPlant<T extends Pick<RouteSummary, 'plant'>>(routes: rea
 /** The 簽核流程 of a 範本 × 廠區 (#174), which has at most one (Q137 (6)); the template page links to it. undefined when none. */
 export function routeFor(routes: readonly RouteSummary[], templateId: string, plantId: string): RouteSummary | undefined {
   return routes.find((r) => r.template.id === templateId && r.plant.id === plantId)
+}
+
+/** A 關卡 as its edit dialog starts from. */
+export function stepInput(step: RouteStepRow): StepInput {
+  return { name: step.name, step_group: step.step_group, signer_emp_id: step.signer_emp_id, editable_unit_id: step.editable_unit_id }
 }

@@ -1,0 +1,43 @@
+{
+  "nav": "簽核設定",
+  "title": "簽核設定",
+  "trialTag": "測試中",
+  "lead": "合併「簽核流程管理」與「指派簽核人」；這裡改的是真的資料，用在下一次發起與補發。",
+  "leadIssued": "這一年已發出的自評表：還沒簽的關卡可以換人，也寫回簽核流程。",
+  "notForYou": "這一頁還在測試，只有系統維護員和稽核主管看得到。",
+  "choice": "廠區與年度",
+  "plant": "廠區",
+  "year": "年度",
+  "nextYear": "下次發出（{{year}} 年度）",
+  "issuedOpen": "{{year}} 年度・已發出（簽核中）",
+  "issuedClosed": "{{year}} 年度・已發出（已結案）",
+  "listTitle": "{{plant}}・{{count}} 份題庫",
+  "expandAll": "全部展開",
+  "collapseAll": "全部收合",
+  "noTemplates": "{{plant}} 還沒有題庫，先到題庫管理建立。",
+  "pickHint": "點開左邊的大類，選一份題庫，這裡就會出現它的簽核流程與簽核人。",
+  "groupCount": "{{count}} 份",
+  "state": {
+    "ready": "已就緒",
+    "assign": "待指派",
+    "assignCount": "待指派 {{count}} 關",
+    "broken": "流程異常"
+  },
+  "legend": "狀態",
+  "meta": "{{code}}・{{steps}} 關・{{at}}",
+  "metaBy": "{{code}}・{{steps}} 關・{{at}} {{by}}",
+  "metaNoRoute": "{{code}}・尚未建立流程",
+  "toTemplate": "到題庫管理修正 →",
+  "sectionEdit": "修改",
+  "sectionDone": "完成",
+  "line": {
+    "noRoute": "還沒有簽核流程。新增後照題庫用到的自評單位建好分流，再逐關選人。",
+    "noRouteReadOnly": "稽核室還沒建立這份題庫在 {{plant}} 的簽核流程。",
+    "ready": "流程通過，每一關都有人。",
+    "assign": "還有 {{count}} 關沒有簽核人，在下面選人，選了就存。",
+    "broken": "流程要修正："
+  },
+  "branchesHint": "每個自評單位一條，同時填寫。",
+  "deleteRoute": "刪除這條流程",
+  "footnote": "名單列 {{plant}} 已經排過的人；其他人請輸入完整工號，由 OMS 確認。"
+}

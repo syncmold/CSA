@@ -17,6 +17,11 @@ import { applyOrder } from '../domain/templates'
 import { useWrite } from './useWrite'
 
 const LIST = ['approval-routes']
+/**
+ * 指派's view of the same routes (useAssignmentRoutes, the 指派表): a new route or a change of structure changes it too,
+ * and 簽核設定 shows both on one page (Q159).
+ */
+const ASSIGNMENT_ROUTES = ['assignment', 'routes']
 
 export function useApprovalRoutes() {
   return useQuery({ queryKey: LIST, queryFn: fetchRoutes })
@@ -31,7 +36,7 @@ export function useApprovalRoute(id: string | undefined) {
 }
 
 export function useCreateRoute() {
-  return useWrite(createRoute, [LIST])
+  return useWrite(createRoute, [LIST, ASSIGNMENT_ROUTES])
 }
 
 /**
@@ -45,18 +50,18 @@ export function useRouteEditing(routeId: string) {
   return {
     createStep: useWrite(
       (input: NewStepInput, beforePosition: number | null, branchUnitId: string | null = null) => createStep(routeId, input, beforePosition, branchUnitId),
-      [LIST],
+      [LIST, ASSIGNMENT_ROUTES],
     ),
-    updateStep: useWrite(updateStep, [LIST]),
-    deleteStep: useWrite(deleteStep, [LIST]),
+    updateStep: useWrite(updateStep, [LIST, ASSIGNMENT_ROUTES]),
+    deleteStep: useWrite(deleteStep, [LIST, ASSIGNMENT_ROUTES]),
     reorderSteps: useWrite((ids: string[]) => {
       queryClient.setQueryData<RouteTree | null>(['approval-routes', routeId], (current) =>
         current ? { ...current, route_step: applyOrder(current.route_step, ids) } : current,
       )
       return reorderSteps(routeId, ids)
-    }, [LIST]),
-    addBranch: useWrite((unitId: string) => addBranch(routeId, unitId), [LIST]),
-    deleteBranch: useWrite((unitId: string) => deleteBranch(routeId, unitId), [LIST]),
+    }, [LIST, ASSIGNMENT_ROUTES]),
+    addBranch: useWrite((unitId: string) => addBranch(routeId, unitId), [LIST, ASSIGNMENT_ROUTES]),
+    deleteBranch: useWrite((unitId: string) => deleteBranch(routeId, unitId), [LIST, ASSIGNMENT_ROUTES]),
     /**
      * `confirmCode` is the 範本編號. The caller leaves the page afterwards, so a success refreshes the list alone
      * (refetching the deleted route would only come back empty); a refusal refreshes this route.
@@ -64,7 +69,10 @@ export function useRouteEditing(routeId: string) {
     remove: useWrite(
       (confirmCode: string) =>
         deleteRoute(routeId, confirmCode).then(
-          () => void queryClient.invalidateQueries({ queryKey: LIST, exact: true }),
+          () => {
+            void queryClient.invalidateQueries({ queryKey: LIST, exact: true })
+            void queryClient.invalidateQueries({ queryKey: ASSIGNMENT_ROUTES })
+          },
           (error: unknown) => {
             void queryClient.invalidateQueries({ queryKey: ['approval-routes', routeId] })
             throw error

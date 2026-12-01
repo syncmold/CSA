@@ -1,0 +1,43 @@
+{
+  "nav": "Sign-off settings",
+  "title": "Sign-off settings",
+  "trialTag": "Trial",
+  "lead": "Sign-off routes and Assign signers on one page; changes here are real and apply to the next launch and top-ups.",
+  "leadIssued": "This year's issued forms: steps not yet signed can be reassigned, and the route follows.",
+  "notForYou": "This page is still being tested; only system maintainers and the audit chief can see it.",
+  "choice": "Plant and year",
+  "plant": "Plant",
+  "year": "Year",
+  "nextYear": "Next launch ({{year}})",
+  "issuedOpen": "{{year}} · issued (in sign-off)",
+  "issuedClosed": "{{year}} · issued (closed)",
+  "listTitle": "{{plant}} · {{count}} question banks",
+  "expandAll": "Expand all",
+  "collapseAll": "Collapse all",
+  "noTemplates": "{{plant}} has no question banks yet; create them in Question banks first.",
+  "pickHint": "Open a group on the left and pick a question bank to see its sign-off route and signers here.",
+  "groupCount": "{{count}}",
+  "state": {
+    "ready": "Ready",
+    "assign": "To assign",
+    "assignCount": "{{count}} to assign",
+    "broken": "Route problem"
+  },
+  "legend": "Status",
+  "meta": "{{code}} · {{steps}} steps · {{at}}",
+  "metaBy": "{{code}} · {{steps}} steps · {{at}} {{by}}",
+  "metaNoRoute": "{{code}} · no route yet",
+  "toTemplate": "Fix it in Question banks →",
+  "sectionEdit": "Edit",
+  "sectionDone": "Done",
+  "line": {
+    "noRoute": "No sign-off route yet. Adding one sets up a branch for each assessing unit the question bank uses; then pick a signer for each step.",
+    "noRouteReadOnly": "The audit office has not set up this question bank's route at {{plant}} yet.",
+    "ready": "The route passes and every step has a signer.",
+    "assign": "{{count}} steps still have no signer; pick them below, picking saves.",
+    "broken": "The route needs fixing:"
+  },
+  "branchesHint": "One for each assessing unit, filled in at the same time.",
+  "deleteRoute": "Delete this route",
+  "footnote": "The list shows people already on {{plant}}'s forms and routes; for anyone else type the full employee ID for OMS to check."
+}
