@@ -261,8 +261,10 @@ function Cell({ template, notApplicable, ink, editable, label, onPick, testId }:
   // The code, and under it the version in a pale grey so it does not pull the eye from the code (使用者 2026-12-01).
   const body = template ? (
     <>
-      {/* The code in the tint's own dark shade, a size up; the version two sizes down in grey (使用者 2026-12-01). */}
-      <span style={{ fontSize: textSize(13), fontWeight: 500, color: eff ? ink : undefined }}>{template.code}</span>
+      {/* The code in the tint's own dark shade, a size up; the version two sizes down in grey (使用者 2026-12-01).
+          Also without a 生效 version: a row of 待核定 templates still tells them apart, and the line under the
+          code says 無生效版 in orange (使用者 2026-12-03). */}
+      <span style={{ fontSize: textSize(13), fontWeight: 500, color: ink }}>{template.code}</span>
       {eff ? (
         <span style={{ fontSize: textSize(9), color: palette.dashed }}>{t('versionNo', { no: eff.no })}</span>
       ) : (

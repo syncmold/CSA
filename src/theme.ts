@@ -32,16 +32,22 @@ export const palette = {
   selectedFaint: '#f8f6fd',
   /**
    * 範本選用: within one 評估類別, the plants that use the same template share one of these, the most used first
-   * (使用者 2026-12-01). A pale background with the code in a dark shade of the same hue (option D, as 題庫正規化);
+   * (使用者 2026-12-01). A tinted background with the code in a dark shade of the same hue (option D, as 題庫正規化);
    * never the only sign (the code says it).
+   *
+   * ColorBrewer's Pastel1, its first six (使用者 2026-12-03, set C of the 色票表: a set a designer put together, picked
+   * by eye over sets that measure further apart). The first set's green and teal were 1.4 apart in OKLab ×100; here
+   * the closest pair is 5.7. Green first, as the most used template's tint has been from the start; each next tint
+   * is the one furthest from those before it, so a row with two or three templates gets the most different ones.
+   * Each fg is a dark shade of its bg's hue, 5.5:1 or more on it.
    */
   templateTints: [
-    { bg: '#e6f6ed', fg: '#16794a' },
-    { bg: '#e6f0ff', fg: '#1d5fa8' },
-    { bg: '#f0e9ff', fg: '#6b3fc2' },
-    { bg: '#fff1df', fg: '#a85a00' },
-    { bg: '#e2f5f6', fg: '#0f6f78' },
-    { bg: '#ffe9f1', fg: '#a8326a' },
+    { bg: '#ccebc5', fg: '#266514' },
+    { bg: '#fbb4ae', fg: '#7f2022' },
+    { bg: '#b3cde3', fg: '#004c78' },
+    { bg: '#ffffcc', fg: '#6a6700' },
+    { bg: '#fed9a6', fg: '#734c02' },
+    { bg: '#decbe4', fg: '#6c347d' },
   ],
   text: '#1f2933',
   textSecondary: '#3b4652',
