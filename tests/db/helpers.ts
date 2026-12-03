@@ -138,6 +138,15 @@ export async function insertRow<T = { id: string }>(table: string, row: object):
   return data as T
 }
 
+/**
+ * 「待指定單位」的 id：轉檔留下的暫定單位（scripts/templates/sources.mjs 的 UNIT_TO_BE_ASSIGNED），環境上可能已經有，沒有就建。
+ * 名稱是唯一的，並行的測試檔同時要它時只有一個建得成，所以用 upsert、不先查再建。
+ */
+export async function pendingUnitId(): Promise<string> {
+  ok(await admin.from('assessing_unit').upsert({ name: '待指定單位' }, { onConflict: 'name', ignoreDuplicates: true }))
+  return (ok(await admin.from('assessing_unit').select('id').eq('name', '待指定單位').single()) as { id: string }).id
+}
+
 /** 範本內容：[章名, [[控制要點, 自評單位 id（多單位給依序的清單；要素類可以是 null）]]]，依紙本順序。 */
 export type TemplateSections = [string, [string, UnitIds][]][]
 type UnitIds = string | string[] | null

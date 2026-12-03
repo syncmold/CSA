@@ -1,11 +1,11 @@
 {
   "nav": "自評範本管理",
   "title": "自評範本管理",
-  "trialNote": "試用中：和現行「題庫管理」分開，發起只預覽，不會發出自評表。",
+  "trialNote": "試用中：和現行「題庫管理」分開；發起仍在「自評表發起」，用的是現行題庫。",
   "tabs": {
     "selection": "範本選用",
     "library": "範本版本庫",
-    "preview": "發起預覽",
+    "units": "自評單位",
     "pendingBadge": "待核定 {{count}}"
   },
   "status": {
@@ -19,7 +19,6 @@
   "versionNo": "第 {{no}} 版",
   "fold": "收合這一組",
   "unfold": "展開這一組",
-  "noVersion": "—",
   "selection": {
     "plant": "廠區",
     "component": "組成要素",
@@ -39,7 +38,7 @@
     "unsetCell": "尚未選擇",
     "na": "無",
     "naLong": "本廠沒有這份自評項目",
-    "naHint": "不發這張表，發起預覽也不列",
+    "naHint": "不發這張表",
     "legendNa": "本廠沒有這份",
     "hideComponents": "隱藏組成要素欄",
     "showComponents": "顯示組成要素欄",
@@ -58,6 +57,8 @@
     "note": "選範本不選版本，發起時用生效版本",
     "carried": "{{year}} 年度沿用 {{from}} 年度，改一格就整份複製過來",
     "own": "{{year}} 年度有自己的選用",
+    "pastFollows": "{{year}} 年度在下次發起（{{next}} 年度）之前，之後的年度沒有自己的選用：改這裡，下次發起也會跟著變",
+    "pastOwn": "{{year}} 年度在下次發起（{{next}} 年度）之前；之後的年度已經有自己的選用，改這裡不影響下次發起",
     "staffOnly": "你只能改 {{codes}}"
   },
   "library": {
@@ -65,18 +66,16 @@
     "pendingFilter": "待你核定",
     "pendingFilterView": "待核定",
     "create": "＋ 新增自評範本",
-    "codeName": "範本編號／名稱",
+    "codeName": "範本編號／版本",
     "version": "版本",
-    "currentStatus": "目前狀態",
-    "plants": "選用廠區（{{year}}）",
+    "currentStatus": "狀態",
     "lastModified": "最後異動",
     "noTemplates": "還沒有自評範本",
-    "noPlants": "—",
-    "expand": "展開全部版本",
+    "expand": "展開版本",
     "collapse": "收起版本",
     "count": "共 {{count}} 份範本",
     "foldedCount": "已收合 {{count}} 份範本",
-    "legendNote": "只有「生效」的版本能發起",
+    "legendNote": "點版本那一列進入；只有「生效」的版本能發起",
     "createTitle": "新增自評範本",
     "category": "評估類別",
     "categoryPlaceholder": "請選擇",
@@ -86,33 +85,67 @@
     "namePlaceholder": "例如 採購及付款循環（台灣廠區適用）",
     "createHint": "自評單位：控制作業每個控制要點各自指定（至少一個）；其他四個組成要素整份指定一個單位。建立第 1 版「編修中」，核定生效後廠區才能選來發起。",
     "createOk": "建立",
-    "required": "必填"
+    "required": "必填",
+    "dates": "新增與核定",
+    "launchedYears": "發起過的年度",
+    "neverLaunched": "還沒發起過",
+    "launchedYear": "{{year}}（{{forms}} 張）",
+    "versionCount": "共 {{count}} 版"
   },
-  "preview": {
-    "plantFilter": "廠區",
-    "allPlants": "全部廠區",
-    "allTemplates": "全部範本",
-    "category": "評估類別",
-    "template": "自評範本",
-    "version": "發起時用",
-    "state": "狀態",
-    "ok": "可以發起",
-    "unset": "未選用",
-    "noEffective": "範本沒有生效版本",
-    "goPick": "去選範本 ›",
-    "button": "預覽發起勾選的 {{count}} 份",
-    "counts": "可以發起 {{ok}}．已發起 {{launched}}．未選用 {{unset}}．沒有生效版本 {{noEffective}}",
-    "launched": "已發起",
-    "dialogTitle": "{{year}} 年度發起預覽（{{count}} 份）",
-    "dialogIntro": "正式發起時，每份自評表會凍結下面這一版的內容：",
-    "dialogNote": "試用期間只預覽：不會發出自評表，也不會鎖住範本選用。",
-    "close": "關閉",
-    "trial": "試用期間只預覽，不會發出自評表"
+  "units": {
+    "template": "範本",
+    "viewOne": "單一廠區",
+    "viewAll": "全部廠區對照",
+    "versionShown": "控制要點與預設單位照第 {{no}} 版",
+    "versionShownElement": "預設單位照第 {{no}} 版",
+    "point": "控制要點",
+    "default": "預設單位",
+    "ofPlant": "{{plant}} 的自評單位",
+    "same": "同預設",
+    "change": "改",
+    "restore": "恢復預設",
+    "apply": "套用到 {{plant}}",
+    "cancel": "取消",
+    "saved": "{{plant}} 這個控制要點的自評單位已改，範本版本不變。",
+    "restored": "{{plant}} 這個控制要點回到預設單位。",
+    "noTemplates": "還沒有自評範本。",
+    "noPlants": "下次發起（{{year}} 年度）沒有廠區選用這份範本，先到「範本選用」指定。",
+    "legendOne": "紫色＝這個廠區另外指定的單位；「同預設」＝照範本的預設單位。廠區旁的「N改動」＝有幾個控制要點和預設不同",
+    "legendAll": "只寫出和預設單位不同的格子；「·」＝同預設。要改請切到「單一廠區」",
+    "countOne": "{{plant}} 另外指定 {{own}} 個控制要點，共 {{total}} 個",
+    "countAll": "全部廠區另外指定 {{count}} 格",
+    "rules": {
+      "questions": {
+        "title": "題目跟著範本版本",
+        "text": "全部廠區用同一份題目。改題目才複製成下一版、送核定。"
+      },
+      "units": {
+        "title": "單位跟著廠區",
+        "text": "每題有一組預設單位。某廠不一樣，就在這一頁替那個廠另外指定。"
+      },
+      "noVersion": {
+        "title": "改單位不產生新版本",
+        "text": "替某廠改單位立刻生效，不必核定，範本還是同一版。"
+      },
+      "launch": {
+        "title": "發起時怎麼決定",
+        "text": "那個廠有另外指定就用它的，沒有就用預設單位。"
+      }
+    },
+    "wholeTemplate": "這份範本整份由一個單位作答，不分控制要點；各廠區可以另外指定。",
+    "ofThePlant": "這個廠區的自評單位",
+    "savedElement": "{{plant}} 這份範本的自評單位已改，範本版本不變。",
+    "restoredElement": "{{plant}} 這份範本回到預設單位。",
+    "legendElement": "紫色＝這個廠區另外指定的單位；「同預設」＝照範本的預設單位",
+    "countElement": "另外指定 {{own}} 個廠區，共 {{total}} 個",
+    "notYearly": "自評單位不分年度，改了之後每一年發起都用它",
+    "ownBadge": "{{n}}改動",
+    "ownTitle": "{{plant}}：{{n}} 個控制要點和預設單位不同"
   },
   "detail": {
     "crumbLibrary": "範本版本庫",
     "category": "評估類別",
-    "plantsOfYear": "{{year}} 年度選用廠區",
+    "plantsOfYear": "下次發起（{{year}} 年度）選用廠區",
     "noPlants": "還沒有廠區選用",
     "goSelect": "到範本選用指定 ›",
     "launchUses": "發起時用",
@@ -157,6 +190,10 @@
     "pointPlaceholder": "輸入控制要點",
     "sectionPlaceholder": "章節名稱",
     "emptySection": "這個章節沒有控制要點",
+    "level": "層級",
+    "code": "題號",
+    "levels": { "1": "第 1 層", "2": "第 2 層", "3": "第 3 層" },
+    "outlineHint": "第 1 層是一張卡片，第 2、3 層是卡片裡的分段，每個章節最多比前一個深一層。題號照原檔填寫，留白由系統在卡片裡依序編號。只當標題、自己沒有題目的章節，把它底下空白的控制要點刪掉。",
     "emptyVersion": "這一版還沒有內容",
     "removedNote": "刪除線的是第 {{no}} 版有、這一版拿掉的，只是標出差異；發起時不會出現。",
     "diff": {
@@ -165,6 +202,8 @@
       "units": "第 {{no}} 版改單位",
       "reverse": "第 {{no}} 版改反向題",
       "removed": "第 {{no}} 版刪除",
+      "level": "第 {{no}} 版改層級",
+      "code": "第 {{no}} 版改題號",
       "renamed": "改章節名",
       "removedSection": "第 {{no}} 版刪除整個章節"
     },
@@ -206,7 +245,8 @@
     "rejectedToast": "第 {{no}} 版已退回編修中。",
     "copiedToast": "已建立第 {{no}} 版（編修中）。",
     "deletedToast": "第 {{no}} 版已刪除。",
-    "deletedTemplateToast": "{{code}} 已刪除。"
+    "deletedTemplateToast": "{{code}} 已刪除。",
+    "ownPlants": "{{codes}} 另有指定 ›"
   },
   "errors": {
     "category_required": "請選評估類別。",
@@ -219,6 +259,8 @@
     "no_points": "至少要有一個控制要點才能送核定。",
     "blank_section": "有章節沒有名稱，填好後再送。",
     "blank_point": "有控制要點還是空白，填好或刪掉後再送。",
+    "unit_pending": "還有自評單位是「待指定單位」，改成實際的單位後再送。",
+    "section_level": "章節的層級不對：第一個章節是第 1 層，往下一次只能深一層。調整後再送。",
     "unit_missing": "有控制要點還沒指定自評單位，每個至少一個。",
     "element_unit_missing": "還沒指定這份範本由哪個自評單位作答。",
     "not_pending": "這一版已經不是待核定，請重新整理。",
@@ -227,6 +269,9 @@
     "not_approver": "只有稽核主管與系統維護員能核定或退回。",
     "not_selector": "你只能改自己負責廠區的範本選用。",
     "wrong_category": "這份範本不屬於這個評估類別。",
-    "launched": "這個年度這個廠區的這張表已經發起，不能再換範本。"
+    "launched": "這個年度這個廠區的這張表已經發起，不能再換範本。",
+    "not_per_point": "這份範本整份一個自評單位，不分控制要點指定。",
+    "not_unit_editor": "你只能改自己負責廠區的自評單位。",
+    "not_element": "控制作業的範本要逐個控制要點指定自評單位。"
   }
 }

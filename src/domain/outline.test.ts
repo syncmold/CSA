@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardNumber, cardTitle, headsSubsections, moveWithSubsections, numberColumnWidth, outline, outlineRows, pointNumbers } from './outline'
+import { cardNumber, cardTitle, headsSubsections, moveWithSubsections, numberColumnWidth, outline, outlineRows, pointNumbers, sectionLabel, subsectionsEnd } from './outline'
 
 const section = (name: string, level = 1, code: string | null = null, points: { id: string; code: string | null }[] = []) => ({
   name,
@@ -116,6 +116,18 @@ describe('outlineRows', () => {
   it('with hideEmpty leaves out a 分段列 with nothing under it, but keeps the upper one of a deeper 分段 that has rows', () => {
     const [card] = outline(sections)
     expect(shown(outlineRows(card!, (s) => s.rows, { hideEmpty: true }))).toEqual(['subheading:b', 'b1', 'subheading:c', 'subheading:e', 'e1', 'e2'])
+  })
+})
+
+describe('subsectionsEnd and sectionLabel', () => {
+  it('ends a 章節\'s 分段 at the next one that is not deeper', () => {
+    const levels = [1, 2, 3, 2, 1].map((level) => ({ level }))
+    expect([0, 1, 2, 3, 4].map((i) => subsectionsEnd(levels, i))).toEqual([4, 3, 3, 4, 5])
+  })
+
+  it('reads a 章節 with its 題號 first, when it has one', () => {
+    expect(sectionLabel({ code: '1.1', name: '董事會' })).toBe('1.1 董事會')
+    expect(sectionLabel({ code: null, name: '供應商管理作業' })).toBe('供應商管理作業')
   })
 })
 

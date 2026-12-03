@@ -91,15 +91,6 @@
   font-weight: 500;
 }
 
-/* 範本版本庫's 選用廠區: one line, the whole list on hover. */
-.tpl-plants {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--tpl-ink2);
-}
-
 /* Pills: the 組成要素 filter of 範本版本庫. */
 .tpl-pills {
   display: flex;
@@ -145,7 +136,7 @@
   box-shadow: inset 0 0 0 1px var(--tpl-orange);
 }
 
-/* Plain tables: the tree of 範本版本庫, the matrix of 範本選用, the 發起預覽 list and the 歷程. */
+/* Plain tables: the tree of 範本版本庫, the matrix of 範本選用, the 自評單位 tables and the 歷程. */
 .tpl-table {
   width: 100%;
   border-collapse: separate;
@@ -190,26 +181,6 @@
 .tpl-table tr.tpl-vrow td {
   background: var(--tpl-faint);
   color: var(--tpl-ink2);
-}
-.tpl-chev {
-  border: 0;
-  background: none;
-  padding: 0 4px 0 0;
-  cursor: pointer;
-  color: var(--tpl-ink3);
-  font: inherit;
-  display: inline-flex;
-  align-items: center;
-}
-.tpl-chev svg {
-  transition: transform 0.15s;
-}
-.tpl-chev:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-.tpl-chev[aria-expanded='true'] svg {
-  transform: rotate(90deg);
 }
 
 /*
@@ -348,9 +319,6 @@ button.tpl-cell {
 button.tpl-cell:hover {
   box-shadow: inset 0 0 0 1px var(--tpl-sel-ink);
 }
-button.tpl-cell.tpl-flash {
-  box-shadow: inset 0 0 0 2px var(--tpl-sel-ink);
-}
 /* 未選用 is a gap to fill (orange); 本廠沒有 is settled and quiet (grey). */
 .tpl-cell.tpl-unset {
   color: var(--tpl-orange);
@@ -444,6 +412,7 @@ button.tpl-cell.tpl-flash {
 }
 .tpl-sec-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -451,16 +420,42 @@ button.tpl-cell.tpl-flash {
   background: var(--tpl-head);
   font-weight: 600;
 }
+/* A 第 2、3 層 章節 inside its card (Q125's 分段列; the colours are the theme's subheadingStyle). */
+.tpl-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--tpl-row-line);
+}
+.tpl-sub-3 {
+  padding-left: 34px;
+}
+/* The paper's mark before a 章節 (◆ ☆ －): the system's purple for the first two, quiet for the third. */
+.tpl-mark {
+  display: inline-block;
+  width: 1.25em;
+  margin-right: 4px;
+  text-align: center;
+  color: var(--tpl-primary);
+}
+.tpl-mark-3 {
+  color: var(--tpl-ink3);
+}
 .tpl-cp {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
+  /* The # column: the card sets it wider when a 題號 of the paper is long (「1.1.1-10」). */
+  grid-template-columns: var(--tpl-no-w, 32px) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   padding: 10px 14px;
   border-top: 1px solid var(--tpl-row-line);
 }
 .tpl-cp.tpl-edit {
-  grid-template-columns: 32px minmax(0, 1fr) 360px;
+  /* 84px: the 題號 box, wide enough to type a paper number like 「1.1.1-10」. */
+  grid-template-columns: 84px minmax(0, 1fr) 360px;
 }
 .tpl-cp .tpl-no {
   color: var(--tpl-ink3);
@@ -514,7 +509,7 @@ button.tpl-cell.tpl-flash {
     flex: none;
   }
   .tpl-cp.tpl-edit {
-    grid-template-columns: 32px minmax(0, 1fr);
+    grid-template-columns: 84px minmax(0, 1fr);
   }
   .tpl-cp.tpl-edit .tpl-units {
     grid-column: 2;
@@ -524,4 +519,159 @@ button.tpl-cell.tpl-flash {
     padding-left: 0;
     border-left: 0;
   }
+}
+
+/* 自評單位 (Q160): the four sentences on top, the plants as pills, and the table of 預設單位 beside a plant's own. */
+.tpl-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 24px;
+  padding: 10px 14px;
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius-lg);
+  background: var(--tpl-faint);
+  color: var(--tpl-ink2);
+}
+.tpl-rule-title {
+  font-weight: 600;
+  color: var(--tpl-sel-ink);
+}
+.tpl-units-empty {
+  margin: 24px 4px;
+  color: var(--tpl-ink3);
+}
+.tpl-plant-pill {
+  border-radius: var(--tpl-radius);
+  font-variant-numeric: tabular-nums;
+}
+/* A plant with units of its own: the whole button in pale red, 「N改動」 in bold red (使用者 2026-12-02, their choice of colour). */
+.tpl-plant-pill.tpl-has-own {
+  background: var(--tpl-red-bg);
+  border-color: var(--tpl-red-line);
+  color: var(--tpl-ink);
+}
+.tpl-plant-pill.tpl-has-own:hover {
+  background: var(--tpl-red-bg);
+  border-color: var(--tpl-red);
+}
+.tpl-plant-pill .tpl-own-num {
+  margin-left: 6px;
+  font-weight: 700;
+  color: var(--tpl-red);
+}
+.tpl-plant-pill[aria-pressed='true'],
+.tpl-plant-pill.tpl-has-own[aria-pressed='true'] {
+  background: var(--tpl-primary);
+  border-color: var(--tpl-primary);
+  color: var(--tpl-surface);
+}
+.tpl-plant-pill[aria-pressed='true'] .tpl-own-num {
+  color: inherit;
+}
+.tpl-utable td {
+  vertical-align: top;
+}
+.tpl-utable tr.tpl-usec td {
+  background: var(--tpl-sel-faint);
+  color: var(--tpl-ink2);
+  font-weight: 600;
+}
+.tpl-utable tr.tpl-usec-sub td {
+  font-weight: 500;
+}
+.tpl-utable .tpl-uno {
+  color: var(--tpl-ink3);
+}
+.tpl-utable .tpl-utext {
+  white-space: pre-line;
+}
+.tpl-uchip {
+  display: inline-block;
+  margin: 1px 4px 1px 0;
+  padding: 0 7px;
+  line-height: 20px;
+  border: 1px solid var(--tpl-line);
+  border-radius: var(--tpl-radius);
+  background: var(--tpl-faint);
+  color: var(--tpl-ink2);
+  white-space: nowrap;
+}
+.tpl-uchip.tpl-own {
+  border-color: var(--tpl-sel-line);
+  background: var(--tpl-sel-bg);
+  color: var(--tpl-sel-ink);
+  font-weight: 600;
+}
+.tpl-usame {
+  color: var(--tpl-ink3);
+}
+.tpl-utable .tpl-ucol {
+  /* As narrow as its content: the 控制要點 column takes the room. */
+  width: 1%;
+  min-width: 64px;
+  padding-inline: 6px;
+  text-align: center;
+  white-space: nowrap;
+}
+.tpl-utable td.tpl-udiff {
+  background: var(--tpl-sel-faint);
+}
+.tpl-utable .tpl-udiff .tpl-uchip {
+  margin: 0;
+}
+.tpl-udot {
+  color: var(--tpl-control);
+}
+/* 範本明細: the plants that use other units for a 控制要點, under its 預設單位. */
+.tpl-cp .tpl-units .tpl-own-note {
+  flex-basis: 100%;
+  text-align: right;
+  color: var(--tpl-ink3);
+}
+.tpl-cp .tpl-units .tpl-own-note:hover {
+  color: var(--tpl-primary);
+}
+
+/* 範本版本庫: a template's row is a heading over its versions, not a way in (使用者 2026-12-02); a version's row is. */
+.tpl-table tr.tpl-trow td {
+  font-weight: 600;
+  color: var(--tpl-ink);
+}
+.tpl-tname {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.tpl-tname:disabled {
+  cursor: default;
+}
+.tpl-tname .tpl-tcount {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--tpl-ink3);
+}
+.tpl-tname svg {
+  color: var(--tpl-ink3);
+  transition: transform 0.15s;
+}
+.tpl-tname[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.tpl-table tr.tpl-vrow .tpl-never {
+  color: var(--tpl-ink3);
+}
+
+/* 範本版本庫: the whole row of a version opens it. */
+.tpl-table tr.tpl-vrow {
+  cursor: pointer;
+}
+.tpl-table tr.tpl-vrow:hover td {
+  background: var(--tpl-sel-faint);
 }

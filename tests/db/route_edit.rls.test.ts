@@ -6,7 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import type { LaunchCheck, NewStepInput as StepInput } from '../../src/api/approvalRoutes'
-import { launchAssigned, admin, insertControlPoint, insertRow, loginAs, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest, listPeople, unlistPeople } from './helpers'
+import { launchAssigned, admin, insertControlPoint, insertRow, loginAs, makeTemplate, ok, pendingUnitId, promoteToAuditAdmin, requirePostgrest, listPeople, unlistPeople } from './helpers'
 
 // 資料庫測試檔案並行執行：前綴與隨機尾巴避免和其他檔案的工號、年度撞在一起。
 const RUN = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
@@ -525,9 +525,7 @@ describe('連動標記（#189）', () => {
   })
 
   it('fails while the template still has 待指定單位 control points, however complete the route is (Q142)', async () => {
-    // 轉檔留下的暫定單位（scripts/templates/sources.mjs 的 UNIT_TO_BE_ASSIGNED）：環境上可能已經有，沒有就建。
-    const existing = ok(await admin.from('assessing_unit').select('id').eq('name', '待指定單位').maybeSingle()) as { id: string } | null
-    const pending = existing ?? ok(await admin.from('assessing_unit').insert({ name: '待指定單位' }).select('id').single()) as { id: string }
+    const pending = { id: await pendingUnitId() }
     copies += 1
     const templateId = await makeTemplate(`${RUN}T${copies}`, 'control_activity', FACTORY, [
       ['請購作業', [['請購是否核准？', UNIT_ID['資材單位']], ['付款是否核對？', pending.id], ['驗收是否抽驗？', pending.id]]],

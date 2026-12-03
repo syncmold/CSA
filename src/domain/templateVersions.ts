@@ -1,10 +1,11 @@
 // 自評範本管理 (Q154, Q158): what the page works out from what it read. The rules (who may change what, the four
 // states, the checks before 送核定) are in the database (ADR-0001); these only arrange and compare for showing.
 import type { TFunction } from 'i18next'
-import type { Category, PreviewRow, SectionInput, SectionRow, SelectionRow, TemplateRow, VersionRow, VersionStatus } from '../api/templateVersions'
+import type { Category, LaunchYearRow, PlantElementUnitRow, PlantUnitRow, SectionInput, SectionRow, SelectionRow, TemplateRow, VersionRow, VersionStatus } from '../api/templateVersions'
 import type { TemplateComponent } from '../api/templates'
 import type { Ink } from '../theme'
 import { modifiedBy } from './lastModified'
+import { deepestLevelAfter, outline, subsectionsEnd } from './outline'
 import { COMPONENTS, writeErrorMessage } from './templates'
 
 /** 評估類別 as the page writes it: 「控制環境」, 「控制作業－採購及付款循環」. */
@@ -59,6 +60,66 @@ export function plantsChoosing<P extends { id: string }>(templateId: string, sel
   return plants.filter((p) => chosen.has(p.id))
 }
 
+/** A year a version was launched in, and how many 自評表 went out with it that year. */
+export interface LaunchYear {
+  year: number
+  count: number
+}
+
+/**
+ * The years each version was launched in, oldest first (範本版本庫, 使用者 2026-12-02). A year can be under two versions
+ * of one template: a launch goes out in batches, and a new version may take effect between two of them.
+ */
+export function launchYearsIndex(rows: readonly LaunchYearRow[]): (templateId: string, versionNo: number) => LaunchYear[] {
+  const map = new Map<string, LaunchYear[]>()
+  for (const r of rows) {
+    const k = `${r.template_id}|${r.version_no}`
+    map.set(k, [...(map.get(k) ?? []), { year: r.year, count: r.forms }])
+  }
+  return (templateId, versionNo) => [...(map.get(`${templateId}|${versionNo}`) ?? [])].sort((a, b) => a.year - b.year)
+}
+
+/** A 控制要點 as 廠區自評單位 know it: its key, the same in every version, and its 預設單位. */
+export interface UnitPoint {
+  key: string
+  unitIds: readonly string[]
+}
+
+/** Two sets of 自評單位 are the same whatever their order. */
+export function sameUnits(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id))
+}
+
+/**
+ * A template's 廠區自評單位 as a lookup (Q160 (3)): the units a plant uses for a 控制要點 instead of the 預設單位,
+ * in order, or nothing when it follows them. A stored set equal to the default counts as following it.
+ */
+export function plantUnitIndex(rows: readonly PlantUnitRow[]): (plantId: string, point: UnitPoint) => string[] | undefined {
+  const map = new Map<string, PlantUnitRow[]>()
+  for (const r of rows) {
+    const k = `${r.plant_id}|${r.point_key}`
+    map.set(k, [...(map.get(k) ?? []), r])
+  }
+  return (plantId, point) => {
+    const own = map.get(`${plantId}|${point.key}`)
+    if (!own) return undefined
+    const ids = [...own].sort((a, b) => a.position - b.position).map((r) => r.assessing_unit_id)
+    return sameUnits(ids, point.unitIds) ? undefined : ids
+  }
+}
+
+/**
+ * The same for a 要素類 template (Q160 (7)): the one unit a plant uses for the whole template instead of the version's,
+ * or nothing when it follows it. A stored unit equal to the default counts as following it.
+ */
+export function plantElementUnitIndex(rows: readonly PlantElementUnitRow[], defaultUnitId: string | null): (plantId: string) => string | undefined {
+  const map = new Map(rows.map((r) => [r.plant_id, r.assessing_unit_id]))
+  return (plantId) => {
+    const own = map.get(plantId)
+    return own && own !== defaultUnitId ? own : undefined
+  }
+}
+
 /**
  * The tint of each template in one 評估類別's row of 範本選用 (使用者 2026-12-01): the most used template gets the
  * first, ties in the order they first appear, and past the last tint they start over.
@@ -71,20 +132,20 @@ export function rowTints(templateIds: readonly (string | undefined)[], tints: nu
 }
 
 
+/**
+ * For a year before the next launch's, whether the next launch's 選用 follows it (Q160 (8): earlier years stay open,
+ * with a line saying what a change reaches): no year after it, up to the next launch's, has a 選用 of its own, so a
+ * change here (which gives this year its own) is a change there. null for the next launch's year and later.
+ */
+export function nextLaunchFollows(year: number, nextYear: number, ownYears: readonly number[]): boolean | null {
+  if (year >= nextYear) return null
+  return !ownYears.some((y) => y > year && y <= nextYear)
+}
+
 /** The 年度 menu: the year before the default to two after, and every year that has a 選用 of its own. */
 export function selectionYearOptions(defaultYear: number, ownYears: readonly number[]): number[] {
   const years = new Set([defaultYear - 1, defaultYear, defaultYear + 1, defaultYear + 2, ...ownYears])
   return [...years].sort((a, b) => b - a)
-}
-
-/** 發起預覽's counts: what would be launched, what already was, and what cannot be yet. */
-export function previewCounts(rows: readonly PreviewRow[]): { ok: number; launched: number; unset: number; noEffective: number } {
-  return {
-    ok: rows.filter((r) => !r.problem).length,
-    launched: rows.filter((r) => r.problem === 'launched').length,
-    unset: rows.filter((r) => r.problem === 'unset').length,
-    noEffective: rows.filter((r) => r.problem === 'no_effective').length,
-  }
 }
 
 // 編修中的內容 ------------------------------------------------------------------------------------------------
@@ -126,7 +187,9 @@ export function toDraft(sections: readonly SectionRow[], elementUnitId: string |
   }
 }
 
-export const toSectionInput = (draft: Draft): SectionInput[] => draft.sections.map((s) => ({ ...s, points: s.points.map((p) => ({ ...p })) }))
+/** What a save sends: the content with the 層級 the page draws (withShownLevels), so what is kept never jumps a level. */
+export const toSectionInput = (draft: Draft): SectionInput[] =>
+  withShownLevels(draft.sections).map((s) => ({ ...s, points: s.points.map((p) => ({ ...p })) }))
 
 const newKey = () => crypto.randomUUID()
 
@@ -135,6 +198,42 @@ export const newPoint = (): DraftPoint => ({ key: newKey(), text: '', code: null
 /** A new 章節, numbered after the ones there (一、二、…), with one empty 控制要點 to start typing in. */
 export function newSection(count: number): DraftSection {
   return { key: newKey(), name: `${chineseNumber(count + 1)}、`, level: 1, code: null, points: [newPoint()] }
+}
+
+/**
+ * The sections with the 層級 the page shows them at (outline's rule: never more than one deeper than the one before,
+ * the first always 1). The database asks the same of a version before 送核定 (hint section_level).
+ */
+export function withShownLevels(sections: readonly DraftSection[]): DraftSection[] {
+  return outline(sections).flatMap((card) => card.parts.map(({ section, level }) => (section.level === level ? section : { ...section, level })))
+}
+
+/** The 層級 each 章節 may take, by key: 1 to one deeper than the one before it, at most 3. */
+export function levelChoices(sections: readonly DraftSection[]): Map<string, number[]> {
+  const choices = new Map<string, number[]>()
+  let previous = 0
+  for (const { section, level } of outline(sections).flatMap((card) => card.parts)) {
+    choices.set(section.key, Array.from({ length: deepestLevelAfter(previous) }, (_, i) => i + 1))
+    previous = level
+  }
+  return choices
+}
+
+/** A 章節 moved to another 層級; the ones after it that would now jump a level come up with it. */
+export function setSectionLevel(sections: readonly DraftSection[], key: string, level: number): DraftSection[] {
+  return withShownLevels(sections.map((s) => (s.key === key ? { ...s, level } : s)))
+}
+
+/**
+ * A 章節 deleted with its 控制要點. The 分段 under it (the deeper ones after it, up to the next that is not) stay and
+ * come up one 層級, so they do not fall under the 章節 before.
+ */
+export function removeSection(sections: readonly DraftSection[], key: string): DraftSection[] {
+  const shown = withShownLevels(sections)
+  const at = shown.findIndex((s) => s.key === key)
+  if (at < 0) return shown
+  const end = subsectionsEnd(shown, at)
+  return withShownLevels([...shown.slice(0, at), ...shown.slice(at + 1, end).map((s) => ({ ...s, level: s.level - 1 })), ...shown.slice(end)])
 }
 
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九']
@@ -148,11 +247,13 @@ export function chineseNumber(n: number): string {
 
 // 兩版之間的差異 ---------------------------------------------------------------------------------------------
 
-export type PointChange = 'added' | 'text' | 'units' | 'reverse'
+export type PointChange = 'added' | 'text' | 'code' | 'units' | 'reverse'
+
+export type SectionChange = 'added' | 'renamed' | 'level' | 'code'
 
 export interface VersionDiff {
-  /** By 章節 key: new in this version, or renamed. */
-  sections: Map<string, 'added' | 'renamed'>
+  /** By 章節 key: new in this version, or what changed about it (its name, its 層級, its 題號). */
+  sections: Map<string, SectionChange[]>
   /** By 控制要點 key. */
   points: Map<string, PointChange[]>
   /** 章節 the base had and this version has not, whole. */
@@ -165,24 +266,31 @@ export interface VersionDiff {
 
 /**
  * What changed from the version this one was copied from (Q158 (7)): matched by the keys a copy keeps, so a moved
- * 控制要點 is not new. Units compare in order, as answering does.
+ * 控制要點 is not new. Units compare in order, as answering does; 層級 compare as the page draws them.
  */
 export function diffVersions(current: Draft, base: Draft): VersionDiff {
-  const baseSections = new Map(base.sections.map((s) => [s.key, s]))
+  const baseSections = new Map(withShownLevels(base.sections).map((s) => [s.key, s]))
   const basePoints = new Map(base.sections.flatMap((s) => s.points.map((p) => [p.key, p] as const)))
   const currentPoints = new Set(current.sections.flatMap((s) => s.points.map((p) => p.key)))
-  const sections = new Map<string, 'added' | 'renamed'>()
+  const sections = new Map<string, SectionChange[]>()
   const points = new Map<string, PointChange[]>()
-  for (const s of current.sections) {
+  for (const s of withShownLevels(current.sections)) {
     const b = baseSections.get(s.key)
-    if (!b) sections.set(s.key, 'added')
-    else if (b.name !== s.name) sections.set(s.key, 'renamed')
+    const sChanges: SectionChange[] = []
+    if (!b) sChanges.push('added')
+    else {
+      if (b.name !== s.name) sChanges.push('renamed')
+      if (b.level !== s.level) sChanges.push('level')
+      if (b.code !== s.code) sChanges.push('code')
+    }
+    if (sChanges.length) sections.set(s.key, sChanges)
     for (const p of s.points) {
       const bp = basePoints.get(p.key)
       const changes: PointChange[] = []
       if (!bp) changes.push('added')
       else {
         if (bp.text !== p.text) changes.push('text')
+        if (bp.code !== p.code) changes.push('code')
         if (bp.unit_ids.join('|') !== p.unit_ids.join('|')) changes.push('units')
         if (bp.is_reverse !== p.is_reverse) changes.push('reverse')
       }
@@ -220,8 +328,8 @@ export const whoDid = (empId: string | null, name: string | null, adminLabel: st
 /** The database's hints that have a sentence of their own under tplmgmt:errors. */
 const HINTS = new Set([
   'category_required', 'code_taken', 'not_editing', 'stale', 'not_copyable', 'open_version_exists', 'note_required', 'no_points',
-  'blank_section', 'blank_point', 'unit_missing', 'element_unit_missing', 'not_pending', 'reason_required', 'not_template_editor',
-  'not_approver', 'not_selector', 'wrong_category', 'launched',
+  'blank_section', 'blank_point', 'unit_missing', 'element_unit_missing', 'unit_pending', 'not_pending', 'reason_required', 'not_template_editor',
+  'not_approver', 'not_selector', 'wrong_category', 'launched', 'not_per_point', 'not_unit_editor', 'not_element', 'section_level',
 ])
 
 /** What to tell the person when a write is refused: the hint's own sentence, else the shared 範本管理 one by code. */

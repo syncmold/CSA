@@ -1,6 +1,6 @@
 import { useIsMutating } from '@tanstack/react-query'
 import { Alert, App, Button, Checkbox, Flex, Input, Modal, Select, Spin } from 'antd'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { AssessingUnit } from '../api/assessingUnits'
@@ -9,19 +9,22 @@ import { AppShell } from '../components/AppShell'
 import { InkDot } from '../components/InkDot'
 import { LastModifiedLine } from '../components/LastModified'
 import { PageHeader } from '../components/PageHeader'
-import { FIELD_LABEL, formatDate, formatTime, SMALL, StatusTag, TPL_VARS, UnitChip, useTplYear, useWho } from '../components/tplmgmt/shared'
+import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useNextLaunchYear, useWho } from '../components/tplmgmt/shared'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
+import { headsSubsections, numberColumnWidth, outline, pointNumbers, sectionLabel } from '../domain/outline'
 import {
-  categoryLabel, defaultVersion, diffVersions, effectiveVersion, newPoint, newSection, nextVersionNo, openVersion, plantsChoosing,
-  STATUS_INK, toDraft, toSectionInput, tplErrorMessage, unitsPerPoint, type Draft, type DraftPoint, type VersionDiff,
+  categoryLabel, defaultVersion, diffVersions, effectiveVersion, levelChoices, newPoint, newSection, nextVersionNo, openVersion, plantElementUnitIndex, plantsChoosing,
+  plantUnitIndex, removeSection, setSectionLevel,
+  STATUS_INK, toDraft, toSectionInput, tplErrorMessage, unitsPerPoint, type Draft, type DraftPoint, type DraftSection, type PointChange, type SectionChange,
+  type VersionDiff,
 } from '../domain/templateVersions'
 import { useAssessingUnits } from '../hooks/useAssessingUnits'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { usePlants } from '../hooks/usePlants'
-import { useCategories, useEvents, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
+import { useCategories, useEvents, usePlantElementUnits, usePlantUnits, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
-import { INK, palette, POINT_TEXT_STYLE, textSize } from '../theme'
+import { INK, palette, POINT_TEXT_STYLE, subheadingStyle, textSize } from '../theme'
 
 /**
  * 範本明細 of 自評範本管理 (Q158 (1)(2)(7)): the template's versions as cards, the chosen one's state with what can be
@@ -33,11 +36,12 @@ export function TemplateVersionPage() {
   const { t } = useTranslation('tplmgmt')
   const { id } = useParams<{ id: string }>()
   const [noParam, setNo] = useUrlParam('no')
-  const { year } = useTplYear()
+  // The plants of the next launch's 選用, whatever year 範本選用's menu is on (使用者 2026-12-02).
+  const nextYear = useNextLaunchYear()
   const templates = useTemplateRows()
   const categories = useCategories()
   const plants = usePlants()
-  const selection = useSelection(year)
+  const selection = useSelection(nextYear)
   const events = useEvents(id)
   const units = useAssessingUnits()
   const role = useMyAuditRole()
@@ -46,6 +50,9 @@ export function TemplateVersionPage() {
   const version = tpl && (tpl.tpl_version.find((v) => String(v.no) === noParam) ?? defaultVersion(tpl))
   const base = tpl && version?.from_no ? tpl.tpl_version.find((v) => v.no === version.from_no) : undefined
   const content = useVersionContent(version?.id)
+  const tplCategory = tpl && categories.data?.find((c) => c.id === tpl.category_id)
+  const plantUnits = usePlantUnits(tplCategory && unitsPerPoint(tplCategory) ? tpl?.id : undefined)
+  const plantElementUnits = usePlantElementUnits(tplCategory && !unitsPerPoint(tplCategory) ? tpl?.id : undefined)
   const baseContent = useVersionContent(base?.id)
   // A version's editor starts from what it read, once: wait until no save is on its way and the rows and content
   // it starts from are fresh (a save made when leaving a version refreshes them), then keep it mounted.
@@ -69,16 +76,23 @@ export function TemplateVersionPage() {
   }
 
   const eff = effectiveVersion(tpl)
-  const chosenBy = year !== null && selection.data ? plantsChoosing(tpl.id, selection.data, plants.data).map((p) => p.factory_code) : []
-  const yearQuery = year !== null ? `&year=${year}` : ''
+  const using = nextYear !== null && selection.data ? plantsChoosing(tpl.id, selection.data, plants.data) : []
+  const chosenBy = using.map((p) => p.factory_code)
+  // The plants of this year's 選用 that use other units than a 控制要點's 預設單位 (Q160): a note beside it.
+  const ownAt = plantUnitIndex(plantUnits.data ?? [])
+  const ownPlants = (point: DraftPoint) => using.filter((p) => ownAt(p.id, { key: point.key, unitIds: point.unit_ids })).map((p) => p.factory_code)
+  const elementOwnPlants = (defaultUnitId: string | null) => {
+    const at = plantElementUnitIndex(plantElementUnits.data ?? [], defaultUnitId)
+    return using.filter((p) => at(p.id)).map((p) => p.factory_code)
+  }
 
   return (
     <AppShell>
       <div style={{ ...TPL_VARS, display: 'flex', flexDirection: 'column', gap: 16 }} className="tpl-frame">
         <nav aria-label="breadcrumb" style={{ fontSize: textSize(13), color: palette.textTertiary }}>
-          <Link to={`/admin/template-mgmt?tab=selection${yearQuery}`}>{t('title')}</Link>
+          <Link to="/admin/template-mgmt?tab=selection">{t('title')}</Link>
           {' ／ '}
-          <Link to={`/admin/template-mgmt?tab=library${yearQuery}`}>{t('detail.crumbLibrary')}</Link>
+          <Link to="/admin/template-mgmt?tab=library">{t('detail.crumbLibrary')}</Link>
           {' ／ '}
           {categoryLabel(t, category)}
         </nav>
@@ -93,10 +107,10 @@ export function TemplateVersionPage() {
               <span>
                 {t('detail.category')}：<b style={{ color: palette.text }}>{categoryLabel(t, category)}</b>
               </span>
-              {year !== null && (
+              {nextYear !== null && (
                 <span>
-                  {t('detail.plantsOfYear', { year })}：{chosenBy.length ? <b style={{ color: palette.text }}>{chosenBy.join('、')}</b> : t('detail.noPlants')}{' '}
-                  <Link to={`/admin/template-mgmt?tab=selection${yearQuery}`}>{t('detail.goSelect')}</Link>
+                  {t('detail.plantsOfYear', { year: nextYear })}：{chosenBy.length ? <b style={{ color: palette.text }}>{chosenBy.join('、')}</b> : t('detail.noPlants')}{' '}
+                  <Link to={`/admin/template-mgmt?tab=selection&year=${nextYear}`}>{t('detail.goSelect')}</Link>
                 </span>
               )}
               <span>
@@ -123,6 +137,9 @@ export function TemplateVersionPage() {
             base={base && baseContent.data ? toDraft(baseContent.data, base.element_unit_id) : undefined}
             baseNo={base?.no}
             units={units.data}
+            ownPlants={ownPlants}
+            elementOwnPlants={elementOwnPlants}
+            unitsLink={`/admin/template-mgmt?tab=units&template=${tpl.id}`}
             approves={actsAsAuditAdmin(role.data)}
             events={events.data ?? []}
             onVersion={(no) => setNo(String(no))}
@@ -164,6 +181,12 @@ interface BodyProps {
   base: Draft | undefined
   baseNo: number | undefined
   units: AssessingUnit[]
+  /** The codes of the plants that use other 自評單位 than this 控制要點's 預設單位 (Q160). */
+  ownPlants: (point: DraftPoint) => string[]
+  /** The same for a 要素類 template's one unit for the whole of it, given that unit as it stands (the draft's while editing). */
+  elementOwnPlants: (defaultUnitId: string | null) => string[]
+  /** Where those are changed: the 自評單位 tab on this template. */
+  unitsLink: string
   approves: boolean
   events: EventRow[]
   onVersion: (no: number) => void
@@ -176,7 +199,7 @@ type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { k
  * While 編修中 and editable the content is a form that saves itself shortly after each change, one save at a time, each
  * sending the updated_at it last got back (the database refuses a stale one).
  */
-function VersionBody({ tpl, version, category, content, base, baseNo, units, approves, events, onVersion }: BodyProps) {
+function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, onVersion }: BodyProps) {
   const { t } = useTranslation('tplmgmt')
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
@@ -185,6 +208,8 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, app
   const editable = editing && tpl.editable
   const perPoint = unitsPerPoint(category)
   const [draft, setDraft] = useState<Draft>(() => toDraft(content, version.element_unit_id))
+  // Against the unit as it stands in the editor, so the note follows a change before it is saved.
+  const elementOwn = perPoint ? [] : elementOwnPlants(draft.elementUnitId)
   const [save, setSave] = useState<SaveState>({ kind: 'idle' })
   const expected = useRef(version.updated_at)
   const dirty = useRef(false)
@@ -363,10 +388,15 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, app
             <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitNone')}</span>
           )}
           <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitHint', { category: categoryLabel(t, category) })}</span>
+          {elementOwn.length > 0 && (
+            <Link to={unitsLink} style={{ ...SMALL, color: palette.textTertiary }} data-testid="tpl-own-note">
+              {t('detail.ownPlants', { codes: elementOwn.join('、') })}
+            </Link>
+          )}
           {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
         </Flex>
       )}
-      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} diff={diff} no={version.no} change={change} setPoint={setPoint} />
+      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} change={change} setPoint={setPoint} />
       {base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
         <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
       ) : null}
@@ -383,7 +413,7 @@ function SaveIndicator({ state }: { state: SaveState }) {
   return null
 }
 
-function DiffTag({ kind, no }: { kind: 'added' | 'text' | 'units' | 'reverse' | 'removed' | 'renamed' | 'removedSection'; no: number }) {
+function DiffTag({ kind, no }: { kind: PointChange | SectionChange | 'removed' | 'removedSection'; no: number }) {
   const { t } = useTranslation('tplmgmt')
   const ink = kind === 'added' ? INK.green : kind === 'removed' || kind === 'removedSection' ? INK.red : INK.blue
   return (
@@ -398,129 +428,207 @@ interface ContentProps {
   editable: boolean
   perPoint: boolean
   units: AssessingUnit[]
+  ownPlants: (point: DraftPoint) => string[]
+  unitsLink: string
   diff: VersionDiff | undefined
   no: number
   change: (update: (d: Draft) => Draft) => void
   setPoint: (sKey: string, pKey: string, patch: Partial<DraftPoint>) => void
 }
 
-function Content({ draft, editable, perPoint, units, diff, no, change, setPoint }: ContentProps) {
+function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, change, setPoint }: ContentProps) {
   const { t } = useTranslation('tplmgmt')
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
   const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
+  // The plants that use other units for a 控制要點 (Q160 (4)): changed on the 自評單位 tab. Shown while the 預設單位
+  // are edited too: that is when it matters which plants will not follow the change.
+  const ownNote = (p: DraftPoint) => {
+    const codes = ownPlants(p)
+    return codes.length > 0 ? (
+      <Link to={unitsLink} className="tpl-own-note" style={SMALL} data-testid="tpl-own-note">
+        {t('detail.ownPlants', { codes: codes.join('、') })}
+      </Link>
+    ) : null
+  }
 
   if (!editable && draft.sections.length === 0) return <p style={{ color: palette.textTertiary }}>{t('detail.emptyVersion')}</p>
 
+  // 第 1 層 starts a card and 第 2、3 層 are 分段列 inside it, numbered through the card: as the answer sheet and the
+  // PDF lay the same sections out (Q125), so a 題號 here is the one on the 自評表.
+  const cards = outline(draft.sections)
+  const choices = editable ? levelChoices(draft.sections) : undefined
+  const setSection = (key: string, patch: Partial<DraftSection>) =>
+    change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === key ? { ...x, ...patch } : x)) }))
+  // From the draft as it is when the change lands, not as this render saw it: two quick clicks both count.
+  const setPoints = (key: string, update: (points: DraftPoint[]) => DraftPoint[]) =>
+    change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === key ? { ...x, points: update(x.points) } : x)) }))
+
   return (
     <Flex vertical gap={12} data-testid="tpl-content">
-      {draft.sections.map((s) => {
-        const sChange = diff?.sections.get(s.key)
+      {editable && <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.outlineHint')}</p>}
+      {cards.map((card) => {
+        const numbers = pointNumbers(card, (s) => s.points.map((p) => ({ id: p.key, code: p.code })))
+        const numberWidth = numberColumnWidth(numbers.values(), 32)
+        // Each 控制要點's place in the card, whatever 題號 it has: what the 題號 box shows when left empty.
+        const places = pointNumbers(card, (s) => s.points.map((p) => ({ id: p.key, code: null })))
         return (
-          <div key={s.key} className="tpl-sec">
-            <div className="tpl-sec-head">
-              {editable ? (
-                <Flex align="center" gap={8} style={{ flex: 1 }}>
-                  <Input
-                    value={s.name}
-                    placeholder={t('detail.sectionPlaceholder')}
-                    aria-label={t('detail.sectionPlaceholder')}
-                    style={{ maxWidth: 320, fontWeight: 600 }}
-                    status={s.name.trim() ? undefined : 'warning'}
-                    onChange={(e) => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, name: e.target.value } : x)) }))}
-                    data-testid="tpl-section-name"
-                  />
-                  {sChange && <DiffTag kind={sChange} no={no} />}
-                </Flex>
-              ) : (
-                <Flex align="center" gap={8}>
-                  <span>{s.name}</span>
-                  {sChange && <DiffTag kind={sChange} no={no} />}
-                </Flex>
-              )}
-              {editable && (
-                <Flex gap={6}>
-                  <Button size="small" onClick={() => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, points: [...x.points, newPoint()] } : x)) }))} data-testid="tpl-add-point">
-                    {t('detail.addPoint')}
-                  </Button>
-                  <Button size="small" danger onClick={() => change((d) => ({ ...d, sections: d.sections.filter((x) => x.key !== s.key) }))}>
-                    {t('detail.deleteSection')}
-                  </Button>
-                </Flex>
-              )}
-            </div>
-            {s.points.map((p, i) => {
-              const pChanges = diff?.points.get(p.key) ?? []
+          <div key={card.parts[0]!.section.key} className="tpl-sec" style={{ '--tpl-no-w': `${numberWidth}px` } as CSSProperties} data-testid="tpl-card">
+            {card.parts.map(({ section: s, level }, at) => {
+              const sChanges = diff?.sections.get(s.key) ?? []
               return (
-                <div key={p.key} className={`tpl-cp${editable ? ' tpl-edit' : ''}`} data-testid="tpl-point">
-                  <span className="tpl-no">{i + 1}</span>
-                  <Flex vertical gap={4}>
+                <Fragment key={s.key}>
+                  <div
+                    className={level === 1 ? 'tpl-sec-head' : `tpl-sub tpl-sub-${level}`}
+                    style={level === 1 ? undefined : subheadingStyle(level)}
+                    data-testid="tpl-section"
+                    data-level={level}
+                  >
                     {editable ? (
-                      <Input.TextArea
-                        value={p.text}
-                        autoSize={{ minRows: 1, maxRows: 6 }}
-                        placeholder={t('detail.pointPlaceholder')}
-                        aria-label={`${s.name} ${i + 1}`}
-                        status={p.text.trim() ? undefined : 'warning'}
-                        onChange={(e) => setPoint(s.key, p.key, { text: e.target.value })}
-                        data-testid="tpl-point-text"
-                      />
+                      <Flex align="center" gap={8} wrap style={{ flex: '1 1 260px', minWidth: 0 }}>
+                        <Select<number>
+                          size="small"
+                          value={level}
+                          style={{ width: 92 }}
+                          onChange={(value) => change((d) => ({ ...d, sections: setSectionLevel(d.sections, s.key, value) }))}
+                          options={(choices?.get(s.key) ?? [1]).map((l) => ({ value: l, label: t(`detail.levels.${l}`) }))}
+                          aria-label={t('detail.level')}
+                          data-testid="tpl-section-level"
+                        />
+                        <Input
+                          value={s.code ?? ''}
+                          placeholder={t('detail.code')}
+                          aria-label={`${s.name} ${t('detail.code')}`}
+                          style={{ width: 76 }}
+                          onChange={(e) => setSection(s.key, { code: e.target.value || null })}
+                          data-testid="tpl-section-code"
+                        />
+                        <Input
+                          value={s.name}
+                          placeholder={t('detail.sectionPlaceholder')}
+                          aria-label={t('detail.sectionPlaceholder')}
+                          style={{ flex: '1 1 140px', maxWidth: 320, fontWeight: 600 }}
+                          status={s.name.trim() ? undefined : 'warning'}
+                          onChange={(e) => setSection(s.key, { name: e.target.value })}
+                          data-testid="tpl-section-name"
+                        />
+                        {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                      </Flex>
                     ) : (
-                      <span className="tpl-text" style={POINT_TEXT_STYLE}>{p.text}</span>
-                    )}
-                    {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
-                      <Flex gap={4} wrap>
-                        {!editable && p.is_reverse && <InkDot ink="orange">{t('detail.reverse')}</InkDot>}
-                        {pChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                      <Flex align="center" gap={8} wrap>
+                        <span>
+                          <LevelMark level={level} />
+                          {sectionLabel(s)}
+                        </span>
+                        {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
                       </Flex>
                     )}
-                  </Flex>
-                  <div className="tpl-units">
-                    {editable ? (
-                      <>
-                        {perPoint && (
-                          <Select<string[]>
-                            mode="multiple"
-                            value={p.unit_ids}
-                            placeholder={t('detail.addUnit')}
-                            status={p.unit_ids.length ? undefined : 'warning'}
-                            style={{ minWidth: 180, flex: 1 }}
-                            onChange={(ids) => setPoint(s.key, p.key, { unit_ids: ids })}
-                            options={units.map((u) => ({ value: u.id, label: u.name }))}
-                            optionFilterProp="label"
-                            aria-label={t('detail.addUnit')}
-                            data-testid="tpl-point-units"
-                          />
-                        )}
-                        <Checkbox checked={p.is_reverse} onChange={(e) => setPoint(s.key, p.key, { is_reverse: e.target.checked })}>
-                          {t('detail.reverse')}
-                        </Checkbox>
-                        <Button size="small" danger type="text" onClick={() => change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === s.key ? { ...x, points: x.points.filter((y) => y.key !== p.key) } : x)) }))}>
-                          {t('detail.deletePoint')}
+                    {editable && (
+                      <Flex gap={6}>
+                        <Button size="small" onClick={() => setPoints(s.key, (points) => [...points, newPoint()])} data-testid="tpl-add-point">
+                          {t('detail.addPoint')}
                         </Button>
-                      </>
-                    ) : (
-                      perPoint && unitChips(p.unit_ids)
+                        <Button size="small" danger onClick={() => change((d) => ({ ...d, sections: removeSection(d.sections, s.key) }))}>
+                          {t('detail.deleteSection')}
+                        </Button>
+                      </Flex>
                     )}
                   </div>
-                </div>
+                  {s.points.map((p) => {
+                    const pChanges = diff?.points.get(p.key) ?? []
+                    const number = numbers.get(p.key)!
+                    const place = places.get(p.key)!
+                    return (
+                      <div key={p.key} className={`tpl-cp${editable ? ' tpl-edit' : ''}`} data-testid="tpl-point">
+                        {editable ? (
+                          <Input
+                            size="small"
+                            value={p.code ?? ''}
+                            placeholder={place}
+                            aria-label={`${s.name} ${place} ${t('detail.code')}`}
+                            onChange={(e) => setPoint(s.key, p.key, { code: e.target.value || null })}
+                            data-testid="tpl-point-code"
+                          />
+                        ) : (
+                          <span className="tpl-no" data-testid="tpl-point-no">{number}</span>
+                        )}
+                        <Flex vertical gap={4}>
+                          {editable ? (
+                            <Input.TextArea
+                              value={p.text}
+                              autoSize={{ minRows: 1, maxRows: 6 }}
+                              placeholder={t('detail.pointPlaceholder')}
+                              aria-label={`${s.name} ${place}`}
+                              status={p.text.trim() ? undefined : 'warning'}
+                              onChange={(e) => setPoint(s.key, p.key, { text: e.target.value })}
+                              data-testid="tpl-point-text"
+                            />
+                          ) : (
+                            <span className="tpl-text" style={POINT_TEXT_STYLE}>{p.text}</span>
+                          )}
+                          {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
+                            <Flex gap={4} wrap>
+                              {!editable && p.is_reverse && <InkDot ink="orange">{t('detail.reverse')}</InkDot>}
+                              {pChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                            </Flex>
+                          )}
+                        </Flex>
+                        <div className="tpl-units">
+                          {editable ? (
+                            <>
+                              {perPoint && ownNote(p)}
+                              {perPoint && (
+                                <Select<string[]>
+                                  mode="multiple"
+                                  value={p.unit_ids}
+                                  placeholder={t('detail.addUnit')}
+                                  status={p.unit_ids.length ? undefined : 'warning'}
+                                  style={{ minWidth: 180, flex: 1 }}
+                                  onChange={(ids) => setPoint(s.key, p.key, { unit_ids: ids })}
+                                  options={units.map((u) => ({ value: u.id, label: u.name }))}
+                                  optionFilterProp="label"
+                                  aria-label={t('detail.addUnit')}
+                                  data-testid="tpl-point-units"
+                                />
+                              )}
+                              <Checkbox checked={p.is_reverse} onChange={(e) => setPoint(s.key, p.key, { is_reverse: e.target.checked })}>
+                                {t('detail.reverse')}
+                              </Checkbox>
+                              <Button size="small" danger type="text" onClick={() => setPoints(s.key, (points) => points.filter((y) => y.key !== p.key))}>
+                                {t('detail.deletePoint')}
+                              </Button>
+                            </>
+                          ) : (
+                            perPoint && (
+                              <>
+                                {unitChips(p.unit_ids)}
+                                {ownNote(p)}
+                              </>
+                            )
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {diff?.removedPoints.get(s.key)?.map((p) => (
+                    <div key={p.key} className="tpl-cp tpl-gone">
+                      <span className="tpl-no">—</span>
+                      <Flex gap={6} align="center" wrap>
+                        <span className="tpl-text">{p.text}</span>
+                        <DiffTag kind="removed" no={no} />
+                      </Flex>
+                      <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
+                    </div>
+                  ))}
+                  {/* An upper 章節 that only heads the 分段 after it has no 控制要點 of its own: nothing is missing. */}
+                  {s.points.length === 0 && !editable && !headsSubsections(card, at) && (
+                    <div className="tpl-cp">
+                      <span />
+                      <span style={{ color: palette.textTertiary }}>{t('detail.emptySection')}</span>
+                    </div>
+                  )}
+                </Fragment>
               )
             })}
-            {diff?.removedPoints.get(s.key)?.map((p) => (
-              <div key={p.key} className="tpl-cp tpl-gone">
-                <span className="tpl-no">—</span>
-                <Flex gap={6} align="center" wrap>
-                  <span className="tpl-text">{p.text}</span>
-                  <DiffTag kind="removed" no={no} />
-                </Flex>
-                <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
-              </div>
-            ))}
-            {s.points.length === 0 && !editable && (
-              <div className="tpl-cp">
-                <span />
-                <span style={{ color: palette.textTertiary }}>{t('detail.emptySection')}</span>
-              </div>
-            )}
           </div>
         )
       })}

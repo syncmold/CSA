@@ -43,6 +43,21 @@ export function outline<S extends OutlineSection>(sections: readonly S[]): Outli
   return cards
 }
 
+/**
+ * Where the 分段 under the section at `start` end: the index after the last of the deeper sections that follow it, up to
+ * the next one that is not. `start + 1` when it has none.
+ */
+export function subsectionsEnd(sections: readonly { level: number }[], start: number): number {
+  let end = start + 1
+  while (end < sections.length && sections[end]!.level > sections[start]!.level) end++
+  return end
+}
+
+/** A 章節 as a heading reads: its 原檔題號, if any, then its name (「1.1 公司是否…」). */
+export function sectionLabel(section: Pick<OutlineSection, 'code' | 'name'>): string {
+  return section.code ? `${section.code} ${section.name}` : section.name
+}
+
 /** Whether the part at `index` heads 分段 after it (the next part is deeper): it cannot go without them. */
 export function headsSubsections(card: OutlineCard<unknown>, index: number): boolean {
   return (card.parts[index + 1]?.level ?? 0) > card.parts[index]!.level
@@ -60,23 +75,18 @@ export function moveWithSubsections(sections: readonly { id: string; level: numb
   if (!moved) return [...reordered]
   const from = ids.indexOf(moved)
   const target = ids[reordered.indexOf(moved)]!
-  const blockEnd = (start: number, list: readonly { id: string; level: number }[]) => {
-    let end = start + 1
-    while (end < list.length && list[end]!.level > list[start]!.level) end++
-    return end
-  }
-  const block = sections.slice(from, blockEnd(from, sections))
+  const block = sections.slice(from, subsectionsEnd(sections, from))
   if (block.some((s) => s.id === target)) return ids
   const rest = sections.filter((s) => !block.includes(s))
   const at = rest.findIndex((s) => s.id === target)
-  const insertAt = reordered.indexOf(moved) > from ? blockEnd(at, rest) : at
+  const insertAt = reordered.indexOf(moved) > from ? subsectionsEnd(rest, at) : at
   return [...rest.slice(0, insertAt), ...block, ...rest.slice(insertAt)].map((s) => s.id)
 }
 
 /** The card's heading: 「1 董事會…」 with the paper's 題號, 「1. 供應商管理作業」 numbered by the system as before. */
 export function cardTitle(card: OutlineCard<OutlineSection>): string {
   const head = card.parts[0]!.section
-  return head.code ? `${head.code} ${head.name}` : `${card.number}. ${head.name}`
+  return head.code ? sectionLabel(head) : `${card.number}. ${head.name}`
 }
 
 /** The card number a message or a label names: the paper's 題號 of its 第一層, else the system's number. */

@@ -1,11 +1,11 @@
 {
   "nav": "Assessment templates",
   "title": "Assessment templates",
-  "trialNote": "On trial: separate from the current Question bank; launching is a preview only and sends no forms.",
+  "trialNote": "On trial: separate from the current Question bank; launching is still under Launch, with the current question bank.",
   "tabs": {
     "selection": "Template choice",
     "library": "Template versions",
-    "preview": "Launch preview",
+    "units": "Assessing units",
     "pendingBadge": "{{count}} to approve"
   },
   "status": {
@@ -19,7 +19,6 @@
   "versionNo": "v{{no}}",
   "fold": "Fold this group",
   "unfold": "Unfold this group",
-  "noVersion": "—",
   "selection": {
     "plant": "Plant",
     "component": "Component",
@@ -39,7 +38,7 @@
     "unsetCell": "Not chosen",
     "na": "None",
     "naLong": "This plant has no such form",
-    "naHint": "Not launched and not listed in the launch preview",
+    "naHint": "This form is not launched for the plant",
     "legendNa": "Not used here",
     "hideComponents": "Hide the component column",
     "showComponents": "Show the component column",
@@ -58,6 +57,8 @@
     "note": "Choose templates, not versions; a launch uses the version in effect",
     "carried": "{{year}} uses {{from}}'s choices until you change a cell, which copies them all",
     "own": "{{year}} has its own choices",
+    "pastFollows": "{{year}} is before the next launch ({{next}}) and no later year has its own choices: a change here changes the next launch too",
+    "pastOwn": "{{year}} is before the next launch ({{next}}) and a later year has its own choices: a change here does not reach the next launch",
     "staffOnly": "You may change {{codes}} only"
   },
   "library": {
@@ -65,18 +66,16 @@
     "pendingFilter": "For you to approve",
     "pendingFilterView": "Awaiting approval",
     "create": "+ New template",
-    "codeName": "Code / name",
+    "codeName": "Template / version",
     "version": "Version",
     "currentStatus": "Status",
-    "plants": "Chosen by ({{year}})",
     "lastModified": "Last change",
     "noTemplates": "No templates yet",
-    "noPlants": "—",
-    "expand": "Show all versions",
+    "expand": "Show versions",
     "collapse": "Hide versions",
     "count": "{{count}} templates",
     "foldedCount": "{{count}} templates folded",
-    "legendNote": "Only a version in effect can be launched",
+    "legendNote": "Open a version by its row; only a version in effect can be launched",
     "createTitle": "New template",
     "category": "Category",
     "categoryPlaceholder": "Choose",
@@ -86,33 +85,67 @@
     "namePlaceholder": "e.g. Purchasing and payment (Taiwan plants)",
     "createHint": "Units: a control activities template sets them per control point (at least one); the other four components set one unit for the whole template. Creates version 1, being edited; plants can launch it once it is approved.",
     "createOk": "Create",
-    "required": "Required"
+    "required": "Required",
+    "dates": "Added and approved",
+    "launchedYears": "Years launched",
+    "neverLaunched": "Never launched",
+    "launchedYear": "{{year}} ({{forms}})",
+    "versionCount": "Versions: {{count}}"
   },
-  "preview": {
-    "plantFilter": "Plant",
-    "allPlants": "All plants",
-    "allTemplates": "All templates",
-    "category": "Category",
+  "units": {
     "template": "Template",
-    "version": "Launch uses",
-    "state": "State",
-    "ok": "Can launch",
-    "unset": "Not chosen",
-    "noEffective": "No version in effect",
-    "goPick": "Choose a template ›",
-    "button": "Preview launching {{count}} ticked",
-    "counts": "Can launch {{ok}} · Launched {{launched}} · Not chosen {{unset}} · No version in effect {{noEffective}}",
-    "launched": "Launched",
-    "dialogTitle": "{{year}} launch preview ({{count}})",
-    "dialogIntro": "On a real launch each form would freeze this version's content:",
-    "dialogNote": "Preview only while on trial: no forms are sent and no choices are locked.",
-    "close": "Close",
-    "trial": "Preview only while on trial; no forms are sent"
+    "viewOne": "One plant",
+    "viewAll": "All plants",
+    "versionShown": "Control points and default units of v{{no}}",
+    "versionShownElement": "Default unit of v{{no}}",
+    "point": "Control point",
+    "default": "Default units",
+    "ofPlant": "{{plant}}'s units",
+    "same": "As default",
+    "change": "Change",
+    "restore": "Back to default",
+    "apply": "Apply to {{plant}}",
+    "cancel": "Cancel",
+    "saved": "{{plant}}'s units for this control point are changed; the template version is the same.",
+    "restored": "{{plant}} follows the default units for this control point again.",
+    "noTemplates": "There are no templates yet.",
+    "noPlants": "No plant uses this template for the next launch ({{year}}); choose it under Template choice first.",
+    "legendOne": "Purple = units this plant uses instead; As default = the template's default units. 'N own' beside a plant = control points that differ from the default",
+    "legendAll": "Only the cells that differ from the default are written out; · = as default. Switch to One plant to change them",
+    "countOne": "{{plant}} has its own units on {{own}} of {{total}}",
+    "countAll": "{{count}} cells differ across all plants",
+    "rules": {
+      "questions": {
+        "title": "Questions follow the template version",
+        "text": "Every plant uses the same questions. Changing them means a next version and an approval."
+      },
+      "units": {
+        "title": "Units follow the plant",
+        "text": "Each control point has default units. Where a plant differs, give it its own on this page."
+      },
+      "noVersion": {
+        "title": "Changing units makes no new version",
+        "text": "A plant's units take effect at once, without approval; the template stays the same version."
+      },
+      "launch": {
+        "title": "What a launch uses",
+        "text": "The plant's own units where it has them, else the default units."
+      }
+    },
+    "wholeTemplate": "One unit answers this whole template, not control point by control point; a plant may have its own.",
+    "ofThePlant": "The plant's unit",
+    "savedElement": "{{plant}}'s unit for this template is changed; the template version is the same.",
+    "restoredElement": "{{plant}} follows the default unit for this template again.",
+    "legendElement": "Purple = the unit this plant uses instead; As default = the template's default unit",
+    "countElement": "{{own}} of {{total}} plants have their own unit",
+    "notYearly": "Units are not yearly: a change applies to every later launch",
+    "ownBadge": "{{n}} own",
+    "ownTitle": "{{plant}}: {{n}} control points differ from the default units"
   },
   "detail": {
     "crumbLibrary": "Template versions",
     "category": "Category",
-    "plantsOfYear": "Chosen by in {{year}}",
+    "plantsOfYear": "Plants for the next launch ({{year}})",
     "noPlants": "No plant yet",
     "goSelect": "Choose under Template choice ›",
     "launchUses": "Launch uses",
@@ -157,6 +190,10 @@
     "pointPlaceholder": "Control point",
     "sectionPlaceholder": "Section name",
     "emptySection": "No control points in this section",
+    "level": "Level",
+    "code": "No.",
+    "levels": { "1": "Level 1", "2": "Level 2", "3": "Level 3" },
+    "outlineHint": "Level 1 starts a card; levels 2 and 3 are parts inside it, each at most one deeper than the one before. Type the number of the paper form, or leave it empty to number in order within the card. For a section that is only a heading, delete the blank control point under it.",
     "emptyVersion": "This version has no content yet",
     "removedNote": "Struck-through rows were in v{{no}} and are gone from this version; they are shown for comparison only.",
     "diff": {
@@ -165,6 +202,8 @@
       "units": "Units changed in v{{no}}",
       "reverse": "Reverse changed in v{{no}}",
       "removed": "Removed in v{{no}}",
+      "level": "Level changed in v{{no}}",
+      "code": "No. changed in v{{no}}",
       "renamed": "Renamed",
       "removedSection": "Section removed in v{{no}}"
     },
@@ -206,7 +245,8 @@
     "rejectedToast": "v{{no}} returned for editing.",
     "copiedToast": "v{{no}} created, being edited.",
     "deletedToast": "v{{no}} deleted.",
-    "deletedTemplateToast": "{{code}} deleted."
+    "deletedTemplateToast": "{{code}} deleted.",
+    "ownPlants": "{{codes}} use their own ›"
   },
   "errors": {
     "category_required": "Choose a category.",
@@ -219,6 +259,8 @@
     "no_points": "Add at least one control point before submitting.",
     "blank_section": "A section has no name.",
     "blank_point": "A control point is blank; fill it in or delete it.",
+    "unit_pending": "A unit is still the placeholder 待指定單位; set the real unit first.",
+    "section_level": "The section levels are out of order: the first section is level 1 and each one is at most one deeper than the one before.",
     "unit_missing": "Every control point needs at least one unit.",
     "element_unit_missing": "Choose the unit that answers this template.",
     "not_pending": "This version no longer awaits approval; reload.",
@@ -227,6 +269,9 @@
     "not_approver": "Only the audit chief and system maintainers approve or return.",
     "not_selector": "You may change the choices of your own plants only.",
     "wrong_category": "That template belongs to another category.",
-    "launched": "This plant already launched this form for the year; its template cannot change."
+    "launched": "This plant already launched this form for the year; its template cannot change.",
+    "not_per_point": "This template has one unit for the whole of it, not control point by control point.",
+    "not_unit_editor": "You may change the units of your own plants only.",
+    "not_element": "A control-activity template takes units control point by control point."
   }
 }

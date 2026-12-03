@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchLaunches, fetchLaunchPreview, fetchSelection,
-  fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setSelection, submitVersion,
+  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantUnits,
+  fetchSelection, fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setPlantElementUnit, setPlantUnits, setSelection, submitVersion,
 } from '../api/templateVersions'
 import { useWrite } from './useWrite'
 
@@ -37,8 +37,19 @@ export function useLaunches(year: number | null) {
   return useQuery({ queryKey: [ROOT, 'launches', year], queryFn: () => fetchLaunches(year!), enabled: year !== null })
 }
 
-export function useLaunchPreview(year: number | null, enabled: boolean) {
-  return useQuery({ queryKey: [ROOT, 'preview', year], queryFn: () => fetchLaunchPreview(year!), enabled: enabled && year !== null })
+/** The years each version was launched in. Empty while on trial (nothing launches yet). */
+export function useLaunchYears() {
+  return useQuery({ queryKey: [ROOT, 'launch-years'], queryFn: fetchLaunchYears })
+}
+
+/** A template's 廠區自評單位 (Q160): every plant's own units, for the 自評單位 tab and the 範本明細's notes. */
+export function usePlantUnits(templateId: string | undefined) {
+  return useQuery({ queryKey: [ROOT, 'plant-units', templateId], queryFn: () => fetchPlantUnits(templateId!), enabled: !!templateId })
+}
+
+/** The same for a 要素類 template: each plant's one unit for the whole template (Q160 (7)). */
+export function usePlantElementUnits(templateId: string | undefined) {
+  return useQuery({ queryKey: [ROOT, 'plant-units', 'element', templateId], queryFn: () => fetchPlantElementUnits(templateId!), enabled: !!templateId })
 }
 
 /**
@@ -56,5 +67,7 @@ export function useTemplateVersionWrites() {
     reject: useWrite(rejectVersion, [ALL]),
     remove: useWrite(deleteVersion, [ALL]),
     select: useWrite(setSelection, [ALL]),
+    plantUnits: useWrite(setPlantUnits, [[ROOT, 'plant-units']]),
+    plantElementUnit: useWrite(setPlantElementUnit, [[ROOT, 'plant-units']]),
   }
 }

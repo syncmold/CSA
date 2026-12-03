@@ -2,41 +2,41 @@ import { App, Button, Form, Input, Modal, Select } from 'antd'
 import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
-import type { Plant } from '../../api/plants'
 import type { TemplateComponent } from '../../api/templates'
-import type { Category, SelectionRow, TemplateRow, VersionStatus } from '../../api/templateVersions'
-import { categoriesByComponent, categoryLabel, effectiveVersion, latestVersion, openVersion, pendingTemplates, plantsChoosing, tplErrorMessage } from '../../domain/templateVersions'
+import type { Category, LaunchYearRow, TemplateRow, VersionStatus } from '../../api/templateVersions'
+import { categoriesByComponent, categoryLabel, launchYearsIndex, pendingTemplates, tplErrorMessage, type LaunchYear } from '../../domain/templateVersions'
 import { useTemplateVersionWrites } from '../../hooks/useTemplateVersions'
 import { useUrlParam } from '../../hooks/useUrlParam'
 import { LastModifiedCell } from '../LastModified'
 import { palette, textSize } from '../../theme'
 import { CHEVRON, FoldHead, formatDate, SMALL, StatusBar, StatusTag, useFolded } from './shared'
 
-/** 選用廠區: wide enough for all the plants of a group-wide template on one line. */
-const PLANTS_WIDTH = 560
 const STATES: readonly VersionStatus[] = ['editing', 'pending', 'effective', 'retired']
 const PENDING = 'pending'
 
 interface Props {
-  year: number
-  plants: Plant[]
   categories: Category[]
   templates: TemplateRow[]
-  selection: SelectionRow[]
+  /** The years each version was launched in, for 發起過的年度; none while on trial. */
+  launches: LaunchYearRow[]
   /** 稽核主管 and 系統維護員: the 待核定 filter says 待你核定. */
   approves: boolean
   canAdd: boolean
 }
 
 /**
- * 範本版本庫 (Q158 (7)): every template under its 組成要素 (控制作業 further under its 作業循環), with the version a
- * launch uses and the open one; the chevron lists every version. Pills filter one 組成要素, or the templates waiting for
- * approval. The filter lives in the URL (`?comp=`), so coming back from a template keeps it.
+ * 範本版本庫 (Q158 (7)): every template under its 組成要素 (控制作業 further under its 作業循環), and under each
+ * template its versions. A template's row is only a heading: the way in is a version's row, so a person always knows
+ * which version they opened, and it is the version that says which years it was launched in (使用者 2026-12-02). Nothing
+ * here follows the 年度 of 範本選用. Pills filter one 組成要素, or the templates waiting for approval; the filter lives in
+ * the URL (`?comp=`), so coming back from a template keeps it.
  */
-export function LibraryTab({ year, plants, categories, templates, selection, approves, canAdd }: Props) {
+export function LibraryTab({ categories, templates, launches, approves, canAdd }: Props) {
   const { t } = useTranslation('tplmgmt')
   const [comp, setComp] = useUrlParam('comp')
-  const [open, setOpen] = useState<Record<string, boolean>>({})
+  // Versions show from the start; a template can be closed to its heading, for the moment only.
+  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const launchedIn = launchYearsIndex(launches)
   // Each 組成要素 folds to its heading (使用者 2026-12-01); for the moment only, as on 範本選用.
   const { folded, toggle: toggleFold } = useFolded()
   const [creating, setCreating] = useState(false)
@@ -80,11 +80,10 @@ export function LibraryTab({ year, plants, categories, templates, selection, app
                 key={tpl.id}
                 tpl={tpl}
                 indent={c.cycle ? 44 : 28}
-                expanded={onlyPending || !!open[tpl.id]}
-                // The 待核定 filter opens every row it lists; the chevron has nothing to do then.
-                onToggle={onlyPending ? undefined : () => setOpen((o) => ({ ...o, [tpl.id]: !o[tpl.id] }))}
-                year={year}
-                plants={plantsChoosing(tpl.id, selection, plants).map((p) => p.factory_code)}
+                expanded={onlyPending || !closed[tpl.id]}
+                // The 待核定 filter opens every template it lists; there is nothing to close then.
+                onToggle={onlyPending ? undefined : () => setClosed((was) => ({ ...was, [tpl.id]: !was[tpl.id] }))}
+                launchedIn={(no) => launchedIn(tpl.id, no)}
               />
             ))),
       ]
@@ -126,9 +125,9 @@ export function LibraryTab({ year, plants, categories, templates, selection, app
           <thead>
             <tr>
               <th>{t('library.codeName')}</th>
-              <th style={{ width: 90 }}>{t('library.version')}</th>
-              <th style={{ width: 150 }}>{t('library.currentStatus')}</th>
-              <th style={{ width: PLANTS_WIDTH }}>{t('library.plants', { year })}</th>
+              <th style={{ width: 130 }}>{t('library.currentStatus')}</th>
+              <th style={{ width: 300 }}>{t('library.dates')}</th>
+              <th style={{ width: 260 }}>{t('library.launchedYears')}</th>
               <th style={{ width: 160 }}>{t('library.lastModified')}</th>
             </tr>
           </thead>
@@ -150,71 +149,68 @@ export function LibraryTab({ year, plants, categories, templates, selection, app
   )
 }
 
-function TemplateRows({ tpl, indent, expanded, onToggle, plants, year }: { tpl: TemplateRow; indent: number; expanded: boolean; onToggle?: () => void; plants: string[]; year: number }) {
+interface RowsProps {
+  tpl: TemplateRow
+  indent: number
+  expanded: boolean
+  onToggle?: () => void
+  launchedIn: (versionNo: number) => LaunchYear[]
+}
+
+function TemplateRows({ tpl, indent, expanded, onToggle, launchedIn }: RowsProps) {
   const { t } = useTranslation('tplmgmt')
-  const eff = effectiveVersion(tpl)
-  const open = openVersion(tpl)
-  const shownVersion = eff ?? latestVersion(tpl)
-  const link = `/admin/template-mgmt/${tpl.id}`
+  const navigate = useNavigate()
   return (
     <Fragment>
-      <tr data-testid={`tpl-row-${tpl.code}`}>
-        <td style={{ paddingLeft: indent - 18 }}>
-          <button type="button" className="tpl-chev" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle} aria-label={t(expanded ? 'library.collapse' : 'library.expand')}>
+      <tr className="tpl-trow" data-testid={`tpl-row-${tpl.code}`}>
+        <td colSpan={5} style={{ paddingLeft: indent - 18 }}>
+          <button type="button" className="tpl-tname" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle} title={t(expanded ? 'library.collapse' : 'library.expand')}>
             {CHEVRON}
-          </button>
-          <Link to={link}>
-            <b>{tpl.code}</b>　{tpl.name}
-          </Link>
-        </td>
-        <td className="tpl-num-cell">{tpl.tpl_version.length ? t('versionNo', { no: shownVersion?.no }) : t('noVersion')}</td>
-        <td>
-          <span style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-            {eff && <StatusTag status="effective" />}
-            {open && (
-              <Link to={`${link}?no=${open.no}`} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                {eff ? <small style={SMALL}>{t('versionNo', { no: open.no })}</small> : null}
-                <StatusTag status={open.status} />
-              </Link>
-            )}
-          </span>
-        </td>
-        <td>
-          {/* One line in smaller type, the whole list on hover, so a template chosen by many plants keeps its row low (使用者 2026-12-01). */}
-          {plants.length ? (
-            <span className="tpl-plants" title={plants.join('、')} style={{ fontSize: textSize(12), maxWidth: PLANTS_WIDTH - 24 }}>
-              {plants.join('、')}
+            <span>
+              {tpl.code}　{tpl.name}
             </span>
-          ) : (
-            <Link to={`/admin/template-mgmt?tab=selection&year=${year}`}>{t('detail.goSelect')}</Link>
-          )}
-        </td>
-        <td>
-          <LastModifiedCell row={tpl} />
+            <span className="tpl-tcount" style={SMALL}>{t('library.versionCount', { count: tpl.tpl_version.length })}</span>
+          </button>
         </td>
       </tr>
       {expanded &&
-        [...tpl.tpl_version].reverse().map((v) => (
-          <tr key={v.id} className="tpl-vrow">
-            <td style={{ paddingLeft: indent + 22 }}>
-              <Link to={`${link}?no=${v.no}`}>{t('versionNo', { no: v.no })}</Link>
-              {v.note && <span style={{ marginLeft: 10 }}>{v.note}</span>}
-            </td>
-            <td />
-            <td>
-              <StatusTag status={v.status} />
-            </td>
-            <td colSpan={2}>
-              {[
-                v.from_no === null ? t('detail.created', { date: formatDate(v.created_at) }) : t('detail.copiedFrom', { no: v.from_no }),
-                v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
-                v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
-              ]
-                .filter(Boolean)
-                .join('．')}
-            </td>
-          </tr>
-        ))}
+        [...tpl.tpl_version].reverse().map((v) => {
+          const years = launchedIn(v.no)
+          const link = `/admin/template-mgmt/${tpl.id}?no=${v.no}`
+          return (
+            // The whole row opens the version; the link in it is the same way in for the keyboard.
+            <tr key={v.id} className="tpl-vrow" onClick={() => navigate(link)} data-testid={`tpl-vrow-${tpl.code}-${v.no}`}>
+              <td style={{ paddingLeft: indent + 22 }}>
+                <Link to={link} onClick={(e) => e.stopPropagation()}>
+                  <b>{t('versionNo', { no: v.no })}</b>
+                </Link>
+                {v.note && <span style={{ marginLeft: 10 }}>{v.note}</span>}
+              </td>
+              <td>
+                <StatusTag status={v.status} />
+              </td>
+              <td style={{ whiteSpace: 'nowrap' }}>
+                {[
+                  v.from_no === null ? t('detail.created', { date: formatDate(v.created_at) }) : t('detail.copiedFrom', { no: v.from_no }),
+                  v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
+                  v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
+                ]
+                  .filter(Boolean)
+                  .join('．')}
+              </td>
+              <td data-testid="tpl-vrow-years">
+                {years.length ? (
+                  years.map((y) => t('library.launchedYear', { year: y.year, forms: y.count })).join('、')
+                ) : (
+                  <span className="tpl-never">{t('library.neverLaunched')}</span>
+                )}
+              </td>
+              <td>
+                <LastModifiedCell row={v} />
+              </td>
+            </tr>
+          )
+        })}
     </Fragment>
   )
 }

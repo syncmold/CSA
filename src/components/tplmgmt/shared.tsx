@@ -34,6 +34,9 @@ export const TPL_VARS = {
   '--tpl-orange': INK.orange.color,
   '--tpl-orange-bg': INK.orange.background,
   '--tpl-orange-line': INK.orange.border,
+  '--tpl-red': INK.red.color,
+  '--tpl-red-bg': INK.red.background,
+  '--tpl-red-line': INK.red.border,
   '--tpl-radius': `${palette.radius}px`,
   '--tpl-radius-lg': `${palette.radiusLG}px`,
 } as CSSProperties
@@ -60,6 +63,22 @@ export function UnitChip({ children }: { children: ReactNode }) {
   )
 }
 
+/** The paper forms' own marks before a 章節, by 層級 (Q161, 使用者 2026-12-03): ◆ first, ☆ second, － third. */
+/** By 層級 as outline shows it, always 1–3. */
+const LEVEL_MARKS: Record<number, string> = { 1: '◆', 2: '☆', 3: '－' }
+
+/**
+ * The mark before a 章節's name where a template is read: drawn from its 層級, never part of the name (the conversion
+ * takes the paper's marks out). In the system's purple, not the paper's red: red here says wrong or overdue (#118).
+ */
+export function LevelMark({ level }: { level: number }) {
+  return (
+    <span className={`tpl-mark tpl-mark-${level}`} aria-hidden data-testid="tpl-level-mark">
+      {LEVEL_MARKS[level]}
+    </span>
+  )
+}
+
 /** Who did it, the 管理員帳號 by its own words (whoDid). */
 export function useWho() {
   const { t } = useTranslation('access')
@@ -70,18 +89,26 @@ export function useWho() {
 export const FIELD_LABEL: CSSProperties = { display: 'block', fontWeight: 600, marginBottom: 6 }
 
 /**
- * The 年度 of 範本選用 and 發起預覽: `?year=` when it is one of the menu's, else the year the current 自評表發起 would
- * launch next. Both tabs and the 範本明細 share it through the URL.
+ * The 年度 of 範本選用: `?year=` when it is one of the menu's, else the year the current 自評表發起 would launch next.
+ * Only 範本選用 follows the menu (使用者 2026-12-02): 範本版本庫, 自評單位 and 範本明細 hold nothing yearly, and
+ * where they list a template's plants they take `nextYear`, the next launch's, whatever the menu says.
  */
+/** The year the current 自評表發起 would launch next, for the places that hold nothing yearly; null while it loads. */
+export function useNextLaunchYear(): number | null {
+  const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
+  return launched.data ? nextLaunchYear(launched.data, dayjs().year()) : null
+}
+
 export function useTplYear() {
   const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
   const own = useSelectionYears()
   const [param, setParam] = useUrlParam('year')
-  if (!launched.data) return { year: null, options: [] as number[], setYear: (_: number) => {}, ownYears: [] as number[] }
+  if (!launched.data) return { year: null, nextYear: null, options: [] as number[], setYear: (_: number) => {}, ownYears: undefined }
   const fallback = nextLaunchYear(launched.data, dayjs().year())
   const options = selectionYearOptions(fallback, own.data ?? [])
   const year = param && options.includes(Number(param)) ? Number(param) : fallback
-  return { year, options, setYear: (y: number) => setParam(String(y)), ownYears: own.data ?? [] }
+  // ownYears stays undefined until read: what follows which year cannot be said from a list not loaded yet.
+  return { year, nextYear: fallback, options, setYear: (y: number) => setParam(String(y)), ownYears: own.data }
 }
 
 export function YearSelect({ year, options, onChange }: { year: number; options: number[]; onChange: (year: number) => void }) {

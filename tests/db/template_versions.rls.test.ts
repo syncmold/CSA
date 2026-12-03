@@ -3,7 +3,7 @@
 // 年度用 32000 區間（helpers.ts 的表）；每次執行建立自己的範本、廠區與年度，結束時全部清掉。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { admin, insertRow, loginAs, loginAsMaintainer, ok, promoteToAuditAdmin, requirePostgrest } from './helpers'
+import { admin, insertRow, loginAs, loginAsMaintainer, ok, pendingUnitId, promoteToAuditAdmin, requirePostgrest } from './helpers'
 
 const RUN = `V${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`
 const EMP = { chief: `${RUN}A`, staff: `${RUN}B`, signer: `${RUN}C` }
@@ -176,6 +176,48 @@ describe('版本的四種狀態（Q158 (1)(2)）', () => {
     ok(await save(chief, v1!, [{ name: '一、請購', points: [cyclePoint('甲？', [ID.unitA!])] }]))
   })
 
+  it('送核定前檢查章節層級（Q161）：第一個章節是第 1 層，往下一次只能深一層', async () => {
+    const t = ok(await create(chief, 'levels', ID.purchase!)) as string
+    const point = () => [cyclePoint('甲？', [ID.unitA!])]
+    const submit = async (levels: number[]) => {
+      const [v1] = await versions(t)
+      ok(await save(chief, v1!, levels.map((level, i) => ({ name: `章節 ${i + 1}`, level, points: point() }))))
+      return chief.rpc('tpl_submit_version', { p_version_id: v1!.id })
+    }
+    expect((await submit([2, 2])).error).toMatchObject({ code: '23514', hint: 'section_level' })
+    expect((await submit([1, 3])).error).toMatchObject({ code: '23514', hint: 'section_level' })
+    // 上層標題自己沒有控制要點也可以；回到上層一次可以退好幾層。
+    const [v1] = await versions(t)
+    ok(await save(chief, v1!, [
+      { name: '新產品導入', level: 1, points: [] },
+      { name: 'RFQ', level: 2, points: [] },
+      { name: '開模通知', level: 3, points: point() },
+      { name: '工程變更', level: 1, points: point() },
+    ]))
+    ok(await chief.rpc('tpl_submit_version', { p_version_id: v1!.id }))
+    expect((await versions(t))[0]!.status).toBe('pending')
+  })
+
+  it('自評單位還是「待指定單位」不能送核定，稽核主管也不能核定（Q160 (5)）', async () => {
+    const pending = { id: await pendingUnitId() }
+    const t = ok(await create(chief, 'tbd', ID.purchase!)) as string
+    let [v1] = await versions(t)
+    ok(await save(chief, v1!, [{ name: '一、請購', points: [cyclePoint('甲？', [ID.unitA!]), cyclePoint('乙？', [pending.id])] }]))
+    expect((await chief.rpc('tpl_submit_version', { p_version_id: v1!.id })).error).toMatchObject({ code: '23514', hint: 'unit_pending' })
+    // 已經在待核定的（規則上線前送的）一樣核定不了。
+    ok(await admin.from('tpl_version').update({ status: 'pending' }).eq('id', v1!.id))
+    expect((await chief.rpc('tpl_approve_version', { p_version_id: v1!.id })).error).toMatchObject({ code: '23514', hint: 'unit_pending' })
+    ok(await admin.from('tpl_version').update({ status: 'editing' }).eq('id', v1!.id))
+    ;[v1] = await versions(t)
+    ok(await save(chief, v1!, [{ name: '一、請購', points: [cyclePoint('甲？', [ID.unitA!]), cyclePoint('乙？', [ID.unitB!])] }]))
+    ok(await chief.rpc('tpl_submit_version', { p_version_id: v1!.id }))
+
+    const e = ok(await create(chief, 'tbdElement', ID.environment!)) as string
+    const [e1] = await versions(e)
+    ok(await save(chief, e1!, [{ name: '一、組織', points: [{ text: '有組織圖？' }] }], pending.id))
+    expect((await chief.rpc('tpl_submit_version', { p_version_id: e1!.id })).error?.hint).toBe('unit_pending')
+  })
+
   it('要素類沒指定整份單位不能送', async () => {
     const e = ok(await create(chief, 'element2', ID.environment!)) as string
     const [v1] = await versions(e)
@@ -344,5 +386,103 @@ describe('發起預覽（Q158 (9)）', () => {
     // 同一年別的格子照樣可以改
     ok(await chief.rpc('tpl_set_selection', { p_year: YEAR.scope, p_plant_id: ID.other, p_category_id: ID.purchase, p_template_id: t }))
     expect((await signer.from('tpl_launch').select('year'))).toMatchObject({ data: [] })
+    // 範本版本庫的「發起過的年度」：每一版在哪些年度發起過、各幾張；一般使用者看不到
+    const years = ok(await chief.rpc('tpl_launch_years')) as { template_id: string; version_no: number; year: number; forms: number }[]
+    expect(years.filter((r) => r.template_id === t)).toEqual([{ template_id: t, version_no: 1, year: YEAR.scope, forms: 1 }])
+    expect(await signer.rpc('tpl_launch_years')).toMatchObject({ data: [] })
+  })
+})
+
+describe('廠區自評單位（Q160 (3)）', () => {
+  const pointKey = async (templateId: string) => {
+    const [v1] = await versions(templateId)
+    const rows = ok(await admin.from('tpl_section').select('tpl_control_point(key)').eq('version_id', v1!.id)) as { tpl_control_point: { key: string }[] }[]
+    return rows[0]!.tpl_control_point[0]!.key
+  }
+  const plantUnits = async (templateId: string, plantId: string) =>
+    (ok(await chief.from('tpl_plant_unit').select('point_key,position,assessing_unit_id,updated_by').eq('template_id', templateId).eq('plant_id', plantId).order('position')) as
+      { point_key: string; position: number; assessing_unit_id: string; updated_by: string }[])
+
+  it('替某廠區另外指定單位：整組取代、照順序、重複的只留一個；範本版本不變、不用核定；空的回到預設', async () => {
+    const t = await effectiveCycleTemplate('plantUnits')
+    const key = await pointKey(t)
+    const [before] = await versions(t)
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB, ID.unitA, ID.unitB] }))
+    expect(await plantUnits(t, ID.mine!)).toEqual([
+      { point_key: key, position: 1, assessing_unit_id: ID.unitB, updated_by: EMP.chief },
+      { point_key: key, position: 2, assessing_unit_id: ID.unitA, updated_by: EMP.chief },
+    ])
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] }))
+    expect((await plantUnits(t, ID.mine!)).map((r) => r.assessing_unit_id)).toEqual([ID.unitB])
+    // 別的廠區不受影響；範本還是同一版、同樣生效，預設單位沒變
+    expect(await plantUnits(t, ID.other!)).toEqual([])
+    const after = await versions(t)
+    expect(after).toHaveLength(1)
+    expect(after[0]).toMatchObject({ no: 1, status: 'effective', updated_at: before!.updated_at })
+    const defaults = ok(await admin.from('tpl_control_point').select('key,tpl_control_point_unit(assessing_unit_id)').eq('key', key)) as { tpl_control_point_unit: { assessing_unit_id: string }[] }[]
+    expect(defaults[0]!.tpl_control_point_unit.map((u) => u.assessing_unit_id)).toEqual([ID.unitA])
+    // 和預設單位相同的不記（不同才記）；空的也是回到預設
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitA] }))
+    expect(await plantUnits(t, ID.mine!)).toEqual([])
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] }))
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [] }))
+    expect(await plantUnits(t, ID.mine!)).toEqual([])
+  })
+
+  it('複製成下一版後，廠區指定的單位跟著同一題（key 沿用）', async () => {
+    const t = await effectiveCycleTemplate('plantUnitsCopy')
+    const key = await pointKey(t)
+    ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] }))
+    const [v1] = await versions(t)
+    ok(await chief.rpc('tpl_copy_version', { p_version_id: v1!.id, p_note: '改題目' }))
+    const v2 = (await versions(t))[1]!
+    const copied = ok(await admin.from('tpl_section').select('tpl_control_point(key)').eq('version_id', v2.id)) as { tpl_control_point: { key: string }[] }[]
+    expect(copied[0]!.tpl_control_point[0]!.key).toBe(key)
+    expect((await plantUnits(t, ID.mine!)).map((r) => r.point_key)).toEqual([key])
+  })
+
+  it('稽核人員只能改自己負責的廠區；一般使用者不能改也讀不到；要素類範本與不存在的題目被拒', async () => {
+    const t = await effectiveCycleTemplate('plantUnitsWho')
+    const key = await pointKey(t)
+    ok(await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] }))
+    expect((await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.other, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '42501', hint: 'not_unit_editor' })
+    expect((await signer.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key, p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '42501' })
+    expect(await signer.from('tpl_plant_unit').select('point_key').eq('template_id', t)).toMatchObject({ data: [] })
+    expect((await staff.from('tpl_plant_unit').insert({ plant_id: ID.mine, template_id: t, point_key: key, position: 9, assessing_unit_id: ID.unitA })).error).not.toBeNull()
+    expect((await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: ID.mine, p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '22023' })
+    const element = ok(await create(chief, 'plantUnitsEnv', ID.environment!)) as string
+    expect((await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: element, p_point_key: key, p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '23514', hint: 'not_per_point' })
+  })
+
+  it('要素類範本整份的單位也能各廠區另外指定：一個單位、和預設相同不記、範本版本不變；控制作業範本被拒', async () => {
+    const t = ok(await create(chief, 'plantElement', ID.environment!)) as string
+    const [v1] = await versions(t)
+    ok(await save(chief, v1!, [{ name: '一、誠信', points: [{ text: '是否訂有行為準則？' }] }], ID.unitA))
+    const before = (await versions(t))[0]!
+    const own = async (plantId: string) =>
+      (ok(await chief.from('tpl_plant_element_unit').select('assessing_unit_id,updated_by').eq('template_id', t).eq('plant_id', plantId)) as { assessing_unit_id: string; updated_by: string }[])
+    ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: ID.unitB }))
+    expect(await own(ID.mine!)).toEqual([{ assessing_unit_id: ID.unitB, updated_by: EMP.chief }])
+    expect(await own(ID.other!)).toEqual([])
+    expect((await versions(t))[0]).toMatchObject({ no: 1, element_unit_id: ID.unitA, updated_at: before.updated_at })
+    // 和預設單位相同、或 null，都是回到預設（不記）
+    ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: ID.unitA }))
+    expect(await own(ID.mine!)).toEqual([])
+    ok(await staff.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: ID.unitB }))
+    ok(await staff.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: null }))
+    expect(await own(ID.mine!)).toEqual([])
+    // 稽核人員只能改自己負責的廠區；一般使用者不能改也讀不到
+    expect((await staff.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.other, p_template_id: t, p_unit_id: ID.unitB })).error)
+      .toMatchObject({ code: '42501', hint: 'not_unit_editor' })
+    expect((await signer.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: ID.unitB })).error).toMatchObject({ code: '42501' })
+    ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.other, p_template_id: t, p_unit_id: ID.unitB }))
+    expect(await signer.from('tpl_plant_element_unit').select('plant_id').eq('template_id', t)).toMatchObject({ data: [] })
+    const cycle = await effectiveCycleTemplate('plantElementCycle')
+    expect((await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: cycle, p_unit_id: ID.unitB })).error)
+      .toMatchObject({ code: '23514', hint: 'not_element' })
   })
 })

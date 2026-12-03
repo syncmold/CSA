@@ -86,19 +86,9 @@ export interface SelectionRow {
   category_id: string
   /** null when the plant has no such 自評項目 (not_applicable). */
   template_id: string | null
-  /** The plant has no such 自評項目 (使用者 2026-12-01): not launched, not listed in 發起預覽, not 未選用. */
+  /** The plant has no such 自評項目 (使用者 2026-12-01): not launched, not 未選用. */
   not_applicable: boolean
   source_year: number
-}
-
-/** 發起預覽 (Q158 (9)): what launching would use, or why it cannot. Nothing is written. */
-export interface PreviewRow {
-  plant_id: string
-  category_id: string
-  template_id: string | null
-  version_no: number | null
-  /** launched: the year already sent this one out (its cell is locked); unset; no_effective. */
-  problem: 'launched' | 'unset' | 'no_effective' | null
 }
 
 /** A plant × category the year already launched (Q158 (4)): its 選用 is locked. Written by the launch, after the switchover. */
@@ -181,12 +171,6 @@ export async function fetchLaunches(year: number): Promise<LaunchRow[]> {
   return data
 }
 
-export async function fetchLaunchPreview(year: number): Promise<PreviewRow[]> {
-  const { data, error } = await supabase.rpc('tpl_launch_preview', { p_year: year })
-  if (error) throw error
-  return (data ?? []) as PreviewRow[]
-}
-
 export async function createTemplate(input: { categoryId: string; code: string; name: string }): Promise<string> {
   const { data, error } = await supabase.rpc('tpl_create_template', { p_category_id: input.categoryId, p_code: input.code, p_name: input.name })
   if (error) throw error
@@ -228,3 +212,61 @@ export const setSelection = (input: { year: number; plantId: string; categoryId:
   check(supabase.rpc('tpl_set_selection', {
     p_year: input.year, p_plant_id: input.plantId, p_category_id: input.categoryId, p_template_id: input.templateId, p_not_applicable: input.notApplicable ?? false,
   }))
+
+/**
+ * 廠區自評單位 (Q160 (3)): the 自評單位 one plant uses for one 控制要點 of a template instead of the 預設單位 on the
+ * version, a row per unit. The 控制要點 is known by its `key`, the same in every version of the template.
+ */
+export interface PlantUnitRow {
+  plant_id: string
+  point_key: string
+  position: number
+  assessing_unit_id: string
+}
+
+export async function fetchPlantUnits(templateId: string): Promise<PlantUnitRow[]> {
+  const { data, error } = await supabase
+    .from('tpl_plant_unit')
+    .select('plant_id,point_key,position,assessing_unit_id')
+    .eq('template_id', templateId)
+    .order('position')
+    .returns<PlantUnitRow[]>()
+  if (error) throw error
+  return data
+}
+
+/** One plant's 自評單位 for one 控制要點, the whole set; none puts the plant back on the 預設單位. No new version. */
+export const setPlantUnits = (input: { plantId: string; templateId: string; pointKey: string; unitIds: string[] }) =>
+  check(supabase.rpc('tpl_set_plant_units', {
+    p_plant_id: input.plantId, p_template_id: input.templateId, p_point_key: input.pointKey, p_unit_ids: input.unitIds,
+  }))
+
+/** 廠區自評單位 of a 要素類 template (Q160 (7)): the one unit a plant uses for the whole template instead of the version's. */
+export interface PlantElementUnitRow {
+  plant_id: string
+  assessing_unit_id: string
+}
+
+export async function fetchPlantElementUnits(templateId: string): Promise<PlantElementUnitRow[]> {
+  const { data, error } = await supabase.from('tpl_plant_element_unit').select('plant_id,assessing_unit_id').eq('template_id', templateId).returns<PlantElementUnitRow[]>()
+  if (error) throw error
+  return data
+}
+
+/** One plant's 自評單位 for a whole 要素類 template; null puts the plant back on the 預設單位. No new version. */
+export const setPlantElementUnit = (input: { plantId: string; templateId: string; unitId: string | null }) =>
+  check(supabase.rpc('tpl_set_plant_element_unit', { p_plant_id: input.plantId, p_template_id: input.templateId, p_unit_id: input.unitId }))
+
+/** A year a version was launched in, and how many 自評表 went out with it (tpl_launch_years: summed in the database). */
+export interface LaunchYearRow {
+  template_id: string
+  version_no: number
+  year: number
+  forms: number
+}
+
+export async function fetchLaunchYears(): Promise<LaunchYearRow[]> {
+  const { data, error } = await supabase.rpc('tpl_launch_years')
+  if (error) throw error
+  return (data ?? []) as LaunchYearRow[]
+}

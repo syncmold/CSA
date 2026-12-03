@@ -1,11 +1,11 @@
 import { LockOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons'
 import { App, Flex, Modal, Radio, Tooltip } from 'antd'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { Plant } from '../../api/plants'
 import type { Category, LaunchRow, SelectionRow, TemplateRow } from '../../api/templateVersions'
-import { categoriesByComponent, categoryLabel, categoryShort, cellKey, effectiveVersion, plantsChoosing, rowTints, selectionIndex, tplErrorMessage } from '../../domain/templateVersions'
+import { categoriesByComponent, categoryLabel, categoryShort, cellKey, effectiveVersion, latestVersion, nextLaunchFollows, plantsChoosing, rowTints, selectionIndex, tplErrorMessage } from '../../domain/templateVersions'
 import { plantOptionLabel } from '../../domain/tracking'
 import { useTemplateVersionWrites } from '../../hooks/useTemplateVersions'
 import { INK, palette, textSize } from '../../theme'
@@ -15,6 +15,10 @@ interface Props {
   year: number
   years: number[]
   onYear: (year: number) => void
+  /** The next launch's year: an earlier one gets a line saying whether a change there reaches it (Q160 (8)). */
+  nextYear: number
+  /** The years with a 選用 of their own; undefined while they load, and the line waits for them. */
+  ownYears: number[] | undefined
   plants: Plant[]
   categories: Category[]
   templates: TemplateRow[]
@@ -25,10 +29,6 @@ interface Props {
   canSelect: (plantId: string) => boolean
   /** The plants a 稽核人員 runs, to say so in the status bar; null for the others. */
   ownCodes: string[] | null
-  /** The cellKey of a cell to bring into view and outline: 發起預覽's 「去選範本 ›」 points here. */
-  focus: string | null
-  /** Called once the focused cell was shown, so it is not shown again on the next visit. */
-  onFocused: () => void
 }
 
 interface Picking {
@@ -42,28 +42,18 @@ interface Picking {
  * that use the same template; clicking opens a small dialog to choose another. A year without a 選用 of its own
  * shows the one it carries over, and its first change copies that whole year in (the database does).
  */
-export function SelectionTab({ year, years, onYear, plants, categories, templates, selection, launches, canSelect, ownCodes, focus, onFocused }: Props) {
+export function SelectionTab({ year, years, onYear, nextYear, ownYears, plants, categories, templates, selection, launches, canSelect, ownCodes }: Props) {
   const { t } = useTranslation('tplmgmt')
   const [picking, setPicking] = useState<Picking | null>(null)
   // The 組成要素 column can be hidden, and a 組成要素 of several 評估類別 folded to one line (使用者 2026-12-01).
   const [hideComponents, setHideComponents] = useState(false)
   const { folded, toggle: toggleFold } = useFolded()
-  const table = useRef<HTMLTableElement>(null)
-  useEffect(() => {
-    const cell = focus ? table.current?.querySelector<HTMLElement>(`[data-cell="${CSS.escape(focus)}"]`) : null
-    if (!cell) return
-    cell.scrollIntoView({ block: 'center', inline: 'center' })
-    cell.focus({ preventScroll: true })
-    cell.classList.add('tpl-flash')
-    // Not cleared with the effect: onFocused takes `focus` away at once, and the outline should still fade by itself.
-    window.setTimeout(() => cell.classList.remove('tpl-flash'), 2400)
-    onFocused()
-    // Once per link; onFocused is a new function each render.
-  }, [focus])
   const at = selectionIndex(selection)
   const launchedAt = new Map(launches.map((l) => [cellKey(l.plant_id, l.category_id), l]))
   const byId = new Map(templates.map((tpl) => [tpl.id, tpl]))
   const source = selection[0]?.source_year
+  // An earlier year stays open for changing (Q160 (8)); the line says whether the next launch takes the change.
+  const follows = ownYears ? nextLaunchFollows(year, nextYear, ownYears) : null
   const tints = palette.templateTints
 
   // Two columns on the left (使用者 2026-12-01): the 組成要素, once for all its rows, then the 評估類別's own name.
@@ -89,7 +79,7 @@ export function SelectionTab({ year, years, onYear, plants, categories, template
           if (launched) {
             return (
               <td key={p.id} className="tpl-locked">
-                <Locked code={tpl?.code ?? '—'} no={launched.version_no} year={year} testId={testId} cellKey={key} />
+                <Locked code={tpl?.code ?? '—'} no={launched.version_no} year={year} testId={testId} />
               </td>
             )
           }
@@ -105,7 +95,6 @@ export function SelectionTab({ year, years, onYear, plants, categories, template
                 editable={editable}
                 label={`${p.factory_code} ${categoryLabel(t, c)}`}
                 onPick={() => setPicking({ plant: p, category: c })}
-                cellKey={key}
                 testId={testId}
               />
             </td>
@@ -123,10 +112,16 @@ export function SelectionTab({ year, years, onYear, plants, categories, template
           <span data-testid="tpl-launched" style={{ fontVariantNumeric: 'tabular-nums', color: palette.textTertiary }}>
             <Trans t={t} i18nKey="selection.launchedCount" values={{ count: launches.length }} components={{ b: <b /> }} />
           </span>
+          {follows !== null && (
+            // Orange when the change travels on (#118: the colour of its meaning, beside the words); it may wrap.
+            <span style={{ fontSize: textSize(13), color: follows ? INK.orange.color : palette.textTertiary }} data-testid="tpl-past-year-note">
+              {t(follows ? 'selection.pastFollows' : 'selection.pastOwn', { year, next: nextYear })}
+            </span>
+          )}
         </Flex>
       </div>
       <div className="tpl-scroll">
-        <table ref={table} className={`tpl-table tpl-mx${hideComponents ? ' tpl-nocomp' : ''}`} data-testid="tpl-matrix">
+        <table className={`tpl-table tpl-mx${hideComponents ? ' tpl-nocomp' : ''}`} data-testid="tpl-matrix">
           <thead>
             <tr>
               {!hideComponents && (
@@ -233,12 +228,12 @@ function ComponentHead({ component, foldable, folded, onToggle }: { component: s
 }
 
 /** A cell the year already launched (Q158 (4)): grey, a lock, what went out; it can no longer be changed. */
-function Locked({ code, no, year, testId, cellKey }: { code: string; no: number; year: number; testId: string; cellKey: string }) {
+function Locked({ code, no, year, testId }: { code: string; no: number; year: number; testId: string }) {
   const { t } = useTranslation('tplmgmt')
   const title = t('selection.lockedTip', { year, code, no })
   return (
     <Tooltip title={title}>
-      <span className="tpl-cell tpl-locked-cell" tabIndex={0} aria-label={title} data-cell={cellKey} data-testid={testId}>
+      <span className="tpl-cell tpl-locked-cell" tabIndex={0} aria-label={title} data-testid={testId}>
         <span style={{ fontSize: textSize(13) }}>
           <LockOutlined style={{ fontSize: textSize(10), marginRight: 3 }} />
           {code}
@@ -257,11 +252,10 @@ interface CellProps {
   editable: boolean
   label: string
   onPick: () => void
-  cellKey: string
   testId: string
 }
 
-function Cell({ template, notApplicable, ink, editable, label, onPick, cellKey, testId }: CellProps) {
+function Cell({ template, notApplicable, ink, editable, label, onPick, testId }: CellProps) {
   const { t } = useTranslation('tplmgmt')
   const eff = template && effectiveVersion(template)
   // The code, and under it the version in a pale grey so it does not pull the eye from the code (使用者 2026-12-01).
@@ -286,9 +280,9 @@ function Cell({ template, notApplicable, ink, editable, label, onPick, cellKey, 
   const title = template
     ? `${template.code} ${template.name}（${eff ? t('versionNo', { no: eff.no }) : t('selection.noEffective')}）`
     : notApplicable ? t('selection.naLong') : t('selection.unset')
-  if (!editable) return <span className={cls} data-cell={cellKey} tabIndex={-1} data-testid={testId} title={title}>{body}</span>
+  if (!editable) return <span className={cls} tabIndex={-1} data-testid={testId} title={title}>{body}</span>
   return (
-    <button type="button" className={cls} data-cell={cellKey} onClick={onPick} aria-label={`${label}：${title}`} title={title} data-testid={testId}>
+    <button type="button" className={cls} onClick={onPick} aria-label={`${label}：${title}`} title={title} data-testid={testId}>
       {body}
     </button>
   )
@@ -401,7 +395,7 @@ function PickDialog({ year, picking, current, templates, plantsUsing, onClose }:
                     )}
                   </td>
                   <td onClick={(e) => e.stopPropagation()}>
-                    <Link to={`/admin/template-mgmt/${tpl.id}?year=${year}`}>{t('selection.viewContent')}</Link>
+                    <Link to={`/admin/template-mgmt/${tpl.id}?no=${(effectiveVersion(tpl) ?? latestVersion(tpl))?.no ?? 1}`}>{t('selection.viewContent')}</Link>
                   </td>
                 </>,
                 `tpl-pick-${tpl.code}`,
