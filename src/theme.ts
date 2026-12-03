@@ -35,19 +35,20 @@ export const palette = {
    * (使用者 2026-12-01). A tinted background with the code in a dark shade of the same hue (option D, as 題庫正規化);
    * never the only sign (the code says it).
    *
-   * ColorBrewer's Pastel1, its first six (使用者 2026-12-03, set C of the 色票表: a set a designer put together, picked
-   * by eye over sets that measure further apart). The first set's green and teal were 1.4 apart in OKLab ×100; here
-   * the closest pair is 5.7. Green first, as the most used template's tint has been from the start; each next tint
-   * is the one furthest from those before it, so a row with two or three templates gets the most different ones.
-   * Each fg is a dark shade of its bg's hue, 5.5:1 or more on it.
+   * ColorBrewer's Pastel1 without its red (使用者 2026-12-03, set F of the 色票表: a set a designer put together, picked
+   * by eye over sets that measure further apart). Its red read as an error in the SY column, so the set's tan stands
+   * in for it. The first set's green and teal were 1.4 apart in OKLab ×100; here the closest pair is 4.4.
+   * Green first, as the most used template's tint has been from the start; blue second, as the second tint gathers
+   * in one column (the plant with its own template) and a cool colour carries no warning; then each next tint is the
+   * one furthest from those before it. Each fg is a dark shade of its bg's hue, 5.5:1 or more on it.
    */
   templateTints: [
     { bg: '#ccebc5', fg: '#266514' },
-    { bg: '#fbb4ae', fg: '#7f2022' },
     { bg: '#b3cde3', fg: '#004c78' },
     { bg: '#ffffcc', fg: '#6a6700' },
     { bg: '#fed9a6', fg: '#734c02' },
     { bg: '#decbe4', fg: '#6c347d' },
+    { bg: '#e5d8bd', fg: '#694e00' },
   ],
   text: '#1f2933',
   textSecondary: '#3b4652',
