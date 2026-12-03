@@ -522,31 +522,53 @@ button.tpl-cell:hover {
 }
 
 /* 自評單位 (Q160): the four sentences on top, the plants as pills, and the table of 預設單位 beside a plant's own. */
-/* One low strip (使用者 2026-12-03): each sentence is as wide as its own words, a title over one line of small text. */
-.tpl-rules {
+/*
+ * The one line on top (使用者 2026-12-03): as high as the template menu and the plant buttons under it, so the three
+ * rows read as one block. On a narrow screen its sentence wraps.
+ */
+.tpl-note-line {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 16px;
-  padding: 6px 14px;
-  border: 1px solid var(--tpl-line);
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 32px;
+  padding: 3px 4px 3px 12px;
+  border: 1px solid var(--tpl-sel-line);
   border-radius: var(--tpl-radius-lg);
-  background: var(--tpl-faint);
+  background: var(--tpl-sel-faint);
+  color: var(--tpl-ink2);
+}
+.tpl-note-lead {
+  color: var(--tpl-sel-ink);
+  white-space: nowrap;
+}
+.tpl-note-more {
+  margin-left: auto;
+}
+/* The small mark before 「下次發起（N 年度）選用廠區」: orange, the site's colour for something to mind. */
+.tpl-year-mark {
+  color: var(--tpl-orange);
+}
+/* The four sentences, in 「完整說明」's pop-up. */
+.tpl-rules {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
   color: var(--tpl-ink2);
 }
 .tpl-rule-title {
   font-weight: 600;
   color: var(--tpl-sel-ink);
-  line-height: 1.4;
-}
-.tpl-rule-text {
-  line-height: 1.4;
 }
 .tpl-units-empty {
   margin: 24px 4px;
   color: var(--tpl-ink3);
 }
 .tpl-plant-pill {
+  /* As high as the template menu above. */
+  box-sizing: border-box;
+  height: 32px;
+  line-height: 30px;
   border-radius: var(--tpl-radius);
   font-variant-numeric: tabular-nums;
 }

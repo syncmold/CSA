@@ -114,6 +114,11 @@
     "legendAll": "Only the cells that differ from the default are written out; · = as default. Switch to One plant to change them",
     "countOne": "{{plant}} has its own units on {{own}} of {{total}}",
     "countAll": "{{count}} cells differ across all plants",
+    "note": {
+      "lead": "Changing a unit does not touch the template",
+      "text": "This page changes each plant's own units: at once, with no approval. The questions and the version stay as they are, other plants are not affected, and \"Back to default\" puts it back.",
+      "more": "Full notes"
+    },
     "rules": {
       "questions": {
         "title": "Questions follow the template version",

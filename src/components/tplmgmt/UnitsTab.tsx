@@ -1,5 +1,5 @@
-import { UnorderedListOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Drawer, Flex, Segmented, Select, Spin } from 'antd'
+import { ExclamationCircleFilled, InfoCircleOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Drawer, Flex, Popover, Segmented, Select, Spin } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -16,7 +16,7 @@ import { usePlantElementUnits, usePlantUnits, useTemplateVersionWrites, useVersi
 import { useUrlParam } from '../../hooks/useUrlParam'
 import { textSize } from '../../theme'
 import { AssessingUnitList } from '../AssessingUnitList'
-import { LevelMark, SMALL, StatusBar, StatusTag } from './shared'
+import { LevelMark, SMALL, StatusBar, StatusTag, TPL_VARS } from './shared'
 
 interface Props {
   year: number
@@ -29,10 +29,8 @@ interface Props {
 }
 
 type View = 'one' | 'all'
-/** The four sentences the tab keeps on top (使用者 2026-12-02): what follows the version and what follows the plant. */
+/** The four sentences behind 「完整說明」 (使用者 2026-12-02): what follows the version and what follows the plant. */
 const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
-/** The sentence under each title: smaller than the tables' small type, so the strip stays two lines high (使用者 2026-12-03). */
-const RULE_TEXT = { fontSize: textSize(11) } as const
 
 /**
  * 自評單位 (Q160 (3)(4)): the questions stay on the 範本版本, the 自評單位 are each plant's own. A 控制作業 template's
@@ -83,48 +81,76 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
 
   return (
     <div className="tpl-pane">
-      {/* The list's button sits beside the four sentences, at the tab's top right (使用者 2026-12-03): it is the group's list, not this template's. */}
-      <Flex gap={12} align="flex-start" wrap>
-        <div className="tpl-rules" style={{ flex: 1, minWidth: 280 }} data-testid="tpl-units-rules">
-          {RULES.map((k) => (
-            <div key={k}>
-              <div className="tpl-rule-title">{t(`units.rules.${k}.title`)}</div>
-              <div className="tpl-rule-text" style={RULE_TEXT}>{t(`units.rules.${k}.text`)}</div>
-            </div>
-          ))}
+      {/*
+        One line on top (使用者 2026-12-03, option 己): what a first visitor needs before daring to change a unit, that
+        nothing here touches the template. As high as the rows below it; the four sentences open from 「完整說明」.
+        The list's button ends the line (the user's own layout, 2026-12-03): it is the group's list, not this template's.
+      */}
+      <Flex gap={12} align="stretch" wrap>
+        <div className="tpl-note-line" style={{ ...SMALL, flex: 1, minWidth: 280 }} data-testid="tpl-units-note">
+          <b className="tpl-note-lead">
+            <InfoCircleOutlined /> {t('units.note.lead')}
+          </b>
+          <span>{t('units.note.text')}</span>
+          <Popover
+            trigger="click"
+            placement="bottomRight"
+            content={
+              // Outside the card, so the tab's colours come along.
+              <div className="tpl-rules" style={TPL_VARS} data-testid="tpl-units-rules">
+                {RULES.map((k) => (
+                  <div key={k}>
+                    <div className="tpl-rule-title">{t(`units.rules.${k}.title`)}</div>
+                    <div style={SMALL}>{t(`units.rules.${k}.text`)}</div>
+                  </div>
+                ))}
+              </div>
+            }
+          >
+            <Button type="link" size="small" className="tpl-note-more" style={SMALL} data-testid="tpl-units-more">
+              {t('units.note.more')}
+            </Button>
+          </Popover>
         </div>
         <Button type="primary" icon={<UnorderedListOutlined />} onClick={() => setListOpen(true)} data-testid="tpl-units-list">
           {tc('templates.units.title')}
         </Button>
       </Flex>
-      <div className="tpl-toolbar">
-        <Flex align="center" gap={14} wrap>
-          <Select<string>
-            aria-label={t('units.template')}
-            value={tpl.id}
-            onChange={(id) => setTemplate(id)}
-            showSearch
-            optionFilterProp="label"
-            style={{ minWidth: 320 }}
-            data-testid="tpl-units-template"
-            options={ordered.map((x) => ({ value: x.id, label: `${x.code}　${x.name}` }))}
-          />
-          {perPoint ? (
-            <Segmented<View>
-              value={view}
-              onChange={(v) => setView(v === 'one' ? null : v)}
-              options={[{ value: 'one', label: t('units.viewOne') }, { value: 'all', label: t('units.viewAll') }]}
-              data-testid="tpl-units-view"
-            />
-          ) : (
-            <span className="tpl-usame" style={SMALL} data-testid="tpl-units-whole">{t('units.wholeTemplate')}</span>
-          )}
-        </Flex>
+      {/* The template and the version its 預設單位 come from; a 要素類 template says here that it has one unit for the whole of it. */}
+      <Flex align="center" gap={14} wrap>
+        <Select<string>
+          aria-label={t('units.template')}
+          value={tpl.id}
+          onChange={(id) => setTemplate(id)}
+          showSearch
+          optionFilterProp="label"
+          style={{ minWidth: 320 }}
+          data-testid="tpl-units-template"
+          options={ordered.map((x) => ({ value: x.id, label: `${x.code}　${x.name}` }))}
+        />
         <Flex align="center" gap={8} style={SMALL}>
           <Link to={`/admin/template-mgmt/${tpl.id}?no=${version.no}`}>{t(perPoint ? 'units.versionShown' : 'units.versionShownElement', { no: version.no })}</Link>
           <StatusTag status={version.status} />
         </Flex>
-      </div>
+        {!perPoint && <span className="tpl-usame" style={SMALL} data-testid="tpl-units-whole">{t('units.wholeTemplate')}</span>}
+      </Flex>
+      {/* How the plants are shown, and whose plants they are; the plants themselves follow on the next row. */}
+      {perPoint && (
+        <Flex align="center" gap={14} wrap>
+          <Segmented<View>
+            value={view}
+            onChange={(v) => setView(v === 'one' ? null : v)}
+            options={[{ value: 'one', label: t('units.viewOne') }, { value: 'all', label: t('units.viewAll') }]}
+            data-testid="tpl-units-view"
+          />
+          {using.length > 0 && (
+            <span className="tpl-usame" style={SMALL}>
+              {/* The plants are the next launch's, not this year's: a small mark so the year gets read (使用者 2026-12-03). */}
+              <ExclamationCircleFilled className="tpl-year-mark" aria-hidden /> {t('detail.plantsOfYear', { year })}
+            </span>
+          )}
+        </Flex>
+      )}
       <Drawer title={tc('templates.units.title')} open={listOpen} onClose={() => setListOpen(false)} size={520} destroyOnHidden>
         <p className="tpl-usame" style={{ ...SMALL, marginTop: 0 }}>{tc('templates.units.hint')}</p>
         <AssessingUnitList />
@@ -153,10 +179,8 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
         </>
       ) : (
         <>
-          {view === 'all' && <span className="tpl-usame" style={SMALL}>{t('detail.plantsOfYear', { year })}</span>}
           {view === 'one' && (
             <div className="tpl-pills" role="group" aria-label={t('selection.plant')}>
-              <span className="tpl-usame" style={{ ...SMALL, alignSelf: 'center' }}>{t('detail.plantsOfYear', { year })}</span>
               {using.map((p) => {
                 const n = ownCount(p.id)
                 return (
