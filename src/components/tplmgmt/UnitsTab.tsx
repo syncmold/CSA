@@ -1,4 +1,5 @@
-import { Alert, App, Button, Flex, Segmented, Select, Spin } from 'antd'
+import { UnorderedListOutlined } from '@ant-design/icons'
+import { Alert, App, Button, Drawer, Flex, Segmented, Select, Spin } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -14,6 +15,7 @@ import { useAssessingUnits } from '../../hooks/useAssessingUnits'
 import { usePlantElementUnits, usePlantUnits, useTemplateVersionWrites, useVersionContent } from '../../hooks/useTemplateVersions'
 import { useUrlParam } from '../../hooks/useUrlParam'
 import { textSize } from '../../theme'
+import { AssessingUnitList } from '../AssessingUnitList'
 import { LevelMark, SMALL, StatusBar, StatusTag } from './shared'
 
 interface Props {
@@ -29,16 +31,22 @@ interface Props {
 type View = 'one' | 'all'
 /** The four sentences the tab keeps on top (使用者 2026-12-02): what follows the version and what follows the plant. */
 const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
+/** The sentence under each title: smaller than the tables' small type, so the strip stays two lines high (使用者 2026-12-03). */
+const RULE_TEXT = { fontSize: textSize(11) } as const
 
 /**
  * 自評單位 (Q160 (3)(4)): the questions stay on the 範本版本, the 自評單位 are each plant's own. A 控制作業 template's
  * 控制要點 with their 預設單位, and beside them one plant's own units where it differs (to change, or to put back), or
  * every plant that uses the template side by side with only the differing cells written out. A template of the other
  * four 組成要素 has one unit for the whole of it, so it lists its plants instead, each with its own unit where it
- * differs (Q160 (7)). Changing a plant's units takes effect at once and makes no new version.
+ * differs (Q160 (7)). Changing a plant's units takes effect at once and makes no new version. The group's 自評單位清單
+ * itself (adding, renaming, deleting a unit) opens beside it in a drawer, the same list as 題庫管理's (使用者 2026-12-03).
  */
 export function UnitsTab({ year, plants, categories, templates, selection, canSelect }: Props) {
   const { t } = useTranslation('tplmgmt')
+  // 自評單位清單's own wording, as on its page under 題庫管理.
+  const { t: tc } = useTranslation()
+  const [listOpen, setListOpen] = useState(false)
   const [templateParam, setTemplate] = useUrlParam('template')
   const [plantParam, setPlant] = useUrlParam('plant')
   const [viewParam, setView] = useUrlParam('view')
@@ -75,14 +83,20 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
 
   return (
     <div className="tpl-pane">
-      <div className="tpl-rules" data-testid="tpl-units-rules">
-        {RULES.map((k) => (
-          <div key={k}>
-            <div className="tpl-rule-title">{t(`units.rules.${k}.title`)}</div>
-            <div style={SMALL}>{t(`units.rules.${k}.text`)}</div>
-          </div>
-        ))}
-      </div>
+      {/* The list's button sits beside the four sentences, at the tab's top right (使用者 2026-12-03): it is the group's list, not this template's. */}
+      <Flex gap={12} align="flex-start" wrap>
+        <div className="tpl-rules" style={{ flex: 1, minWidth: 280 }} data-testid="tpl-units-rules">
+          {RULES.map((k) => (
+            <div key={k}>
+              <div className="tpl-rule-title">{t(`units.rules.${k}.title`)}</div>
+              <div className="tpl-rule-text" style={RULE_TEXT}>{t(`units.rules.${k}.text`)}</div>
+            </div>
+          ))}
+        </div>
+        <Button type="primary" icon={<UnorderedListOutlined />} onClick={() => setListOpen(true)} data-testid="tpl-units-list">
+          {tc('templates.units.title')}
+        </Button>
+      </Flex>
       <div className="tpl-toolbar">
         <Flex align="center" gap={14} wrap>
           <Select<string>
@@ -111,6 +125,10 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
           <StatusTag status={version.status} />
         </Flex>
       </div>
+      <Drawer title={tc('templates.units.title')} open={listOpen} onClose={() => setListOpen(false)} size={520} destroyOnHidden>
+        <p className="tpl-usame" style={{ ...SMALL, marginTop: 0 }}>{tc('templates.units.hint')}</p>
+        <AssessingUnitList />
+      </Drawer>
       {using.length === 0 ? (
         <p className="tpl-units-empty" data-testid="tpl-units-noplants">{t('units.noPlants', { year })}</p>
       ) : failed ? (

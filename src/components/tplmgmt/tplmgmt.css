@@ -522,11 +522,13 @@ button.tpl-cell:hover {
 }
 
 /* 自評單位 (Q160): the four sentences on top, the plants as pills, and the table of 預設單位 beside a plant's own. */
+/* One low strip (使用者 2026-12-03): each sentence is as wide as its own words, a title over one line of small text. */
 .tpl-rules {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px 24px;
-  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 6px 14px;
   border: 1px solid var(--tpl-line);
   border-radius: var(--tpl-radius-lg);
   background: var(--tpl-faint);
@@ -535,6 +537,10 @@ button.tpl-cell:hover {
 .tpl-rule-title {
   font-weight: 600;
   color: var(--tpl-sel-ink);
+  line-height: 1.4;
+}
+.tpl-rule-text {
+  line-height: 1.4;
 }
 .tpl-units-empty {
   margin: 24px 4px;
