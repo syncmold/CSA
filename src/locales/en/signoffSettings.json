@@ -1,10 +1,10 @@
 {
   "nav": "Sign-off settings",
   "title": "Sign-off settings",
-  "trialTag": "Trial",
-  "lead": "Sign-off routes and Assign signers on one page; changes here are real and apply to the next launch and top-ups.",
+  "lead": "Each question bank's approval route and signers at this plant. Changes apply to the next launch and top-ups; forms already issued are not affected.",
   "leadIssued": "This year's issued forms: steps not yet signed can be reassigned, and the route follows.",
-  "notForYou": "This page is still being tested; only system maintainers and the audit chief can see it.",
+  "notForYou": "This page is for the audit office and plant coordinators: approval routes and their signers.",
+  "noPlants": "You run no plant at the moment.",
   "choice": "Plant and year",
   "plant": "Plant",
   "year": "Year",
@@ -15,7 +15,7 @@
   "expandAll": "Expand all",
   "collapseAll": "Collapse all",
   "noTemplates": "{{plant}} has no question banks yet; create them in Question banks first.",
-  "pickHint": "Open a group on the left and pick a question bank to see its sign-off route and signers here.",
+  "pickHint": "Open a component on the left and pick a question bank to see its approval route and signers here.",
   "groupCount": "{{count}}",
   "state": {
     "ready": "Ready",
@@ -31,13 +31,13 @@
   "sectionEdit": "Edit",
   "sectionDone": "Done",
   "line": {
-    "noRoute": "No sign-off route yet. Adding one sets up a branch for each assessing unit the question bank uses; then pick a signer for each step.",
+    "noRoute": "No approval route yet. Adding one sets up a branch for each assessing unit the question bank uses; then pick a signer for each step.",
     "noRouteReadOnly": "The audit office has not set up this question bank's route at {{plant}} yet.",
     "ready": "The route passes and every step has a signer.",
     "assign": "{{count}} steps still have no signer; pick them below, picking saves.",
-    "broken": "The route needs fixing:"
+    "broken": "The route needs fixing:",
+    "assignReadOnly": "{{count}} steps still have no signer; the audit chief or this plant's coordinator assigns them."
   },
   "branchesHint": "One for each assessing unit, filled in at the same time.",
-  "deleteRoute": "Delete this route",
-  "footnote": "The list shows people already on {{plant}}'s forms and routes; for anyone else type the full employee ID for OMS to check."
+  "deleteRoute": "Delete this route"
 }

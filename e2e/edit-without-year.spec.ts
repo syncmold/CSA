@@ -53,7 +53,6 @@ async function mockApi(page: Page) {
 }
 
 const NOTE_TEMPLATES = '這裡改的題目會用在下一次發起與補發；已發出的自評表不受影響，往年內容請到歷年自評表打開當年那張。'
-const NOTE_ROUTES = '這裡改的簽核流程會用在下一次發起與補發；已發出的自評表不受影響，往年內容請到歷年自評表打開當年那張。'
 
 test('範本管理 has no 年度: the list and the template are edited directly, and the note links to 自評表紀錄', async ({ page }) => {
   await signInAsAuditAdmin(page)
@@ -73,27 +72,19 @@ test('範本管理 has no 年度: the list and the template are edited directly,
   await expect(page.getByText('請購是否經權責主管核准？')).toBeVisible()
   await expect(page.getByTestId('start-editing')).toBeVisible()
   await expect(page.getByTestId('to-route')).toHaveText('看簽核流程 →')
-  await expect(page.getByTestId('to-route')).toHaveAttribute('href', `/admin/flows/${ROUTE_ID}`)
+  // The route is on 簽核設定 (Q164), on the 題庫's plant.
+  await expect(page.getByTestId('to-route')).toHaveAttribute('href', `/admin/signoff-settings?plant=FQ&template=${TEMPLATE}`)
 
   await page.getByTestId('to-records').click()
   await expect(page).toHaveURL(/\/records$/)
 })
 
-test('簽核流程 has no 年度: the list and the route are edited directly, with the same note', async ({ page }) => {
+test('the address of 簽核流程管理 lands on 簽核設定, whose line says changes are for the next launch (Q164)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   await mockApi(page)
   await page.goto('/admin/flows')
 
-  await expect(page.getByTestId('next-launch-note')).toHaveText(NOTE_ROUTES)
-  await expect(page.getByTestId('year-select')).toHaveCount(0)
-  await expect(page.getByTestId('create-route')).toBeVisible()
-
-  await page.getByTestId('route-table').getByRole('link', { name: '採購及付款循環' }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/flows/${ROUTE_ID}$`))
-  await expect(page.getByTestId('next-launch-note')).toHaveText(NOTE_ROUTES)
-  await expect(page.getByTestId('year-select')).toHaveCount(0)
-  await expect(page.getByTestId('start-editing')).toBeVisible()
-  await expect(page.getByTestId('to-questions')).toHaveText('看題目 →')
-  await expect(page.getByTestId('to-questions')).toHaveAttribute('href', `/admin/templates/${TEMPLATE}`)
-  await expect(page.getByTestId('next-launch-note').getByRole('link', { name: '歷年自評表' })).toHaveAttribute('href', '/records')
+  await expect(page).toHaveURL(/\/admin\/signoff-settings\?plant=FQ$/)
+  await expect(page.getByTestId('signoff-lead')).toHaveText('這一廠每份題庫的簽核流程與簽核人；改的是下一次發起與補發，已發出的自評表不受影響。')
+  await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
 })

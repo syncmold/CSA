@@ -5,7 +5,6 @@ import type { PickerRow } from '../../exchange/core'
 import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, RouteSummary, StepInput } from '../api/approvalRoutes'
 import { stepLabel } from './signoff'
 import { writeErrorMessage } from './templates'
-import { compareTemplateCode } from './tracking'
 
 /** What stops a route from passing the 發起檢查, one sentence per problem; empty when it passes. */
 export function launchProblems(t: TFunction, check: Omit<LaunchCheck, 'ready'>): string[] {
@@ -107,20 +106,6 @@ export function routeWriteError(t: TFunction, error: unknown): string {
 /** A 簽核人 as the 流程編輯器 shows them: 姓名（工號，廠區）; without the 廠區 when CSA does not know it. */
 export function signerLabel(row: Pick<PickerRow, 'emp_id' | 'name'> & { factory_code: string | null }): string {
   return `${row.name}（${[row.emp_id, row.factory_code].filter(Boolean).join('，')}）`
-}
-
-/** The list: by 範本 in paper order (01.1 before 02, 10.1 after 09), then 廠區 (one route each, Q137 (6)). */
-export function sortRoutes(routes: readonly RouteSummary[]): RouteSummary[] {
-  return [...routes].sort(
-    (a, b) =>
-      compareTemplateCode(a.template.code, b.template.code) ||
-      a.plant.factory_code.localeCompare(b.plant.factory_code),
-  )
-}
-
-/** 選中廠區要列的流程 (#85): a route belongs to exactly one 廠區. */
-export function routesOfPlant<T extends Pick<RouteSummary, 'plant'>>(routes: readonly T[], plant: string): T[] {
-  return routes.filter((route) => route.plant.factory_code === plant)
 }
 
 /** The 簽核流程 of a 範本 × 廠區 (#174), which has at most one (Q137 (6)); the template page links to it. undefined when none. */

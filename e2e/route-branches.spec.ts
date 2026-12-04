@@ -1,10 +1,10 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { listedEmpIds, signInAsAuditAdmin } from './support/mockSession'
 
-// 簽核流程編輯器的分流 (#98, Q116 (2)): a card per 自評單位 the template uses, 多加一關, a unit the template added
-// later, and the 匯流後 steps. Every /rest/v1 answer is made up here, so no database or sign-in is
-// needed; the rules themselves are the database's (tests/db/route_branches.rls.test.ts). The specs check what the page
-// shows and what it sends.
+// 簽核流程的分流 (#98, Q116 (2)) on 簽核設定 (Q164): a card per 自評單位 the template uses, 多加一關, a unit the template
+// added later, and the 匯流後 steps, each part changed after its own 修改. Every /rest/v1 answer is made up here, so no
+// database or sign-in is needed; the rules themselves are the database's (tests/db/route_branches.rls.test.ts). The specs
+// check what the page shows and what it sends.
 
 const ROUTE_ID = '00000000-0000-0000-0000-0000000000r1'
 const U = { sales: 'u-sales', material: 'u-material', quality: 'u-quality', finance: 'u-finance', works: 'u-works' }
@@ -32,6 +32,18 @@ const LINKED_STEPS = STEPS.map((s) =>
   s.name === '台北稽核人員' ? { ...s, link: 'taipei_auditor', linked_now: true } : s.name === '稽核主管' ? { ...s, link: 'audit_chief', linked_now: true } : s,
 )
 
+/** 簽核設定 on SY-01's route, and its parts open for change as asked. */
+async function openSyRoute(page: Page, { branches = false, merged = false } = {}) {
+  await page.goto(`/admin/signoff-settings?plant=SY&template=t1`)
+  await expect(page.getByTestId('signoff-route-title')).toContainText('SY-01')
+  if (branches) await page.getByTestId('signoff-edit-branches').click()
+  if (merged) await page.getByTestId('signoff-edit-merged').click()
+}
+/** The 匯流後 table's rows, its header row left out. */
+const mergedRows = (page: Page) => page.getByTestId('signoff-merged-steps').locator('tbody').getByRole('row')
+/** The 分流 cards, without their steps. */
+const branchCards = (page: Page) => page.getByTestId('signoff-branches').locator('[data-testid^="branch-"]:not([data-testid^="branch-step"])')
+
 /** An option of the open 連動 select (antd draws the whole list in the popup, but only the first ones in its a11y list). */
 const linkOption = (page: Page, text: string) => page.locator('.ant-select-item-option', { hasText: text })
 
@@ -48,16 +60,26 @@ function routeWith(units: object[], check: object) {
   }
 }
 
-/** Answers the page's reads with `route` and records every write. */
+const PLANT = { id: 'p1', factory_code: 'SY', name: '測試廠' }
+const TEMPLATE = {
+  id: 't1', code: 'SY-01', name: '銷售及收款循環', layout: 'control_activity', component: 'control_activities', status: 'active', all_plants: false,
+  template_plant: [{ factory_code: 'SY' }], in_use: true, control_point_count: 4, content_fingerprint: null, updated_at: '2026-11-03T02:00:00+00:00', updated_by: null, updated_by_name: null,
+}
+
+/** Answers the page's reads with `route` (the only one, SY-01 on SY) and records every write. */
 async function mockApi(page: Page, route: object, writes: Request[] = []) {
   await page.route('**/rest/v1/**', async (r: Route) => {
-    const path = new URL(r.request().url()).pathname
+    const url = new URL(r.request().url())
+    const path = url.pathname
     // 誰在放行名單上（Q150）：查到的人都在；這是讀，不算寫入。
     if (path.endsWith('/rpc/listed_emp_ids')) return r.fulfill({ json: listedEmpIds(r.request().postDataJSON()) })
     if (r.request().method() !== 'GET') writes.push(r.request())
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
     if (path.endsWith('/rpc/visible_people')) return r.fulfill({ json: [SIGNER] })
-    if (path.endsWith('/approval_route')) return r.fulfill({ json: [route] })
+    if (path.endsWith('/plant')) return r.fulfill({ json: [PLANT] })
+    if (path.endsWith('/questionnaire_template')) return r.fulfill({ json: [TEMPLATE] })
+    // 簽核設定's 指派表 reads the plant's routes in another shape; none here.
+    if (path.endsWith('/approval_route')) return r.fulfill({ json: url.searchParams.get('plant_id') ? [] : [route] })
     if (r.request().method() !== 'GET') return r.fulfill({ status: 204 })
     return r.fulfill({ json: [] })
   })
@@ -77,22 +99,21 @@ test('four units show four 分流, a 課長 goes into 財務 before its 部門�
   const writes: Request[] = []
   await signInAsAuditAdmin(page)
   await mockApi(page, routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance)], READY), writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await openSyRoute(page)
 
-  const branches = page.getByTestId('route-branches')
-  await expect(branches.locator(':scope > *')).toHaveCount(4)
+  await expect(branchCards(page)).toHaveCount(4)
   await expect(page.getByTestId('branch-財務').getByTestId('branch-step')).toHaveText([/自行檢查人員－財務/, /部門主管－財務/])
   await expect(page.getByTestId('merge-band')).toHaveText('業務、資材、品保、財務 4 個單位都核准後匯流')
   // 匯流後: numbered among themselves
-  await expect(page.getByTestId('route-steps').locator('tbody tr.ant-table-row')).toHaveCount(4)
-  await expect(page.getByTestId('route-steps').locator('tbody tr.ant-table-row').first()).toContainText('1廠區經理人')
-  // 廠區端還沒分派（Q147）：說還沒分派、到分派填寫人去分派，這裡不選人；稽核室照舊
-  await expect(branches).not.toContainText(SIGNER.name)
+  await expect(mergedRows(page)).toHaveCount(4)
+  await expect(mergedRows(page).first()).toContainText('1廠區經理人')
+  // 廠區端還沒指派（Q147）：在原位選人（Q164）；稽核室照舊
+  await expect(page.getByTestId('branch-財務').getByTestId('plant-employee-select')).toHaveCount(2)
+  await expect(mergedRows(page).first().getByTestId('plant-employee-select')).toBeVisible()
+  await expect(mergedRows(page).last()).toContainText(SIGNER.name)
+  // Changing the 分流 shows who is on each step instead of the pickers.
+  await page.getByTestId('signoff-edit-branches').click()
   await expect(page.getByTestId('branch-財務').getByTestId('branch-step-signer').first()).toHaveText(/還沒指派/)
-  const manager = page.getByTestId('route-steps').locator('tbody tr.ant-table-row').first()
-  await expect(manager.getByTestId('step-unassigned')).toContainText('還沒指派')
-  await expect(manager.getByTestId('to-assignment')).toHaveAttribute('href', '/admin/assignment?plant=SY&year=next')
-  await expect(page.getByTestId('route-steps').locator('tbody tr.ant-table-row').last()).toContainText(SIGNER.name)
 
   await page.getByTestId('branch-財務').getByTestId('add-branch-step').click()
   const modal = page.getByTestId('branch-step-modal')
@@ -105,17 +126,17 @@ test('four units show four 分流, a 課長 goes into 財務 before its 部門�
   expect(insert.postDataJSON()).toMatchObject({ p_name: '課長', p_branch_unit_id: U.finance, p_before_position: 8, p_editable_unit_id: null, p_step_group: 'plant', p_signer_emp_id: null })
 })
 
-test('a 廠區端 step 分派 on 分派填寫人 shows who it is, and renaming it keeps them (Q147)', async ({ page }) => {
+test('a 廠區端 step already 指派 shows who it is, and renaming it keeps them (Q147)', async ({ page }) => {
   const writes: Request[] = []
   await signInAsAuditAdmin(page)
   const route = routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance)], READY)
   route.route_step = STEPS.map((s) => (s.name === '部門主管－財務' || s.name === '廠區經理人' ? { ...s, signer_emp_id: SIGNER.emp_id } : s))
   await mockApi(page, route, writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await openSyRoute(page, { branches: true })
 
   const finance = page.getByTestId('branch-財務').getByTestId('branch-step')
-  await expect(finance.nth(1).getByTestId('branch-step-signer')).toHaveText('測試主管（ZZ0002，SY）')
-  await expect(page.getByTestId('route-steps').locator('tbody tr.ant-table-row').first()).toContainText('測試主管（ZZ0002，SY）')
+  await expect(finance.nth(1).getByTestId('branch-step-signer')).toHaveText('測試主管（ZZ0002）')
+  await expect(mergedRows(page).first()).toContainText('測試主管（ZZ0002）')
 
   await finance.nth(1).getByRole('button', { name: '修改' }).click()
   const modal = page.getByTestId('branch-step-modal')
@@ -129,15 +150,17 @@ test('a unit the template added later: what the cards say, and the 發起檢查 
   await signInAsAuditAdmin(page)
   const check = { ...READY, ready: false, missing_units: [{ id: U.works, name: '工務' }] }
   await mockApi(page, routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance), unit(U.works)], check), writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await openSyRoute(page)
 
   await expect(page.getByTestId('branch-工務')).toContainText('還沒設定')
   await expect(page.getByTestId('merge-band')).toHaveText('業務、資材、品保、財務、工務 5 個單位都核准後匯流')
-  // No 啟用 to press (Q137 (6)): the 發起檢查 box itself says the 年度發起 cannot tick this combination, and why.
-  const checkBox = page.getByTestId('route-check')
-  await expect(checkBox).toContainText('發起檢查尚未通過：在「自評表發起」不能勾選這個組合')
-  await expect(checkBox).toContainText('下列自評單位還沒有分流：工務')
-  await expect(page.getByTestId('activate-route')).toHaveCount(0)
+  // No 啟用 to press (Q137 (6)): the line under the title says what to fix, and the 分流's 修改 is the solid one.
+  const line = page.getByTestId('signoff-route-line')
+  await expect(line).toContainText('流程要修正')
+  await expect(line).toContainText('下列自評單位還沒有分流：工務')
+  await expect(page.getByTestId('signoff-edit-branches')).toHaveClass(/ant-btn-primary/)
+  await expect(page.getByTestId('signoff-edit-merged')).not.toHaveClass(/ant-btn-primary/)
+  await page.getByTestId('signoff-edit-branches').click()
 
   // 建立工務的分流：不用選人，自行檢查人員與部門主管一次寫入
   await page.getByTestId('branch-工務').getByTestId('set-up-branch').click()
@@ -148,14 +171,14 @@ test('連動關卡 (#189): read-only with its 簽核人 shown as automatic, and 
   await signInAsAuditAdmin(page)
   const route = { ...routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance)], READY), route_step: LINKED_STEPS }
   await mockApi(page, route)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await openSyRoute(page, { merged: true })
 
-  const rows = page.getByTestId('route-steps').locator('tbody tr.ant-table-row')
+  const rows = mergedRows(page)
   const taipei = rows.filter({ hasText: '台北稽核人員' })
   const chief = rows.filter({ hasText: '稽核主管' })
   // 現在的簽核人，接著是它跟著誰（#189 使用者驗收：要看得到是誰）
-  await expect(taipei.getByTestId('step-linked-signer')).toHaveText(`${SIGNER.name}（${SIGNER.emp_id}，${SIGNER.factory_code}）＝廠區管理員（自動）`)
-  await expect(chief.getByTestId('step-linked-signer')).toHaveText(`${SIGNER.name}（${SIGNER.emp_id}，${SIGNER.factory_code}）＝稽核主管（自動）`)
+  await expect(taipei.getByTestId('step-linked-signer')).toHaveText(`${SIGNER.name}（${SIGNER.emp_id}） ＝廠區管理員（自動）`)
+  await expect(chief.getByTestId('step-linked-signer')).toHaveText(`${SIGNER.name}（${SIGNER.emp_id}） ＝稽核主管（自動）`)
   // No 修改／刪除 on a 連動關卡; the 子公司擔當稽核 beside them is still editable
   await expect(taipei.getByRole('button', { name: '修改關卡' })).toHaveCount(0)
   await expect(taipei.getByRole('button', { name: '刪除' })).toHaveCount(0)
@@ -180,8 +203,11 @@ test('連動關卡 (#189): a route lacking one says so, and choosing 連動 name
     route_step: LINKED_STEPS.filter((s) => s.name !== '台北稽核人員'),
   }
   await mockApi(page, route, writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
-  await expect(page.getByTestId('route-check')).toContainText('稽核室覆核還缺連動關卡：台北稽核人員')
+  await openSyRoute(page)
+  await expect(page.getByTestId('signoff-route-line')).toContainText('稽核室覆核還缺連動關卡：台北稽核人員')
+  // The problem is in 匯流後: its 修改 is the solid one.
+  await expect(page.getByTestId('signoff-edit-merged')).toHaveClass(/ant-btn-primary/)
+  await page.getByTestId('signoff-edit-merged').click()
 
   await page.getByTestId('add-step').click()
   const modal = page.getByTestId('route-step-modal')
@@ -215,11 +241,15 @@ test('連動關卡不連動時 (#190)：說明原因、只能修改簽核人，�
   const steps = LINKED_STEPS.map((s) => (s.name === '台北稽核人員' ? { ...s, linked_now: false } : s))
   const route = { ...routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance)], READY), route_step: steps }
   await mockApi(page, route, writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await openSyRoute(page)
 
-  const rows = page.getByTestId('route-steps').locator('tbody tr.ant-table-row')
+  const rows = mergedRows(page)
   const taipei = rows.filter({ hasText: '台北稽核人員' })
-  await expect(taipei.getByTestId('step-linked-signer')).toHaveText(`${SIGNER.name}（${SIGNER.emp_id}，${SIGNER.factory_code}）（不連動：廠區管理員不是稽核人員或稽核主管）`)
+  // Not linked: who it is and why, and 換人 in place like any other 關卡 (Q164).
+  await expect(taipei.getByTestId('step-unlinked-signer')).toContainText(`${SIGNER.name}（${SIGNER.emp_id}）`)
+  await expect(taipei.getByTestId('step-unlinked-signer')).toContainText('（不連動：廠區管理員不是稽核人員或稽核主管）')
+  await expect(taipei.getByTestId('reassign')).toBeVisible()
+  await page.getByTestId('signoff-edit-merged').click()
   await expect(taipei.getByRole('button', { name: '修改關卡' })).toHaveCount(1)
   await expect(taipei.getByRole('button', { name: '刪除' })).toHaveCount(0)
   await expect(rows.filter({ hasText: '稽核主管' }).getByTestId('step-linked-action')).toHaveText('自動')

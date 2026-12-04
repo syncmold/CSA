@@ -1,6 +1,6 @@
 import {
-  ApartmentOutlined, BarChartOutlined, FileSyncOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
-  NodeIndexOutlined, RightOutlined, SendOutlined, TeamOutlined,
+  BarChartOutlined, FileSyncOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
+  NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
@@ -83,8 +83,8 @@ const settingsReader = (me: Me) => readsSettings(me.role)
 const accessManager = (me: Me) => managesAccess(me.role)
 
 /**
- * In the menu's order, which is the order of use: 範本 → 流程 → 分派填寫人 → 年度發起 (Q147). A 系統維護員 gets every
- * entry a 稽核管理者 does (Q129).
+ * In the menu's order, which is the order of use: 題庫 → 簽核設定（流程與指派）→ 自評表發起 (Q147, Q164). A 系統維護員
+ * gets every entry a 稽核主管 does (Q129).
  */
 const NAV: readonly NavEntry[] = [
   { path: '/', section: 'home', label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
@@ -92,11 +92,10 @@ const NAV: readonly NavEntry[] = [
   // 自評範本管理 on trial beside 題庫管理 (Q158 (9)): no number, marked 新, and only for 系統維護員 and 稽核主管 until the
   // 稽核主管 confirms it; it then replaces step 1.
   { path: '/admin/template-mgmt', section: 'steps', label: 'tplmgmt:nav', icon: <FileSyncOutlined />, testId: 'nav-template-mgmt', shows: auditAdmin, isNew: true },
-  { path: '/admin/flows', section: 'steps', step: 2, label: 'flows:title', icon: <ApartmentOutlined />, testId: 'nav-flows', shows: settingsReader },
-  { path: '/admin/assignment', section: 'steps', step: 3, label: 'assignment:nav', icon: <TeamOutlined />, testId: 'nav-assignment', shows: (me) => me.assigns },
-  // 簽核設定 under trial (簽核流程管理＋指派簽核人, 2026-11-30): only 稽核主管 and 系統維護員 until the 稽核者 confirm it.
-  { path: '/admin/signoff-settings', section: 'steps', label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: auditAdmin, isNew: true },
-  { path: '/admin/launch', section: 'steps', step: 4, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
+  // 簽核設定 (Q159; since Q164 in place of 簽核流程管理 and 指派簽核人): for whoever sees the 簽核流程 and whoever 指派s
+  // (a 廠區管理員, for their plants).
+  { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
+  { path: '/admin/launch', section: 'steps', step: 3, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
   { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
   { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
   { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },

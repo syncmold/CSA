@@ -91,9 +91,14 @@ async function mockApi(page: Page, mock: Mock = {}) {
     // Once the forms are out only a 稽核主管 imports; before the launch (下次發出) the plant's 廠區管理員 too (Q147).
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: mock.role ?? 'audit_admin' }] })
     if (path.endsWith('/plant')) return r.fulfill({ json: mock.plants ?? [PLANT] })
-    if (path.endsWith('/plant_coordinator')) return r.fulfill({ json: (mock.plants ?? [PLANT]).map((plant) => ({ plant })) })
+    if (path.endsWith('/plant_coordinator')) {
+      // Whether they run a plant is a count (the menu and 簽核設定's gate); which plants, the rows.
+      const runs = mock.plants ?? [PLANT]
+      return r.fulfill({ headers: { 'content-range': runs.length ? `0-${runs.length - 1}/${runs.length}` : '*/0' }, json: runs.map((plant) => ({ plant })) })
+    }
     if (path.endsWith('/assessment')) return r.fulfill({ json: forms })
-    if (path.endsWith('/approval_route')) return r.fulfill({ json: mock.routes ?? [] })
+    // 簽核設定 (Q164): the plant's routes as its 指派表 reads them; the list of 題庫 and routes itself is empty here.
+    if (path.endsWith('/approval_route')) return r.fulfill({ json: new URL(request.url()).searchParams.get('plant_id') ? (mock.routes ?? []) : [] })
     if (path.endsWith('/rpc/listed_emp_ids')) return r.fulfill({ json: listedEmpIds(request.postDataJSON(), mock.unlisted) })
     if (path.endsWith('/rpc/import_route_assignment')) {
       mock.routeWrites?.push(request)
@@ -116,11 +121,12 @@ async function mockApi(page: Page, mock: Mock = {}) {
   })
 }
 
-async function open(page: Page, mock: Mock = {}, url = '/admin/assignment') {
+/** 簽核設定 on FQ's issued 年度 2026 (the default), or with `next` on 下次發出, where the 指派表 sits over the route. */
+async function open(page: Page, mock: Mock = {}, { next = false } = {}) {
   await signInAsAuditAdmin(page)
   await mockApi(page, mock)
-  await page.goto(url)
-  await expect(page.getByTestId('assignment-forms')).toBeVisible()
+  await page.goto(next ? '/admin/signoff-settings?plant=FQ' : '/admin/signoff-settings?plant=FQ&year=2026')
+  await expect(page.getByTestId(next ? 'signoff-detail' : 'assignment-forms')).toBeVisible()
 }
 
 /** Press 下載分派表 and return the file. */
@@ -221,7 +227,7 @@ test('匯入：OMS 四種結果照規則處理，空白格、已簽關卡、灰�
     { step_id: 's3', emp_id: 'FQ2211' },
     { step_id: 's4', emp_id: 'FQ0031' },
   ])
-  await expect(page.getByTestId('assignment-imported')).toContainText(
+  await expect(page.getByTestId('signoff-imported')).toContainText(
     '已匯入 FQ_指派表_2026.xlsx，寫入 2 格。1 位不在 OMS、1 位已離職，他們的格子沒有匯入。1 位不是 FQ 的員工，已照常指派，請確認是跨廠支援。',
   )
 })
@@ -262,7 +268,7 @@ test('匯入：還沒發出的自評表那幾列略過，其他照常匯入，�
 
   await page.getByTestId('import-confirm').click()
   expect((writes[0]!.postDataJSON() as { p_cells: unknown[] }).p_cells).toEqual([{ step_id: 's3', emp_id: 'FQ2211' }])
-  await expect(page.getByTestId('assignment-imported')).toContainText('1 張還沒發出的自評表這次略過，發起後再匯入一次。')
+  await expect(page.getByTestId('signoff-imported')).toContainText('1 張還沒發出的自評表這次略過，發起後再匯入一次。')
 })
 
 for (const csaRequired of [false, true]) {
@@ -289,10 +295,10 @@ for (const csaRequired of [false, true]) {
     await page.getByTestId('import-confirm').click()
     const written = (writes[0]?.postDataJSON() as { p_cells: { emp_id: string }[] } | undefined)?.p_cells.map((c) => c.emp_id) ?? []
     expect(written).toEqual(csaRequired ? [] : ['FQ2211', 'FQ0031'])
-    await expect(page.getByTestId('assignment-imported')).toContainText(
+    await expect(page.getByTestId('signoff-imported')).toContainText(
       csaRequired ? '2 位在 OMS 還沒開通 CSA，他們的格子沒有匯入。' : '2 位在 OMS 還沒開通 CSA，已照常指派，請 OMS 管理員勾 CSA。',
     )
-    await expect(page.getByTestId('assignment-imported')).toContainText('1 位留停，他們的格子沒有匯入。')
+    await expect(page.getByTestId('signoff-imported')).toContainText('1 位留停，他們的格子沒有匯入。')
   })
 }
 
@@ -317,7 +323,7 @@ test('匯入：還不在放行名單上的人標「未放行」，他們的格�
   await page.getByTestId('import-confirm').click()
   expect(writes).toHaveLength(1)
   expect((writes[0]!.postDataJSON() as { p_cells: unknown[] }).p_cells).toEqual([{ step_id: 's4', emp_id: 'FQ0031' }])
-  await expect(page.getByTestId('assignment-imported')).toContainText('1 位還不在 CSA 放行名單上，他們的格子沒有匯入，請系統維護員開通後再匯入。')
+  await expect(page.getByTestId('signoff-imported')).toContainText('1 位還不在 CSA 放行名單上，他們的格子沒有匯入，請系統維護員開通後再匯入。')
 })
 
 test('匯入：超過一半的人廠區不同，要勾選確認才能匯入', async ({ page }) => {
@@ -333,7 +339,7 @@ test('匯入：超過一半的人廠區不同，要勾選確認才能匯入', as
   await page.getByTestId('import-bulk-confirm').click()
   await confirm.click()
   expect((writes[0]!.postDataJSON() as { p_cells: unknown[] }).p_cells).toEqual([{ step_id: 's3', emp_id: 'FQ2211' }])
-  await expect(page.getByTestId('assignment-imported')).toContainText('4 位不是 FQ 的員工，已照常指派（已勾選確認）。')
+  await expect(page.getByTestId('signoff-imported')).toContainText('4 位不是 FQ 的員工，已照常指派（已勾選確認）。')
 })
 
 const STOPS: { title: string; edit: (sheets: Sheets) => void; check: number; says: string[]; redownload: boolean }[] = [
@@ -411,8 +417,8 @@ for (const role of ['signer', 'audit_admin'] as const) {
     const routeWrites: Request[] = []
     const writes: Request[] = []
     const omsCalls: Request[] = []
-    await open(page, { role, routes: ROUTES(), routeWrites, writes, omsCalls, oms: { FQ9999: 'not_found' } })
-    await expect(page.getByTestId('assignment-year')).toContainText('下次發出')
+    await open(page, { role, routes: ROUTES(), routeWrites, writes, omsCalls, oms: { FQ9999: 'not_found' } }, { next: true })
+    await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
 
     // The next launch's 年度: FQ's newest issued one is 2026.
     const { name, buffer } = await download(page)
@@ -424,7 +430,7 @@ for (const role of ['signer', 'audit_admin'] as const) {
     expect(main(sheets)[3]).toEqual(['FQ-01.1', '銷售及收款循環', 'FQ2100', 'FQ1300', null, null, '—', '—', 'FQ0140'])
     expect(main(sheets)[4]).toEqual(['FQ-02', '採購及付款循環', '—', '—', '—', '—', 'FQ2101', null, null])
     expect(system(sheets).slice(0, 5).map((r) => r.slice(0, 2))).toEqual([
-      ['格式版本', 'csa-assignment-v1'], ['廠區代碼', 'FQ'], ['年度', '2027'], ['產生時間', expect.any(String)], ['來源', 'CSA 指派簽核人頁・下次發出'],
+      ['格式版本', 'csa-assignment-v1'], ['廠區代碼', 'FQ'], ['年度', '2027'], ['產生時間', expect.any(String)], ['來源', 'CSA 簽核設定・下次發出'],
     ])
 
     await upload(page, buffer, (sheets) => {
@@ -448,13 +454,13 @@ for (const role of ['signer', 'audit_admin'] as const) {
       { route_step_id: 'r1', emp_id: 'FQ2188' },
       { route_step_id: 'r3', emp_id: 'FQ2211' },
     ])
-    await expect(page.getByTestId('assignment-imported')).toContainText('已匯入 FQ_指派表_2027.xlsx，寫入 2 格。1 位不在 OMS、0 位已離職，他們的格子沒有匯入。')
+    await expect(page.getByTestId('signoff-imported')).toContainText('已匯入 FQ_指派表_2027.xlsx，寫入 2 格。1 位不在 OMS、0 位已離職，他們的格子沒有匯入。')
   })
 }
 
 test('下次發出：發出前寄出的檔案（2027）列了這次不會發給本廠的範本就略過；已發出年度（2026）的檔案擋下', async ({ page }) => {
   const routeWrites: Request[] = []
-  await open(page, { role: 'signer', routes: ROUTES(), routeWrites })
+  await open(page, { role: 'signer', routes: ROUTES(), routeWrites }, { next: true })
   const { buffer } = await download(page)
   await upload(page, buffer, (sheets) => {
     system(sheets).push([6, 'FQ-05', '財會單位'])
@@ -467,7 +473,7 @@ test('下次發出：發出前寄出的檔案（2027）列了這次不會發給�
   await expect(page.getByTestId('import-check-4')).not.toHaveAttribute('data-mark', 'pending')
   await page.getByTestId('import-confirm').click()
   expect((routeWrites[0]!.postDataJSON() as { p_cells: unknown[] }).p_cells).toEqual([{ route_step_id: 'r3', emp_id: 'FQ2211' }])
-  await expect(page.getByTestId('assignment-imported')).toContainText('1 張下次不會發給 FQ 的自評表這次略過。')
+  await expect(page.getByTestId('signoff-imported')).toContainText('1 張下次不會發給 FQ 的自評表這次略過。')
 
   await upload(page, buffer, (sheets) => {
     main(sheets)[0]![0] = 'FQ 福清富群｜2026 年度 指派表'
@@ -480,23 +486,23 @@ test('下次發出：發出前寄出的檔案（2027）列了這次不會發給�
 })
 
 test('已發出的年度：廠區管理員只能下載，沒有匯入（Q147：發出後只有稽核主管換人）', async ({ page }) => {
-  await open(page, { role: 'signer', routes: ROUTES() }, '/admin/assignment?plant=FQ&year=2026')
-  await expect(page.getByTestId('assignment-year')).toContainText('2026')
+  await open(page, { role: 'signer', routes: ROUTES() })
+  await expect(page.getByTestId('signoff-year')).toContainText('2026')
   await expect(page.getByTestId('assignment-download')).toBeVisible()
   await expect(page.getByTestId('assignment-import')).toHaveCount(0)
   const { name } = await download(page)
   expect(name).toBe('FQ_指派表_2026.xlsx')
 
   // On 下次發出 the same 廠區管理員 imports.
-  await page.getByTestId('assignment-year').click()
+  await page.getByTestId('signoff-year').click()
   await page.locator('.ant-select-item-option', { hasText: '下次發出' }).click()
-  await expect(page.getByTestId('assignment-import')).toBeVisible()
+  await expect(page.getByTestId('signoff-detail').getByTestId('assignment-import')).toBeVisible()
 })
 
 test('已發出的年度：稽核主管照樣匯入，寫的是自評表（import_assignment）', async ({ page }) => {
   const writes: Request[] = []
   const routeWrites: Request[] = []
-  await open(page, { routes: ROUTES(), writes, routeWrites }, '/admin/assignment?plant=FQ&year=2026')
+  await open(page, { routes: ROUTES(), writes, routeWrites })
   const { buffer } = await download(page)
   await upload(page, buffer, (sheets) => set(sheets, 4, COL.qualitySelf, 'FQ2211'))
   await expect(page.getByTestId('import-check-3')).toContainText('2 列都是 FQ 2026 已發出的自評表')
@@ -508,9 +514,9 @@ test('已發出的年度：稽核主管照樣匯入，寫的是自評表（impor
 
 test('一般簽核人（不是廠區管理員、稽核主管）看不到下載與匯入', async ({ page }) => {
   await signInAsAuditAdmin(page)
-  await mockApi(page, { plants: [] })
-  await page.goto('/admin/assignment')
-  await expect(page.getByTestId('assignment-empty')).toBeVisible()
+  await mockApi(page, { role: 'signer', plants: [] })
+  await page.goto('/admin/signoff-settings')
+  await expect(page.getByTestId('signoff-not-for-you')).toBeVisible()
   await expect(page.getByTestId('assignment-download')).toHaveCount(0)
   await expect(page.getByTestId('assignment-import')).toHaveCount(0)
 })

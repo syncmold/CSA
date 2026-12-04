@@ -1,4 +1,4 @@
-// 簽核設定 (簽核流程管理 and 指派簽核人 on one page, 2026-11-30 trial tab): what the page works out from the routes and
+// 簽核設定 (簽核流程管理 and 指派簽核人 on one page, Q159; the only one since Q164): what the page works out from the routes and
 // 題庫 it reads. Whether a route may go out is the database's 發起檢查 (launch_check); this only sorts its answer into the
 // page's three states.
 import type { LaunchCheck, RouteSummary } from '../api/approvalRoutes'
@@ -6,6 +6,21 @@ import type { TemplateComponent, TemplateSummary } from '../api/templates'
 import { appliesTo } from './plantChoice'
 import { COMPONENTS } from './templates'
 import { compareTemplateCode } from './tracking'
+
+/**
+ * 簽核設定 on one plant (Q164: where 簽核流程管理 and 指派簽核人 led): on 下次發出 unless `year` names an issued 年度, and on
+ * one 題庫's route when `template` (its id) is given. What 自評表發起, 題庫管理, the 我的待辦 reminders and the old
+ * addresses link to.
+ */
+export function signoffPath(factoryCode: string, { year = 'next', template }: { year?: number | 'next'; template?: string } = {}): string {
+  const params = new URLSearchParams({ plant: factoryCode })
+  if (year !== 'next') params.set('year', String(year))
+  if (template) params.set('template', template)
+  return `${SIGNOFF_SETTINGS}?${params}`
+}
+
+/** 簽核設定's address, without a plant. */
+export const SIGNOFF_SETTINGS = '/admin/signoff-settings'
 
 /**
  * A 題庫's state on one plant: 已就緒 (the 發起檢查 passes), 待指派 (only 關卡 without a 簽核人 hold it back) or 流程異常

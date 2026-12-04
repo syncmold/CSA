@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { LaunchCheck, RouteSummary } from '../api/approvalRoutes'
 import type { TemplateSummary } from '../api/templates'
-import { countStates, routeBroken, routeProblemPlaces, settingsGroups, settingsRows, settingsState } from './signoffSettings'
+import { countStates, routeBroken, routeProblemPlaces, settingsGroups, settingsRows, settingsState, signoffPath } from './signoffSettings'
 
 const PASSES: LaunchCheck = {
   ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [],
@@ -111,5 +111,14 @@ describe('settingsRows', () => {
       ['control_activities', 2],
       ['monitoring', 1],
     ])
+  })
+})
+
+describe('signoffPath', () => {
+  it('opens 簽核設定 on a plant, on 下次發出 unless an issued 年度 is named, and on a 題庫 when one is', () => {
+    expect(signoffPath('KH-HW')).toBe('/admin/signoff-settings?plant=KH-HW')
+    expect(signoffPath('FQ', { year: 'next' })).toBe('/admin/signoff-settings?plant=FQ')
+    expect(signoffPath('FQ', { year: 2026 })).toBe('/admin/signoff-settings?plant=FQ&year=2026')
+    expect(signoffPath('SY', { template: 't-1' })).toBe('/admin/signoff-settings?plant=SY&template=t-1')
   })
 })

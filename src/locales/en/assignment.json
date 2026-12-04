@@ -1,20 +1,5 @@
 {
-  "nav": "Assign signers",
-  "title": "Assign signers",
-  "year": "Year",
-  "choice": "Year and plant",
-  "choiceNote": {
-    "both": "Due {{due}}. Change the year or plant to switch the assessments listed on the left.",
-    "year": "Due {{due}}. Change the year to switch the assessments listed on the left.",
-    "plant": "Due {{due}}. Change the plant to switch the assessments listed on the left.",
-    "none": "Due {{due}}",
-    "next": "The next launch (or top-up) issues the forms to the people here; a route goes out only once every step has someone."
-  },
-  "next": "Next launch",
-  "empty": "No approval routes or assessments to assign here (only plant coordinators and the audit chief see them)",
   "forms": "Assessments",
-  "routes": "Approval routes",
-  "openRoute": "Open approval route",
   "tabs": {
     "todo": "To assign {{count}}",
     "all": "All {{count}}"
@@ -23,8 +8,7 @@
   "allAssigned": "Assigned",
   "open": "Open assessment",
   "hint": "Choosing a person saves it, on the approval route too, so next year keeps them. A branch starts once all its steps have someone. Any step not signed yet can change hands; saved answers stay on the assessment for the new person.",
-  "hintNext": "Choosing a person saves it on the approval route; the launch copies them onto the assessment. They can be changed until the forms go out.",
-  "hintReadOnly": "Once the forms are out, only the audit chief can reassign.",
+  "hintReadOnly": "Once the forms are out, only the audit chief and system maintainers can reassign.",
   "footnote": "The list holds the people already on {{plant}}’s assessments and approval routes; for anyone else type the complete employee ID and OMS confirms it (colleagues from other plants too). The linked audit chief and Taipei auditor follow People management, not this page.",
   "branch": {
     "unassigned": "To assign",
@@ -46,8 +30,8 @@
     "stepSigned": "This step was just signed, so it cannot change hands.",
     "linkedStep": "Linked audit steps follow People management; they cannot be assigned here.",
     "closed": "This assessment is closed.",
-    "denied": "Only this plant's coordinator or the audit chief can assign.",
-    "deniedIssued": "Once the forms are out, only the audit chief can reassign.",
+    "denied": "Only this plant's coordinator, the audit chief or a system maintainer can assign.",
+    "deniedIssued": "Once the forms are out, only the audit chief and system maintainers can reassign.",
     "signerRequired": "Pick a signer."
   },
   "sheet": {

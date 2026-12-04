@@ -2,7 +2,7 @@
 // the database (assign_route_signer, assign_step_signer, refresh_assessment_steps; ADR-0001); these only shape its rows
 // for the page.
 import type { TFunction } from 'i18next'
-import type { AssignableStep, AssignmentForm, AssignmentRoute } from '../api/assignment'
+import type { AssignableStep, AssignmentForm } from '../api/assignment'
 import { errorText } from './errors'
 
 /**
@@ -69,10 +69,6 @@ export function parseAssignmentYear(param: string | null): AssignmentYear | null
   return param && Number.isInteger(year) ? year : null
 }
 
-/** 分派填寫人 on one plant and 年度: where 首頁, 年度發起 and the 流程編輯器 send whoever is to 分派 there (Q147). */
-export const assignmentPath = (factoryCode: string, year: AssignmentYear) =>
-  `/admin/assignment?plant=${encodeURIComponent(factoryCode)}&year=${year}`
-
 /**
  * What to say when assign_route_signer (`issued` false) or assign_step_signer refuses; `t` is the `assignment` namespace.
  */
@@ -98,14 +94,6 @@ export interface Entry {
   steps: AssignableStep[]
   open: { to: string; label: string } | null
 }
-
-export const routeEntry = (r: AssignmentRoute, openLabel: string | null): Entry => ({
-  id: r.id,
-  template_code: r.template_code,
-  template_name: r.template_name,
-  steps: r.route_step,
-  open: openLabel ? { to: `/admin/flows/${r.id}`, label: openLabel } : null,
-})
 
 export const formEntry = (f: AssignmentForm, openLabel: string): Entry => ({
   id: f.id,

@@ -45,7 +45,7 @@ describe('assignmentWorkbook', () => {
     expect(main![4]).toEqual(['SY-02', '採購及付款循環', '—', '—', 'SY2101', null])
     expect(system!.map((row) => row.slice(0, 3))).toEqual([
       ['格式版本', 'csa-assignment-v1', null], ['廠區代碼', 'SY', null], ['年度', '2026', null], ['產生時間', '2026-11-17 10:32', null],
-      ['來源', 'CSA 指派簽核人頁', null], [null, null, null],
+      ['來源', 'CSA 簽核設定', null], [null, null, null],
       ['欄', '自評單位', '關卡'], ['C', '業務單位', '自行檢查人員'], ['D', '業務單位', '部門主管'], ['E', '採購單位', '自行檢查人員'], ['F', '廠區經理人', '廠區經理人'],
       [null, null, null],
       ['列', '自評表編號', '自評單位（、分隔）'], [4, 'SY-01', '業務單位'], [5, 'SY-02', '採購單位'],
@@ -59,9 +59,9 @@ describe('assignmentWorkbook', () => {
     expect(String(main![0]![0])).toMatch(/^SY 台北總公司｜2026 年度 指派表（下次發出）　　產生時間 2026-11-17 10:32/)
     expect(main!.slice(1)).toEqual(issued[0]!.data.slice(1))
     expect(guide![0]![0]).toBe('SY 台北總公司｜2026 年度 指派表（下次發出）：填寫說明')
-    expect(guide!.map((r) => r[0]).join('\n')).toContain('8. 填好後由廠區管理員或稽核主管在 CSA「指派簽核人」頁的「下次發出」匯入。')
-    expect(issued[1]!.data.map((r) => r[0]).join('\n')).toContain('8. 自評表已發出，只有稽核主管能換人')
-    expect(system!.find((r) => r[0] === '來源')![1]).toBe('CSA 指派簽核人頁・下次發出')
+    expect(guide!.map((r) => r[0]).join('\n')).toContain('8. 填好後由廠區管理員或稽核主管在 CSA「簽核設定」頁的「下次發出」匯入。')
+    expect(issued[1]!.data.map((r) => r[0]).join('\n')).toContain('8. 自評表已發出，只有稽核主管與系統維護員能換人')
+    expect(system!.find((r) => r[0] === '來源')![1]).toBe('CSA 簽核設定・下次發出')
     expect(system!.slice(6)).toEqual(issued[2]!.data.slice(6))
     expect(workbookName(NEXT)).toBe('SY_指派表_2026.xlsx')
   })

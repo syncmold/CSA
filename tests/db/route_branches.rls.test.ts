@@ -7,6 +7,8 @@ import { launchAssigned, admin, insertControlPoint, insertRow, loginAs, makeTemp
 
 const RUN = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 const EMP = { boss: `${RUN}A`, signer: `${RUN}B` }
+/** A 廠區管理員 (Q164): 工號 are kept upper-case, as set_plant_coordinator stores them. */
+const COORDINATOR = `${RUN}C`.toUpperCase()
 const YEAR = 22000 + Math.floor(Math.random() * 1000)
 const FACTORY = `${RUN}P`.toUpperCase()
 const UNITS = { sales: `${RUN}業務`, material: `${RUN}資材`, quality: `${RUN}品保`, finance: `${RUN}財務`, works: `${RUN}工務` }
@@ -16,6 +18,7 @@ const ID = { company: '', plant: '', template: '', route: '' }
 const UNIT_ID = {} as Record<UnitKey, string>
 let boss: SupabaseClient
 let signer: SupabaseClient
+let coordinator: SupabaseClient
 
 interface Step {
   id: string
@@ -70,12 +73,13 @@ async function fourBranchRoute(templateId: string) {
 beforeAll(async () => {
   await requirePostgrest()
   // 關卡上的人要先在放行名單上（Q150）
-  await listPeople(...Object.values(EMP))
+  await listPeople(...Object.values(EMP), COORDINATOR)
   await loginAs(EMP.signer, '甲')
   await loginAs(EMP.boss, '丙')
   await promoteToAuditAdmin(EMP.boss)
   boss = await loginAs(EMP.boss, '丙')
   signer = await loginAs(EMP.signer, '甲')
+  coordinator = await loginAs(COORDINATOR, '丁')
 
   ID.company = (await insertRow('company', { name: `${RUN}測試公司` })).id
   ID.plant = (await insertRow('plant', { factory_code: FACTORY, name: `${RUN}廠`, company_id: ID.company })).id
@@ -90,6 +94,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await unlistPeople(RUN)
   ok(await admin.from('annual_cycle').delete().eq('year', YEAR))
+  ok(await admin.from('plant_coordinator').delete().eq('plant_id', ID.plant))
   ok(await admin.from('approval_route').delete().eq('plant_id', ID.plant))
   ok(await admin.from('questionnaire_template').delete().like('code', `${RUN}%`))
   ok(await admin.from('plant').delete().eq('factory_code', FACTORY))
@@ -112,6 +117,21 @@ describe('分流與多一關', () => {
     }
     expect(route.branch_units).toEqual((['sales', 'material', 'quality', 'finance'] as const).map((k) => ({ ...unit(k), in_template: true })))
     expect((await assignedCheck(ID.route)).ready).toBe(true)
+  })
+
+  it('a 廠區管理員 reads the same 分流 in paper order on 簽核設定, though not the 題庫 itself (Q164)', async () => {
+    const units = async () =>
+      ((ok(await coordinator.from('approval_route').select('branch_units').eq('id', ID.route)) as { branch_units: { name: string; in_template: boolean }[] }[])[0]
+        ?.branch_units ?? null)
+    // Not running the plant: the route is not theirs to read.
+    expect(await units()).toBeNull()
+    ok(await boss.rpc('set_plant_coordinator', { p_plant_id: ID.plant, p_emp_id: COORDINATOR }))
+    expect((await units())?.map((u) => [u.name, u.in_template])).toEqual(
+      (['sales', 'material', 'quality', 'finance'] as const).map((k) => [UNITS[k], true]),
+    )
+    // The 題庫's content stays out of their reach.
+    expect(ok(await coordinator.from('template_section').select('id').eq('template_id', ID.template))).toEqual([])
+    ok(await admin.from('plant_coordinator').delete().eq('plant_id', ID.plant))
   })
 
   it('a 課長 added to 財務 makes the 財務 分流 three steps', async () => {

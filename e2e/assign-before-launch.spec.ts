@@ -1,13 +1,13 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { admin, insertRow, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
 import { actAs, type Person } from './support/mainFlow'
+import { fakeOms, openRoute, pickByEmpId } from './support/signoffSettings'
 
-// Q147 的完整流程（#223），對真實的 Postgres＋PostgREST：廠區管理員從首頁待辦進分派填寫人的「下次發出」，在簽核流程上
-// 分派每一關 → 稽核主管發起（發起檢查通過，照抄流程上的人）→ 已發出的年度廠區管理員只看得到、不能換人；稽核主管換人，
-// 同時寫回流程，下次發出跟著換。OMS 通道（/csa/exchange/oms-people）在瀏覽器裡換成假的：每個工號都在職。
-// 發起走資料庫函式（年度發起頁會列出全庫的組合，畫面另有 launch-*.spec.ts）。
-
+// Q147 的完整流程（#223），對真實的 Postgres＋PostgREST，在簽核設定上（Q164：取代指派簽核人）：廠區管理員從首頁待辦進
+// 簽核設定的「下次發出」，在簽核流程上指派每一關 → 稽核主管發起（發起檢查通過，照抄流程上的人）→ 已發出的年度廠區管理員
+// 只看得到、不能換人；稽核主管換人，同時寫回流程，下次發出跟著換。OMS 通道（/csa/exchange/oms-people）在瀏覽器裡換成假的：
+// 每個工號都在職。發起走資料庫函式（自評表發起頁會列出全庫的組合，畫面另有 launch-*.spec.ts）。
 const RUN = `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase()
 /** tests/db/helpers.ts 檔尾的年度區間表：30000 是這支。 */
 const YEAR = 30000 + Math.floor(Math.random() * 900)
@@ -62,29 +62,6 @@ test.afterAll(async () => {
   if (ID.company) await admin.from('company').delete().eq('id', ID.company)
 })
 
-/** OMS's channel, as the CSA backend would answer: everyone here is 在職 at this plant. */
-async function fakeOms(page: Page) {
-  await page.route('**/csa/exchange/oms-people', (r: Route) => {
-    const { emp_ids } = r.request().postDataJSON() as { emp_ids: string[] }
-    const people = emp_ids.map((asked) => {
-      const p = EVERYONE.find((e) => e.empId === asked.toUpperCase())
-      return p
-        ? { asked, emp_id: p.empId, name: p.name, factory_code: FACTORY, status: 'active', csa: true, other_plant: false }
-        : { asked, emp_id: asked, name: null, factory_code: null, status: 'not_found', csa: false, other_plant: false }
-    })
-    return r.fulfill({ json: { people } })
-  })
-}
-
-/** Picks `p` in a 關卡's picker by their complete 工號, asked of OMS (nobody is on this plant's forms yet). */
-async function pickByEmpId(page: Page, scope: ReturnType<Page['getByTestId']>, p: Person) {
-  const select = scope.getByTestId('plant-employee-select')
-  await select.click()
-  await select.locator('input').fill(p.empId)
-  await page.locator('.ant-select-dropdown').last().locator('.ant-select-item-option', { hasText: p.name }).click()
-  await expect(scope).toContainText(p.name)
-}
-
 const routeSigners = async () =>
   Object.fromEntries(
     (ok(await admin.from('route_step').select('name,signer_emp_id').eq('route_id', ID.route!)) as { name: string; signer_emp_id: string | null }[]).map((s) => [
@@ -93,33 +70,37 @@ const routeSigners = async () =>
     ]),
   )
 
-test('發出前分派 → 發起 → 廠區管理員不能換、稽核主管能換（Q147）', async ({ page }) => {
-  await fakeOms(page)
+test('發出前指派 → 發起 → 廠區管理員不能換、稽核主管能換（Q147，在簽核設定上，Q164）', async ({ page }) => {
+  await fakeOms(page, EVERYONE, FACTORY)
 
-  // 1. 廠區管理員：首頁提醒本廠還有流程沒分派，進「下次發出」把每一關都分派好。
+  // 1. 廠區管理員：首頁提醒本廠還有流程沒指派，進簽核設定的「下次發出」把每一關都指派好。
   await actAs(page, PEOPLE.coordinator)
   // Their one step of 發出表單 is a plain entry: no heading, no number, no count (使用者 2026-11-24).
-  await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-assignment') })).toHaveText('指派簽核人')
+  await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-signoff-settings') })).toHaveText('簽核設定')
   await expect(page.getByTestId('nav-steps-title')).toHaveCount(0)
   await expect(page.getByTestId(/^nav-step-/)).toHaveCount(0)
   const reminder = page.getByTestId('assignment-reminder').filter({ hasText: FACTORY })
   await expect(reminder).toContainText('還有 1 條簽核流程沒指派好簽核人')
   await reminder.getByTestId('assignment-reminder-link').click()
-  await expect(page).toHaveURL(/year=next/)
-  await expect(page.getByTestId('assignment-year')).toHaveText('下次發出')
-  await expect(page.getByTestId('assignment-choice-note')).toContainText('下次發出（發起或補發）照這裡的人發出')
-  await expect(page.getByTestId('assignment-form-' + `${RUN}T`)).toContainText('差 3 關')
-  // 分派表對流程：廠區管理員發出前也能下載、匯入（#224；匯入寫到流程見 assignment-import-routes.spec.ts）。
-  await expect(page.getByTestId('assignment-download')).toBeVisible()
-  await expect(page.getByTestId('assignment-import')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/admin/signoff-settings\\?plant=${FACTORY}$`))
+  // One plant: named, nothing to choose.
+  await expect(page.getByTestId('signoff-plant')).toHaveText(`${FACTORY} ${RUN}廠`)
+  await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
+  await openRoute(page, `${RUN}T`)
+  await expect(page.getByTestId(`signoff-row-${RUN}T`)).toContainText('待指派 3 關')
+  // 指派表對流程：廠區管理員發出前也能下載、匯入（#224；匯入寫到流程見 assignment-import-routes.spec.ts）。
+  await expect(page.getByTestId('signoff-detail').getByTestId('assignment-download')).toBeVisible()
+  await expect(page.getByTestId('signoff-detail').getByTestId('assignment-import')).toBeVisible()
+  // The route's structure is the 稽核室's: no 修改 for a 廠區管理員.
+  await expect(page.getByTestId('signoff-edit-branches')).toHaveCount(0)
+  await expect(page.getByTestId('signoff-edit-merged')).toHaveCount(0)
 
-  const branch = page.getByTestId(`assign-branch-${UNIT}`)
-  await expect(branch).toContainText('待指派')
-  await pickByEmpId(page, branch.getByTestId('assign-step').nth(0), PEOPLE.checker)
-  await pickByEmpId(page, branch.getByTestId('assign-step').nth(1), PEOPLE.manager)
-  await expect(branch).toContainText('已指派')
-  await pickByEmpId(page, page.getByTestId('assign-merged'), PEOPLE.plantManager)
-  await expect(page.getByTestId('assignment-form-' + `${RUN}T`)).toContainText('已指派')
+  const branch = page.getByTestId(`branch-${UNIT}`)
+  await pickByEmpId(page, branch.getByTestId('branch-step').nth(0), PEOPLE.checker)
+  await pickByEmpId(page, branch.getByTestId('branch-step').nth(1), PEOPLE.manager)
+  await pickByEmpId(page, page.getByTestId('signoff-merged-steps').locator('tr', { hasText: '廠區經理人' }), PEOPLE.plantManager)
+  // The list reads every route again after the last pick, slower while other files run.
+  await expect(page.getByTestId(`signoff-row-${RUN}T`)).toContainText('已就緒', { timeout: 20_000 })
   // 存在流程上：發起檢查通過
   expect(await routeSigners()).toMatchObject({
     [`自行檢查人員－${UNIT}`]: PEOPLE.checker.empId, [`部門主管－${UNIT}`]: PEOPLE.manager.empId, 廠區經理人: PEOPLE.plantManager.empId,
@@ -134,33 +115,34 @@ test('發出前分派 → 發起 → 廠區管理員不能換、稽核主管能�
   expect(launched.ok).toBe(true)
 
   // 3. 廠區管理員看已發出的年度：只看得到人，不能換。
-  await page.goto(`/admin/assignment?plant=${FACTORY}&year=${YEAR}`)
-  await expect(page.getByTestId('assignment-year')).toBeVisible()
-  await expect(page.getByTestId('assignment-hint')).toHaveText('發出後只有稽核主管能換人。')
+  await page.goto(`/admin/signoff-settings?plant=${FACTORY}&year=${YEAR}`)
+  await expect(page.getByTestId('signoff-year')).toContainText(`${YEAR} 年度`)
+  await expect(page.getByTestId('assignment-hint')).toHaveText('發出後只有稽核主管與系統維護員能換人。')
   const issued = page.getByTestId(`assign-branch-${UNIT}`)
   await expect(issued.getByTestId('assign-step').nth(1)).toContainText(PEOPLE.manager.name)
   await expect(page.getByTestId('reassign')).toHaveCount(0)
   await expect(page.getByTestId('plant-employee-select')).toHaveCount(0)
-  // 分派表只剩下載（#224）。
+  // 指派表只剩下載（#224）。
   await expect(page.getByTestId('assignment-download')).toBeVisible()
   await expect(page.getByTestId('assignment-import')).toHaveCount(0)
 
   // 4. 稽核主管換掉還沒簽的部門主管：自評表與流程一起換，下次發出就是新的人。
   await actAs(page, PEOPLE.chief)
-  await page.goto(`/admin/assignment?plant=${FACTORY}&year=${YEAR}`)
-  // The 稽核主管 has all four steps: under 發出表單, numbered in the order of use.
+  await page.goto(`/admin/signoff-settings?plant=${FACTORY}&year=${YEAR}`)
+  // The 稽核主管 has the numbered steps of 發出表單, in the order of use (Q164: 簽核設定 is step 2).
   await expect(page.getByTestId('nav-steps-title')).toHaveText('發出自評表')
-  for (const [n, id] of ['nav-templates', 'nav-flows', 'nav-assignment', 'nav-launch'].entries()) {
+  for (const [n, id] of ['nav-templates', 'nav-signoff-settings', 'nav-launch'].entries()) {
     await expect(page.getByRole('menuitem').filter({ has: page.getByTestId(id) }).getByTestId(`nav-step-${n + 1}`)).toHaveText(String(n + 1))
   }
   const manager = page.getByTestId(`assign-branch-${UNIT}`).getByTestId('assign-step').nth(1)
   await manager.getByTestId('reassign').click()
-  const select = manager.getByTestId('plant-employee-select')
-  await select.locator('input').fill(PEOPLE.newcomer.empId)
+  // 換人 opens the picker already: type the 工號 and pick.
+  await manager.getByTestId('plant-employee-select').locator('input').fill(PEOPLE.newcomer.empId)
   await page.locator('.ant-select-dropdown').last().locator('.ant-select-item-option', { hasText: PEOPLE.newcomer.name }).click()
   await expect(manager).toContainText(PEOPLE.newcomer.name)
   await expect.poll(async () => (await routeSigners())[`部門主管－${UNIT}`]).toBe(PEOPLE.newcomer.empId)
 
-  await page.goto(`/admin/assignment?plant=${FACTORY}&year=next`)
-  await expect(page.getByTestId(`assign-branch-${UNIT}`).getByTestId('assign-step').nth(1)).toContainText(PEOPLE.newcomer.name)
+  await page.goto(`/admin/signoff-settings?plant=${FACTORY}`)
+  await openRoute(page, `${RUN}T`)
+  await expect(page.getByTestId(`branch-${UNIT}`).getByTestId('branch-step').nth(1)).toContainText(PEOPLE.newcomer.name)
 })

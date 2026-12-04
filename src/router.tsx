@@ -3,13 +3,11 @@ import { useAuth } from './auth/AuthContext'
 import { AccessPage } from './pages/AccessPage'
 import { AssessingUnitsPage } from './pages/AssessingUnitsPage'
 import { AssessmentPage } from './pages/AssessmentPage'
-import { AssignmentPage } from './pages/AssignmentPage'
 import { HomePage } from './pages/HomePage'
 import { LaunchPage } from './pages/LaunchPage'
 import { LoginPage } from './pages/LoginPage'
 import { RecordsPage } from './pages/RecordsPage'
-import { RouteEditorPage } from './pages/RouteEditorPage'
-import { RouteListPage } from './pages/RouteListPage'
+import { RouteToSignoffSettings, ToSignoffSettings } from './pages/OldSignoffPages'
 import { SignoffSettingsPage } from './pages/SignoffSettingsPage'
 import { TemplateDetailPage } from './pages/TemplateDetailPage'
 import { TemplateListPage } from './pages/TemplateListPage'
@@ -46,15 +44,15 @@ export const router = createBrowserRouter([
       // 自評範本管理 (Q158)：過渡期的新頁籤；同上不在前端擋角色，讀寫都由資料庫決定（tpl_*）。
       { path: '/admin/template-mgmt', element: <TemplateMgmtPage /> },
       { path: '/admin/template-mgmt/:id', element: <TemplateVersionPage /> },
-      // 流程編輯器 (#11)：同範本管理，不在前端擋角色，非稽核管理者看到 RLS 回的空清單。
-      { path: '/admin/flows', element: <RouteListPage /> },
-      { path: '/admin/flows/:id', element: <RouteEditorPage /> },
-      { path: '/admin/flows/:id/edit', element: <RouteEditorPage editing /> },
+      // 簽核流程管理 and 指派簽核人 are 簽核設定 since Q164: their addresses (links, bookmarks) land there, on the same plant
+      // and 年度, a route on its plant and 題庫.
+      { path: '/admin/flows', element: <ToSignoffSettings /> },
+      { path: '/admin/flows/:id', element: <RouteToSignoffSettings /> },
+      { path: '/admin/flows/:id/edit', element: <RouteToSignoffSettings /> },
       // 年度發起 (#12)：同上，不在前端擋角色；組合清單由資料庫決定，非稽核管理者拿到空清單。
       { path: '/admin/launch', element: <LaunchPage /> },
-      // 分派填寫人 (#101)：同上，不在前端擋角色；自評表由資料庫決定，分派函式只接受本廠負責人與稽核管理者。
-      { path: '/admin/assignment', element: <AssignmentPage /> },
-      // 簽核設定（2026-11-30 起的測試頁籤）：簽核流程管理＋指派簽核人合併頁；測試期間只給稽核主管與系統維護員，頁面自己也擋。
+      { path: '/admin/assignment', element: <ToSignoffSettings /> },
+      // 簽核設定 (Q159, Q164)：簽核流程與指派簽核人；選單只給看得到流程的人與廠區管理員，其他人打網址看到說明，資料照舊由資料庫決定。
       { path: '/admin/signoff-settings', element: <SignoffSettingsPage /> },
       // 追蹤總覽 (#14)：同上，不在前端擋角色；view tracking_assessment 回給稽核管理者與有檢視廠區的人（#58、Q153），其他人看到空頁。
       { path: '/admin/tracking', element: <TrackingPage /> },

@@ -81,12 +81,12 @@ test('a refusal names who on which route has left, and where to replace them', a
   await expect(page.getByTestId('launch-outcome')).toContainText('簽核流程上有 2 位已不在職，沒有發起。請先換人再發出：')
   const [onRoute, linked] = [page.getByTestId('launch-departed').getByRole('listitem').nth(0), page.getByTestId('launch-departed').getByRole('listitem').nth(1)]
   await expect(onRoute).toContainText('FQ-01.1 × FQ 福清富群 財務部・部門主管：許文彬（FQ9001）')
-  await expect(onRoute.getByRole('link', { name: '到指派簽核人換人 →' })).toHaveAttribute('href', '/admin/assignment?plant=FQ&year=next')
+  await expect(onRoute.getByRole('link', { name: '到簽核設定換人 →' })).toHaveAttribute('href', '/admin/signoff-settings?plant=FQ&template=t1')
   await expect(linked).toContainText('FQ-01.1 × FQ 福清富群 台北稽核人員：王小明（SS0001）（連動關卡）')
   await expect(linked.getByRole('link', { name: '到人員管理換人 →' })).toHaveAttribute('href', '/admin/access')
 })
 
-test('a route still waiting for 分派 cannot be ticked and leads to that plant’s 下次發出 (Q147)', async ({ page }) => {
+test('a route still waiting for 指派 cannot be ticked and leads to that 題庫 on 簽核設定 (Q147, Q164)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   const waiting = {
     ...CANDIDATE, template_id: 't2', template_code: 'FQ-02', template_name: '採購及付款循環', problem: 'not_ready',
@@ -99,7 +99,7 @@ test('a route still waiting for 分派 cannot be ticked and leads to that plant�
   const cell = row.getByTestId('candidate-unassigned')
   await expect(cell).toContainText('還沒指派')
   await expect(cell).not.toContainText('品保單位・部門主管') // the tag and the link say it; no list of 關卡
-  await expect(cell.getByRole('link', { name: '到指派簽核人 →' })).toHaveAttribute('href', '/admin/assignment?plant=FQ&year=next')
+  await expect(cell.getByRole('link', { name: '到簽核設定指派 →' })).toHaveAttribute('href', '/admin/signoff-settings?plant=FQ&template=t2')
   await expect(page.getByTestId('launch-blocked')).toContainText('還不能發起（沒有簽核流程、流程沒通過發起檢查或還沒指派好）')
 })
 

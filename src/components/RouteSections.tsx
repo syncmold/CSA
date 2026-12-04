@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { palette, textSize } from '../theme'
 
-// The 簽核流程's section headings and the 匯流 band, shared by 簽核流程管理 and 簽核設定 (Q159).
+// The 簽核流程's section headings and the 匯流 band, on 簽核設定 (Q159, Q164).
 
 /**
  * A section card's heading row: its title, and under it what the section is (方向 A, #123). `action` (簽核設定, Q159): the

@@ -28,8 +28,13 @@ const ROUTE = {
   route_step: [{ id: 'st1', position: 1, name: '稽核主管', step_group: 'audit_review', signer_emp_id: 'ZZ0001', editable_unit_id: null, assessing_unit: null }],
 }
 
-/** Answers like PostgREST would and records every write. */
-async function mockApi(page: Page, writes: Request[] = []) {
+const PLANT = { id: 'pl', factory_code: 'FQ', name: '福清富群' }
+
+/**
+ * Answers like PostgREST would and records every write. `plants`: the 廠區主檔 has FQ (簽核設定 opens on a plant); the
+ * 題庫 pages here run without one.
+ */
+async function mockApi(page: Page, writes: Request[] = [], { plants = false } = {}) {
   await page.route('**/rest/v1/**', async (route: Route) => {
     const url = new URL(route.request().url())
     if (route.request().method() !== 'GET') writes.push(route.request())
@@ -38,7 +43,9 @@ async function mockApi(page: Page, writes: Request[] = []) {
     const wantsTree = (url.searchParams.get('select') ?? '').includes('template_section')
     if (path.endsWith('/employee_ref')) return route.fulfill({ json: [{ audit_role: 'audit_admin' }] })
     if (path.endsWith('/questionnaire_template')) return route.fulfill({ json: [wantsTree ? TREE : SUMMARY] })
-    if (path.endsWith('/approval_route')) return route.fulfill({ json: [ROUTE] })
+    if (path.endsWith('/plant')) return route.fulfill({ json: plants ? [PLANT] : [] })
+    // 簽核設定's 指派表 reads a plant's routes in another shape; none here.
+    if (path.endsWith('/approval_route')) return route.fulfill({ json: url.searchParams.get('plant_id') ? [] : [ROUTE] })
     if (path.endsWith('/rpc/create_template')) return route.fulfill({ json: ID })
     if (path.endsWith('/rpc/delete_template')) return route.fulfill({ status: 204 })
     if (path.endsWith('/rpc/delete_route')) return route.fulfill({ status: 204 })
@@ -47,7 +54,7 @@ async function mockApi(page: Page, writes: Request[] = []) {
 }
 
 const TEMPLATE_EDIT = ['edit-header', 'delete-template', 'add-section', 'add-control-point', 'section-handle', 'point-handle']
-const ROUTE_EDIT = ['delete-route', 'add-step', 'step-handle']
+const ROUTE_EDIT = ['signoff-delete-route', 'add-step', 'step-handle']
 /** A route has no 狀態 (Q137 (6)): no 啟用／停用 in either mode. */
 const ROUTE_GONE = ['activate-route', 'deactivate-route']
 
@@ -94,39 +101,35 @@ test('deleting a template returns to its 組成要素, and 上一頁 does not re
   await expect(page).toHaveURL(/\/admin\/templates(\?.*)?$/)
 })
 
-test('a 簽核流程 opens read-only too; 刪除 and the step controls are only in edit mode, 啟用／停用 nowhere', async ({ page }) => {
+test('a 簽核流程 opens to look at; 刪除 and the step controls come with the 修改 of 匯流後, 啟用／停用 nowhere (Q164)', async ({ page }) => {
   await signInAsAuditAdmin(page)
-  await mockApi(page)
-  await page.goto('/admin/flows')
-  await expect(page).toHaveURL(/component=control_activities/)
-
-  await page.getByTestId('route-table').getByRole('link', { name: /採購及付款循環/ }).click()
-  await expect(page.getByTestId('route-heading')).toContainText('02 採購及付款循環')
-  await expect(page.getByTestId('route-steps')).toContainText('稽核主管')
+  await mockApi(page, [], { plants: true })
+  // The route's old address lands on 簽核設定, on its plant and 題庫.
+  await page.goto(`/admin/flows/${ROUTE_ID}`)
+  await expect(page).toHaveURL(new RegExp(`/admin/signoff-settings\\?plant=FQ&template=${ID}$`))
+  await expect(page.getByTestId('signoff-route-title')).toContainText('02 採購及付款循環')
+  await expect(page.getByTestId('signoff-merged-steps')).toContainText('稽核主管')
   for (const id of [...ROUTE_EDIT, ...ROUTE_GONE]) await expect(page.getByTestId(id)).toHaveCount(0)
 
-  await page.getByTestId('start-editing').click()
-  await expect(page).toHaveURL(new RegExp(`/admin/flows/${ROUTE_ID}/edit$`))
+  await page.getByTestId('signoff-edit-merged').click()
   for (const id of ROUTE_EDIT) await expect(page.getByTestId(id).first()).toBeVisible()
   for (const id of ROUTE_GONE) await expect(page.getByTestId(id)).toHaveCount(0)
 
-  await page.getByTestId('finish-editing').click()
-  await expect(page).toHaveURL(new RegExp(`/admin/flows/${ROUTE_ID}$`))
-  // The breadcrumb opens the list on the route's 組成要素 and 廠區 (#85).
-  await page.getByRole('main').getByRole('link', { name: '簽核流程管理' }).click()
-  await expect(page).toHaveURL(/\/admin\/flows\?component=control_activities&plant=FQ$/)
+  await page.getByTestId('signoff-edit-merged').click()
+  for (const id of ROUTE_EDIT) await expect(page.getByTestId(id)).toHaveCount(0)
 })
 
 test('deleting a 簽核流程 has to be typed: pasting is refused, and only 「刪除 <範本編號>」 sends delete_route (Q137 (6))', async ({ page }) => {
   const writes: Request[] = []
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await signInAsAuditAdmin(page)
-  await mockApi(page, writes)
-  await page.goto(`/admin/flows/${ROUTE_ID}/edit`)
+  await mockApi(page, writes, { plants: true })
+  await page.goto(`/admin/signoff-settings?plant=FQ&template=${ID}`)
+  await page.getByTestId('signoff-edit-merged').click()
 
-  await page.getByTestId('delete-route').click()
-  const modal = page.getByTestId('delete-route-modal')
-  const input = modal.getByTestId('delete-route-code')
+  await page.getByTestId('signoff-delete-route').click()
+  const modal = page.getByTestId('signoff-delete-route-modal')
+  const input = modal.getByTestId('signoff-delete-route-code')
   const ok = modal.getByRole('button', { name: /刪\s*除/ })
   await expect(modal).toContainText('刪除簽核流程 02 × FQ')
   await expect(modal).toContainText('會一併刪除 1 個關卡。')
@@ -150,8 +153,9 @@ test('deleting a 簽核流程 has to be typed: pasting is refused, and only 「�
   expect(writes.filter((w) => w.url().endsWith('/rpc/delete_route'))).toHaveLength(0)
 
   await ok.click()
-  // Back on the list, on the route's 組成要素 and 廠區; the database compares the 編號 once more.
-  await expect(page).toHaveURL(/\/admin\/flows\?component=control_activities&plant=FQ$/)
+  // The database compares the 編號 once more; the page stays on 簽核設定.
+  await expect(modal).toBeHidden()
+  await expect(page).toHaveURL(/\/admin\/signoff-settings\?/)
   const deletes = writes.filter((w) => w.url().endsWith('/rpc/delete_route'))
   expect(deletes).toHaveLength(1)
   expect(deletes[0]!.postDataJSON()).toEqual({ p_route_id: ROUTE_ID, p_code: '02' })

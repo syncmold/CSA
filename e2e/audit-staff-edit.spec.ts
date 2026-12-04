@@ -1,9 +1,10 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
-// 稽核人員維護負責廠區的範本與流程 (Q144): sees every plant's 範本, 簽核流程 and 自評單位; the controls to change
-// them appear only on what is his plants' (FQ here), a 自評單位 can only be added, and a new 範本 can only apply to his
-// plants. The database decides (tests/db/audit_staff_edit.rls.test.ts); every /rest/v1 answer is made up here.
+// 稽核人員維護負責廠區的範本與流程 (Q144): sees every plant's 範本, 簽核流程 (on 簽核設定, Q164) and 自評單位; the
+// controls to change them appear only on what is his plants' (FQ here), a 自評單位 can only be added, and a new 範本 can
+// only apply to his plants. The database decides (tests/db/audit_staff_edit.rls.test.ts); every /rest/v1 answer is made
+// up here.
 
 const FQ = { id: 'pl-FQ', factory_code: 'FQ', name: '福清' }
 const SZ = { id: 'pl-SZ', factory_code: 'SZ', name: '兆利' }
@@ -35,6 +36,8 @@ async function mockApi(page: Page, runs: string[]) {
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_staff', viewer_plant_ids: [] }] })
     if (path.endsWith('/plant_coordinator')) {
       if (r.request().method() === 'HEAD') return r.fulfill({ status: 200, headers: { 'content-range': runs.length ? `0-0/${runs.length}` : '*/0' }, body: '' })
+      // The plants he runs, as ids (his rights) or whole (where 簽核設定 lets him pick signers).
+      if ((url.searchParams.get('select') ?? '').startsWith('plant(')) return r.fulfill({ json: runs.map((id) => ({ plant: [FQ, SZ].find((p) => p.id === id) })) })
       return r.fulfill({ json: runs.map((plant_id) => ({ plant_id })) })
     }
     if (path.endsWith('/plant')) return r.fulfill({ json: [FQ, SZ] })
@@ -43,6 +46,8 @@ async function mockApi(page: Page, runs: string[]) {
       return r.fulfill({ json: wantsTree && eq ? rows[0] ?? null : rows })
     }
     if (path.endsWith('/approval_route')) {
+      // 簽核設定's 指派表 reads a plant's routes in another shape; none here.
+      if (url.searchParams.get('plant_id')) return r.fulfill({ json: [] })
       const rows = eq ? ROUTES.filter((x) => x.id === eq) : ROUTES
       return r.fulfill({ json: eq ? rows[0] ?? null : rows })
     }
@@ -59,7 +64,7 @@ test('a 稽核人員 who runs FQ sees both plants’ 範本, edits only FQ’s, 
   await mockApi(page, [FQ.id])
   await page.goto('/')
   await expect(page.getByTestId('nav-templates')).toBeVisible()
-  await expect(page.getByTestId('nav-flows')).toBeVisible()
+  await expect(page.getByTestId('nav-signoff-settings')).toBeVisible()
   await expect(page.getByTestId('nav-launch')).toHaveCount(0)
 
   await page.goto('/admin/templates')
@@ -72,11 +77,14 @@ test('a 稽核人員 who runs FQ sees both plants’ 範本, edits only FQ’s, 
   await page.goto(`/admin/templates/${THEIRS}/edit`)
   await expect(page.getByTestId('editing-badge')).toHaveCount(0)
 
+  // 簽核設定 (Q164): each part of FQ's route has its 修改; SZ's is only to look at.
   await page.goto(`/admin/flows/${ROUTE_MINE}`)
-  await expect(page.getByTestId('start-editing')).toBeVisible()
+  await expect(page.getByTestId('signoff-route-title')).toContainText('FQ-02')
+  await expect(page.getByTestId('signoff-edit-branches')).toBeVisible()
   await page.goto(`/admin/flows/${ROUTE_THEIRS}`)
-  await expect(page.getByTestId('route-heading')).toBeVisible()
-  await expect(page.getByTestId('start-editing')).toHaveCount(0)
+  await expect(page.getByTestId('signoff-route-title')).toContainText('SZ-02')
+  await expect(page.getByTestId('signoff-edit-branches')).toHaveCount(0)
+  await expect(page.getByTestId('signoff-edit-merged')).toHaveCount(0)
 })
 
 test('the new-範本 dialog offers a 稽核人員 only his plants and no 全部廠區 switch', async ({ page }) => {
@@ -109,8 +117,9 @@ test('a 稽核人員 who runs no plant only looks: nothing to add, nothing to ed
   await expect(page.getByTestId('create-template')).toHaveCount(0)
   await page.goto(`/admin/templates/${MINE}`)
   await expect(page.getByTestId('start-editing')).toHaveCount(0)
-  await page.goto('/admin/flows')
-  await expect(page.getByTestId('create-route')).toHaveCount(0)
+  await page.goto(`/admin/flows/${ROUTE_MINE}`)
+  await expect(page.getByTestId('signoff-route-title')).toContainText('FQ-02')
+  await expect(page.getByTestId('signoff-edit-branches')).toHaveCount(0)
   await page.goto('/admin/assessing-units')
   await expect(page.getByTestId('add-unit')).toHaveCount(0)
 })

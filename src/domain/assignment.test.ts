@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { AssignableStep, AssignmentForm, AssignmentStep } from '../api/assignment'
 import {
   assignmentLayout,
-  assignmentPath,
   assignmentWriteError,
   assignmentYears,
   missingSteps,
@@ -90,10 +89,6 @@ describe('年度', () => {
     expect(parseAssignmentYear(null)).toBeNull()
     expect(parseAssignmentYear('')).toBeNull()
     expect(parseAssignmentYear('soon')).toBeNull()
-  })
-  it('leads to a plant’s 年度 or 下次發出', () => {
-    expect(assignmentPath('KH-HW', 'next')).toBe('/admin/assignment?plant=KH-HW&year=next')
-    expect(assignmentPath('FQ', 2026)).toBe('/admin/assignment?plant=FQ&year=2026')
   })
 })
 

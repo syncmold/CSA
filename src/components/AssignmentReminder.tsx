@@ -2,7 +2,7 @@ import { Button, Flex } from 'antd'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { AssignmentTodo, Vacancy } from '../api/assignment'
-import { assignmentPath } from '../domain/assignment'
+import { signoffPath } from '../domain/signoffSettings'
 import { stepLabel } from '../domain/signoff'
 import { useAssignmentTodo } from '../hooks/useAssignment'
 import { INK, palette, textSize } from '../theme'
@@ -31,8 +31,8 @@ function VacancyList({ vacancies }: { vacancies: Vacancy[] }) {
 const vacanciesOf = (row: AssignmentTodo): Vacancy[] =>
   row.pending.flatMap((p) => (p.vacated_emp_id ? [{ ...p, vacated_emp_id: p.vacated_emp_id, vacated_name: p.vacated_name ?? null }] : []))
 
-/** Where the reminder leads: the plant on 分派填寫人, on 下次發出 for its routes or the 年度 of an old 自評表 (Q147). */
-const assignmentLink = (row: AssignmentTodo) => assignmentPath(row.factory_code, row.year ?? 'next')
+/** Where the reminder leads: the plant on 簽核設定 (Q164), on 下次發出 for its routes or the 年度 of an old 自評表 (Q147). */
+const assignmentLink = (row: AssignmentTodo) => signoffPath(row.factory_code, { year: row.year ?? 'next' })
 
 /**
  * 首頁's 待分派 reminder (#101, Q147): for a 廠區管理員, a line per plant whose 簽核流程 still have 關卡 without a 簽核人

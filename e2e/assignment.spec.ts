@@ -1,12 +1,12 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { listedEmpIds, signInAsAuditAdmin } from './support/mockSession'
 
-// 分派填寫人 on issued 自評表 (#101, #102, Q116 (5)(6)(7); Q147): once the forms are out only a 稽核主管 assigns and
-// replaces (the reminder of forms issued before Q147 that still wait, the page, a pick, a 換人 and a 從缺); a 廠區管理員
-// sees who is on them and is reminded of the routes still to 分派 before the launch. Every /rest/v1 answer is made up
-// here, so no database or sign-in is needed; who may do what is the database's (tests/db/assignment.rls.test.ts). The
-// specs check what the page shows and what it sends. 分派 on the routes before the launch (下次發出, #223) is the last
-// spec here and, against the real database, e2e/assign-before-launch.spec.ts.
+// 指派 on issued 自評表 (#101, #102, Q116 (5)(6)(7); Q147), on 簽核設定's issued 年度 (Q164): once the forms are out only
+// a 稽核主管 assigns and replaces (the reminder of forms issued before Q147 that still wait, the page, a pick, a 換人 and a
+// 從缺); a 廠區管理員 sees who is on them and is reminded of the routes still to 指派 before the launch. Every /rest/v1
+// answer is made up here, so no database or sign-in is needed; who may do what is the database's
+// (tests/db/assignment.rls.test.ts). The specs check what the page shows and what it sends. 指派 on the routes before the
+// launch (下次發出) is against the real database: e2e/assign-before-launch.spec.ts and e2e/signoff-settings.spec.ts.
 
 const PLANT = { id: 'p1', factory_code: 'FQ', name: '福清富群' }
 const ROSTER = [
@@ -124,7 +124,7 @@ async function pick(page: Page, name: string) {
   await page.locator('.ant-select-dropdown').last().locator('.ant-select-item-option', { hasText: name }).click()
 }
 
-test('a 稽核主管 goes from the home reminder to 分派 and assigns the missing people of a form issued before Q147', async ({ page }) => {
+test('a 稽核主管 goes from the home reminder to 簽核設定 and assigns the missing people of a form issued before Q147', async ({ page }) => {
   const writes: Request[] = []
   const pickerReads: string[] = []
   await signInAsAuditAdmin(page)
@@ -132,15 +132,15 @@ test('a 稽核主管 goes from the home reminder to 分派 and assigns the missi
   await page.goto('/')
 
   await expect(page.getByTestId('assignment-reminder')).toContainText('FQ 福清富群 2026 年度還有 1 張自評表待指派')
-  // A numbered step of 發出表單, with no count (使用者 2026-11-24).
-  await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-assignment') })).toHaveText('3指派簽核人')
+  // A numbered step of 發出表單, with no count (使用者 2026-11-24); 簽核設定 since Q164.
+  await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-signoff-settings') })).toHaveText('2簽核設定')
   await page.getByTestId('assignment-reminder-link').click()
 
-  await expect(page.getByRole('heading', { name: '指派簽核人' })).toBeVisible()
-  // One 年度 and one 廠區: nothing to choose, but the bar under the title still names both, with the 截止日.
-  await expect(page.getByTestId('assignment-year')).toHaveText('2026')
-  await expect(page.getByTestId('assignment-plant')).toHaveText('FQ 福清富群')
-  await expect(page.getByTestId('assignment-choice-note')).toHaveText('截止日 2026-12-31')
+  await expect(page).toHaveURL(/\/admin\/signoff-settings\?plant=FQ&year=2026$/)
+  await expect(page.getByRole('heading', { name: '簽核設定' })).toBeVisible()
+  // One 廠區: named, nothing to choose; the 年度 the reminder was about.
+  await expect(page.getByTestId('signoff-year')).toContainText('2026 年度・已發出（簽核中）')
+  await expect(page.getByTestId('signoff-plant')).toHaveText('FQ 福清富群')
   await expect(page.getByTestId('assignment-tab-todo')).toHaveText('待指派 1')
   await expect(page.getByTestId('assignment-forms').getByRole('button')).toHaveCount(1)
   await expect(page.getByTestId('assignment-form-FQ-01.1')).toContainText('差 3 關')
@@ -166,7 +166,7 @@ test('someone not on the plant’s forms is found by their complete 工號 only;
   const pickerReads: string[] = []
   await signInAsAuditAdmin(page)
   await mockApi(page, writes, pickerReads)
-  await page.goto('/admin/assignment')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
   const quality = page.getByTestId('assign-branch-品保單位')
   const select = quality.getByTestId('plant-employee-select').first()
@@ -200,7 +200,7 @@ test('with OMS down someone already on the plant’s forms is assigned all the s
   const writes: Request[] = []
   await signInAsAuditAdmin(page)
   await mockApi(page, writes, [], assignedForms(), { omsDown: true })
-  await page.goto('/admin/assignment')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
   const quality = page.getByTestId('assign-branch-品保單位')
   const select = quality.getByTestId('plant-employee-select').first()
@@ -248,7 +248,7 @@ test('a signed 關卡 offers no 換人, one not signed yet does, including the o
   const writes: Request[] = []
   await signInAsAuditAdmin(page)
   await mockApi(page, writes)
-  await page.goto('/admin/assignment')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
   const sales = page.getByTestId('assign-branch-業務單位')
   await expect(sales).toContainText('已開始')
@@ -265,7 +265,7 @@ test('a signed 關卡 offers no 換人, one not signed yet does, including the o
 test('全部 lists the forms already assigned too', async ({ page }) => {
   await signInAsAuditAdmin(page)
   await mockApi(page)
-  await page.goto('/admin/assignment')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
   await page.getByTestId('assignment-tab-all').click()
   await expect(page.getByTestId('assignment-forms').getByRole('button')).toHaveCount(2)
@@ -281,22 +281,22 @@ test('with more than one 年度, the 年度 menu in the bar under the title swit
   }
   await signInAsAuditAdmin(page)
   await mockApi(page, [], [], [...assignedForms(), lastYear])
-  await page.goto('/admin/assignment')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
-  // Under the title, not at the right of it (使用者 2026-11-13); the 截止日 moves into the bar.
-  const bar = page.getByTestId('assignment-choice')
+  // Under the title, not at the right of it (使用者 2026-11-13).
+  const bar = page.getByTestId('signoff-choice')
   await expect(bar).toBeVisible()
-  const title = await page.getByRole('heading', { name: '指派簽核人' }).boundingBox()
+  const title = await page.getByRole('heading', { name: '簽核設定' }).boundingBox()
   const box = await bar.boundingBox()
   expect(box!.y).toBeGreaterThan(title!.y + title!.height)
-  await expect(page.getByTestId('assignment-choice-note')).toHaveText('截止日 2026-12-31。換年度，左邊的自評表清單跟著換。')
   // The one 廠區 is named as text, not hidden.
-  await expect(page.getByTestId('assignment-plant')).toHaveText('FQ 福清富群')
+  await expect(page.getByTestId('signoff-plant')).toHaveText('FQ 福清富群')
 
-  await page.getByTestId('assignment-year').click()
-  await pick(page, '2025')
-  await expect(page.getByTestId('assignment-choice-note')).toContainText('截止日 2025-12-31')
+  await page.getByTestId('signoff-year').click()
+  await pick(page, '2025 年度')
+  await expect(page).toHaveURL(/year=2025/)
   await expect(page.getByTestId('assignment-forms').getByRole('button')).toHaveCount(1)
+  await expect(page.getByTestId('assignment-forms')).toContainText('FQ-02')
 })
 
 test('a 廠區管理員 sees who is on the issued forms but gets no 換人, picker or 匯入; the reminder is about the routes (Q147)', async ({ page }) => {
@@ -305,65 +305,15 @@ test('a 廠區管理員 sees who is on the issued forms but gets no 換人, pick
   await page.goto('/')
 
   await expect(page.getByTestId('assignment-reminder')).toContainText('FQ 福清富群 還有 2 條簽核流程沒指派好簽核人，指派好才能發出自評表。')
-  await expect(page.getByTestId('assignment-reminder-link')).toHaveAttribute('href', '/admin/assignment?plant=FQ&year=next')
-  await page.goto('/admin/assignment')
+  await expect(page.getByTestId('assignment-reminder-link')).toHaveAttribute('href', '/admin/signoff-settings?plant=FQ')
+  await page.goto('/admin/signoff-settings?plant=FQ&year=2026')
 
   const sales = page.getByTestId('assign-branch-業務單位')
   await expect(sales.getByTestId('assign-step').nth(1)).toContainText('陳建宏')
   await expect(page.getByTestId('reassign')).toHaveCount(0)
   await expect(page.getByTestId('assign-branch-品保單位').getByTestId('plant-employee-select')).toHaveCount(0)
   await expect(page.getByTestId('assign-branch-品保單位').getByTestId('step-unassigned').first()).toHaveText('待指派')
-  await expect(page.getByTestId('assignment-hint')).toHaveText('發出後只有稽核主管能換人。')
+  await expect(page.getByTestId('assignment-hint')).toHaveText('發出後只有稽核主管與系統維護員能換人。')
   await expect(page.getByTestId('assignment-download')).toBeVisible()
   await expect(page.getByTestId('assignment-import')).toHaveCount(0)
-})
-
-/** A route as the page reads it for 下次發出 (Q147). */
-const routeRow = (id: string, code: string, plants: string[], steps: object[]) => ({
-  id, template: { code, name: `${code} 範本`, layout: 'control_activity', all_plants: false, template_plant: plants.map((factory_code) => ({ factory_code })) },
-  route_step: steps,
-})
-const routeStep = (position: number, name: string, branch: string | null, signer: string | null, link: string | null = null) => ({
-  id: `r${position}`, position, name, step_group: link ? 'audit_review' : 'plant', link, signer_emp_id: signer, branch: branch ? { name: branch } : null,
-})
-/** FQ-02 applies to FQ; FQ-09 only to another plant, so a launch to FQ would not issue it and it is left out. */
-const ROUTES = [
-  routeRow('route-2', 'FQ-02', ['FQ'], [
-    routeStep(1, '自行檢查人員－資材單位', '資材單位', 'FQ1021'),
-    routeStep(2, '部門主管－資材單位', '資材單位', null),
-    routeStep(3, '廠區經理人', null, null),
-    routeStep(4, '稽核主管', null, 'A001', 'audit_chief'),
-  ]),
-  routeRow('route-9', 'FQ-09', ['GT'], [routeStep(1, '自行檢查人員－資材單位', '資材單位', null)]),
-]
-
-test('下次發出 is the default while the plant has routes: 分派 writes the route, the 分派表 is the routes’ (Q147)', async ({ page }) => {
-  const writes: Request[] = []
-  await signInAsAuditAdmin(page)
-  await mockApi(page, writes, [], assignedForms(), { routes: ROUTES })
-  await page.goto('/admin/assignment')
-
-  await expect(page.getByTestId('assignment-year')).toContainText('下次發出')
-  await expect(page.getByTestId('assignment-choice-note')).toHaveText('下次發出（發起或補發）照這裡的人發出；每一關都指派好，那條流程才能發出。')
-  // Only the routes a launch would issue to FQ; 下載／匯入分派表 work on them too (#224, e2e/assignment-import.spec.ts).
-  await expect(page.getByTestId('assignment-forms').getByRole('button')).toHaveCount(1)
-  await expect(page.getByTestId('assignment-form-FQ-02')).toContainText('差 2 關')
-  await expect(page.getByTestId('assignment-download')).toBeVisible()
-  await expect(page.getByTestId('assignment-import')).toBeVisible()
-  await expect(page.getByTestId('assignment-open')).toHaveAttribute('href', '/admin/flows/route-2')
-
-  const material = page.getByTestId('assign-branch-資材單位')
-  await expect(material.getByTestId('assign-step').first()).toContainText('林怡君')
-  await material.getByTestId('assign-step').nth(1).getByTestId('plant-employee-select').click()
-  await pick(page, '陳建宏')
-  await expect.poll(() => writes[0]?.url()).toContain('/rpc/assign_route_signer')
-  expect(writes[0]!.postDataJSON()).toEqual({ p_route_step_id: 'r2', p_emp_id: 'FQ1008', p_emp_name: '陳建宏' })
-  // The 連動 稽核主管 is not here.
-  await expect(page.getByTestId('assignment-detail')).not.toContainText('A001')
-
-  // The issued 年度 is in the same menu, with its 分派表.
-  await page.getByTestId('assignment-year').click()
-  await pick(page, '2026')
-  await expect(page.getByTestId('assignment-choice-note')).toContainText('截止日 2026-12-31')
-  await expect(page.getByTestId('assignment-download')).toBeVisible()
 })

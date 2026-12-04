@@ -12,7 +12,7 @@ import { PageHeader } from '../components/PageHeader'
 import { YearBar } from '../components/YearBar'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
-import { assignmentPath } from '../domain/assignment'
+import { signoffPath } from '../domain/signoffSettings'
 import {
   candidateKey,
   candidateProblem,
@@ -382,13 +382,14 @@ function DepartedList({ departed }: { departed: DepartedSigner[] }) {
 }
 
 /**
- * How each kind of problem is shown: its colour (red: nothing to launch with; orange: a route to finish or 分派), and
- * where to go to fix it. 還沒分派 (Q147) goes to the plant's 下次發出 on 分派填寫人.
+ * How each kind of problem is shown: its colour (red: nothing to launch with; orange: a route to finish or 指派), and
+ * where to go to fix it: that 題庫's route on 簽核設定 (Q164), where it is made, fixed or 指派.
  */
+const toRoute = (c: LaunchCandidate) => signoffPath(c.factory_code, { template: c.template_id })
 const PROBLEM_VIEW = {
-  no_route: { ink: 'red', label: 'noRoute', fix: 'toFlows', to: () => '/admin/flows' },
-  not_ready: { ink: 'orange', label: 'notReady', fix: 'fixRoute', to: (c: LaunchCandidate) => `/admin/flows/${c.route_id}` },
-  unassigned: { ink: 'orange', label: 'unassigned', fix: 'toAssign', to: (c: LaunchCandidate) => assignmentPath(c.factory_code, 'next') },
+  no_route: { ink: 'red', label: 'noRoute', fix: 'toFlows', to: toRoute },
+  not_ready: { ink: 'orange', label: 'notReady', fix: 'fixRoute', to: toRoute },
+  unassigned: { ink: 'orange', label: 'unassigned', fix: 'toAssign', to: toRoute },
   no_coordinator: { ink: 'orange', label: 'noCoordinator', fix: 'toAccess', to: () => '/admin/access' },
 } as const
 

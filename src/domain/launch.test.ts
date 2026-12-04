@@ -186,10 +186,10 @@ describe('launchRefusal', () => {
       'launch:departedItem(FQ-02|KH-HW 高雄|廠區經理人|FQ9001)',
       'launch:departedLinkedItem(FQ-02|KH-HW 高雄|台北稽核人員|王（SS1）)',
     ])
-    // 分派 on the plant's routes, on 下次發出; a 連動關卡 follows 權限管理.
+    // 指派 on that 題庫's route, on 下次發出; a 連動關卡 follows 人員管理.
     expect(departed.map(departedFix)).toEqual([
-      { to: '/admin/assignment?plant=KH-HW&year=next', label: 'toAssignReplace' },
-      { to: '/admin/assignment?plant=KH-HW&year=next', label: 'toAssignReplace' },
+      { to: '/admin/signoff-settings?plant=KH-HW&template=t', label: 'toAssignReplace' },
+      { to: '/admin/signoff-settings?plant=KH-HW&template=t', label: 'toAssignReplace' },
       { to: '/admin/access', label: 'toAccessReplace' },
     ])
   })

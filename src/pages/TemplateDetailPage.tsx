@@ -42,6 +42,7 @@ import { useApprovalRoutes } from '../hooks/useApprovalRoutes'
 import { useAssessingUnits } from '../hooks/useAssessingUnits'
 import { useSettingsRights } from '../hooks/useMyAuditRole'
 import { usePlants } from '../hooks/usePlants'
+import { signoffPath } from '../domain/signoffSettings'
 import { useTemplateEditing, useTemplateTree } from '../hooks/useTemplates'
 import { NO_WRAP } from '../components/tableColumns'
 import { CARD_BODY_STYLE, CARD_STYLE, LINK_BUTTON, NOTE_BOX, palette, subheadingNameStyle, subheadingStyle, TABLE_MIN_WIDTH, textSize } from '../theme'
@@ -83,8 +84,8 @@ export function TemplateDetailPage({ editing: editPage = false }: { editing?: bo
   const plants = usePlants()
   const plantId = plants.data?.find((p) => p.factory_code === ownPlant)?.id
   const route = plantId ? routeFor(routes.data ?? [], id, plantId) : undefined
-  const routeLink = route && (
-    <Link to={`/admin/flows/${route.id}`} data-testid="to-route">
+  const routeLink = route && ownPlant && (
+    <Link to={signoffPath(ownPlant, { template: id })} data-testid="to-route">
       {t('templates.toRoute')}
     </Link>
   )

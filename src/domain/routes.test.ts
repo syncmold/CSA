@@ -13,10 +13,8 @@ import {
   reorderMerged,
   routeFor,
   routeLayout,
-  routesOfPlant,
   routeWriteError,
   signerLabel,
-  sortRoutes,
 } from './routes'
 
 const t = ((key: string, options?: Record<string, string>) =>
@@ -81,11 +79,11 @@ describe('routeWriteError', () => {
     expect(routeWriteError(t, { code: '22023' })).toBe('common:templates.errors.stale')
   })
 
-  it('shows words, not keys, through the 流程編輯器 own namespace', async () => {
+  it('shows words, not keys, through the flows namespace', async () => {
     const i18n = i18next.createInstance()
     await i18n.init({ lng: 'zh-TW', resources: { 'zh-TW': { common: zhTWCommon, flows: zhTWFlows } }, defaultNS: 'common', interpolation: { escapeValue: false } })
     const flowsT = i18n.getFixedT(null, 'flows')
-    expect(routeWriteError(flowsT, { code: '42501' })).toBe('只有稽核主管可以修改簽核流程')
+    expect(routeWriteError(flowsT, { code: '42501' })).toBe('你不能修改這一廠的簽核流程（稽核主管、系統維護員與負責這一廠的稽核人員可以）')
     expect(routeWriteError(flowsT, { code: '22023' })).toBe('畫面上的資料已過期，請重新整理後再試')
     expect(routeWriteError(flowsT, new Error('Failed to fetch'))).toBe('儲存失敗：Failed to fetch')
   })
@@ -121,21 +119,6 @@ describe('signerLabel', () => {
   })
 })
 
-describe('sortRoutes', () => {
-  const route = (id: string, code: string, plant: string) =>
-    ({ id, updated_at: '2026-10-01', template: { id: code, code, name: code }, plant: { id: plant, factory_code: plant, name: plant } }) as RouteSummary
-
-  it('groups by 範本 and then 廠區', () => {
-    const sorted = sortRoutes([route('a', '02', 'SY'), route('b', '01.1', 'FQ'), route('c', '02', 'FQ')])
-    expect(sorted.map((r) => r.id)).toEqual(['b', 'c', 'a'])
-  })
-
-  it('orders 範本 as the paper numbers them, 10.1 after 09 (Q111 codes)', () => {
-    const sorted = sortRoutes([route('a', 'GT-10.1', 'GT'), route('b', 'GT-09', 'GT'), route('c', 'GT-01.1', 'GT')])
-    expect(sorted.map((r) => r.template.code)).toEqual(['GT-01.1', 'GT-09', 'GT-10.1'])
-  })
-})
-
 describe('routeFor', () => {
   const route = (id: string, template: string, plant: string) =>
     ({ id, updated_at: '2026-10-01', template: { id: template, code: template, name: template }, plant: { id: plant, factory_code: plant, name: plant } }) as RouteSummary
@@ -149,13 +132,6 @@ describe('routeFor', () => {
   it('has none for a 範本 × 廠區 without a route', () => {
     expect(routeFor(routes, '02', 'GT')).toBeUndefined()
     expect(routeFor(routes, '03', 'FQ')).toBeUndefined()
-  })
-})
-
-describe('routesOfPlant', () => {
-  it('keeps the routes of one 廠區', () => {
-    const routes = [{ id: 'a', plant: { factory_code: 'GT' } }, { id: 'b', plant: { factory_code: 'TC' } }] as RouteSummary[]
-    expect(routesOfPlant(routes, 'GT').map((r) => r.id)).toEqual(['a'])
   })
 })
 

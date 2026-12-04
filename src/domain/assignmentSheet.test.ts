@@ -329,7 +329,7 @@ describe('下次發出: the 簽核流程 (Q147 (6))', () => {
     const sheets = await downloadedNext()
     expect(main(sheets)[0]![0]).toBe('SY 台北總公司｜2026 年度 指派表（下次發出）　　產生時間 2026-11-17 10:32　　第 1～3 列與 A、B 欄是系統讀取的依據，請勿修改')
     expect(system(sheets).slice(0, 5).map((r) => r.slice(0, 2))).toEqual([
-      ['格式版本', 'csa-assignment-v1'], ['廠區代碼', 'SY'], ['年度', '2026'], ['產生時間', '2026-11-17 10:32'], ['來源', 'CSA 指派簽核人頁・下次發出'],
+      ['格式版本', 'csa-assignment-v1'], ['廠區代碼', 'SY'], ['年度', '2026'], ['產生時間', '2026-11-17 10:32'], ['來源', 'CSA 簽核設定・下次發出'],
     ])
   })
 

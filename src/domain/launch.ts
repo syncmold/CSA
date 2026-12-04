@@ -3,7 +3,7 @@
 // checked and put the answers into words.
 import type { TFunction } from 'i18next'
 import type { Combo, DepartedSigner, LaunchCandidate, LaunchResult } from '../api/launch'
-import { assignmentPath } from './assignment'
+import { signoffPath } from './signoffSettings'
 import { stepLabel } from './signoff'
 
 /** Whether this 範本 × 廠區 has already been launched in `year` (once a year, Q119). */
@@ -175,11 +175,11 @@ export function departedLabel(t: TFunction, d: DepartedSigner): string {
 }
 
 /**
- * Where to replace someone who has left (Q147 (4)): a 連動關卡 follows 權限管理; any other is 分派 on the plant's route,
- * on 分派填寫人's 下次發出.
+ * Where to replace someone who has left (Q147 (4)): a 連動關卡 follows 人員管理; any other is 指派 on that 題庫's route,
+ * on 簽核設定's 下次發出 (Q164).
  */
-export function departedFix(d: Pick<DepartedSigner, 'link' | 'factory_code'>): { to: string; label: 'toAccessReplace' | 'toAssignReplace' } {
-  return d.link ? { to: '/admin/access', label: 'toAccessReplace' } : { to: assignmentPath(d.factory_code, 'next'), label: 'toAssignReplace' }
+export function departedFix(d: Pick<DepartedSigner, 'link' | 'factory_code' | 'template_id'>): { to: string; label: 'toAccessReplace' | 'toAssignReplace' } {
+  return d.link ? { to: '/admin/access', label: 'toAccessReplace' } : { to: signoffPath(d.factory_code, { template: d.template_id }), label: 'toAssignReplace' }
 }
 
 /**

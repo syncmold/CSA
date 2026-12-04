@@ -6,14 +6,15 @@ import type { PickerRow } from '../../exchange/core'
 import type { AssignableStep } from '../api/assignment'
 import { assignmentLayout, assignmentWriteError, missingSteps, type Entry } from '../domain/assignment'
 import { formatSigner, nameInBranch } from '../domain/signoff'
-import { useAssignRouteStep, useAssignStep } from '../hooks/useAssignment'
+import { useAssignStep } from '../hooks/useAssignment'
 import { useEmployees } from '../hooks/useEmployeeSearch'
 import { INK, palette, textSize } from '../theme'
 import { AssignmentBranchCard, StepSigner, type AssignContext } from './AssignmentBranchCard'
+import { warnPickNotes } from './pickNotes'
 import type { PickNote } from './PlantEmployeeSelect'
 import { useWriteToast } from './useWriteToast'
 
-// 指派簽核人's list and detail (#101, Q147), shared with 簽核設定's issued 年度 (Q159).
+// 簽核設定's issued 年度 (Q159, Q164; once 指派簽核人's, #101, Q147): that year's 自評表 and the chosen one's 關卡.
 
 type Tab = 'todo' | 'all'
 
@@ -21,17 +22,14 @@ type Tab = 'todo' | 'all'
 const PAD = { list: 14, detail: 16 }
 
 /**
- * The list of 簽核流程 or 自評表 (待指派 first when there are any) and the chosen one. Re-mounted per plant and 年度.
- * `onRoute`: the entries are routes (下次發出), assigned with assign_route_signer.
- *
- * `detailActions` (簽核設定, Q159): the 年度's 指派表 at the right of the chosen one's header, after 開啟自評表: with the
- * signers it fills in. Both columns' headers are then `headHeight` tall, as on 簽核設定's 下次發出.
+ * The 年度's 自評表 (待指派 first when there are any) and the chosen one, assigned with assign_step_signer. Re-mounted per
+ * plant and 年度. `detailActions`: the 年度's 指派表, at the right of the chosen one's header after 開啟自評表, with the
+ * signers it fills in. Both columns' headers are `headHeight` tall, as on 下次發出.
  */
 export function EntriesAndBranches({
   entries,
   heading,
   factoryCode,
-  onRoute,
   canChange,
   detailActions,
   headHeight,
@@ -39,10 +37,9 @@ export function EntriesAndBranches({
   entries: Entry[]
   heading: string
   factoryCode: string
-  onRoute: boolean
   canChange: boolean
   detailActions?: ReactNode
-  headHeight?: number
+  headHeight: number
 }) {
   const { t } = useTranslation('assignment')
   const todo = entries.filter((e) => missingSteps(e.steps) > 0)
@@ -54,10 +51,10 @@ export function EntriesAndBranches({
   const chosen = entries.find((e) => e.id === chosenId) ?? listed[0]
   return (
     <Row gutter={[14, 14]} align="top">
-      <Col xs={24} xl={headHeight ? 8 : 7}>
+      <Col xs={24} xl={8}>
         <Card style={{ overflow: 'hidden' }} styles={{ body: { padding: 0 } }}>
           {/*
-            The heading and the two tabs share one row, underlined like 範本管理's (#120), and wrap rather than fold
+            The heading and the two tabs share one row, underlined like 題庫管理's (#120), and wrap rather than fold
             into 「⋯」 when the column is narrow (English at 1200px); the rows run to the card's edges.
           */}
           <Flex wrap align="center" gap="0 20px" style={{ paddingInline: PAD.list, borderBottom: `1px solid ${palette.border}`, minHeight: headHeight }}>
@@ -78,8 +75,8 @@ export function EntriesAndBranches({
           </Flex>
         </Card>
       </Col>
-      <Col xs={24} xl={headHeight ? 16 : 17}>
-        {chosen && <EntryDetail entry={chosen} factoryCode={factoryCode} onRoute={onRoute} canChange={canChange} actions={detailActions} headHeight={headHeight} />}
+      <Col xs={24} xl={16}>
+        {chosen && <EntryDetail entry={chosen} factoryCode={factoryCode} canChange={canChange} actions={detailActions} headHeight={headHeight} />}
       </Col>
     </Row>
   )
@@ -146,29 +143,26 @@ const BRANCH_GRID: CSSProperties = {
   alignItems: 'start',
 }
 
-/** What the detail says above the 分流: how 指派 works here, or that only a 稽核主管 replaces anyone once the forms are out. */
-const hintKey = (onRoute: boolean, canChange: boolean) => (onRoute ? 'hintNext' : canChange ? 'hint' : 'hintReadOnly')
+/** What the detail says above the 分流: how 指派 works here, or that once the forms are out only a 稽核主管 or 系統維護員 replaces anyone. */
+const hintKey = (canChange: boolean) => (canChange ? 'hint' : 'hintReadOnly')
 
 function EntryDetail({
   entry,
   factoryCode,
-  onRoute,
   canChange,
   actions,
   headHeight,
 }: {
   entry: Entry
   factoryCode: string
-  onRoute: boolean
   canChange: boolean
   actions?: ReactNode
-  headHeight?: number
+  headHeight: number
 }) {
   const { t } = useTranslation('assignment')
   const { branches, merged } = assignmentLayout(entry.steps)
-  const assignRoute = useAssignRouteStep()
   const assignIssued = useAssignStep()
-  const { holder, withToast, messageApi } = useWriteToast((error) => assignmentWriteError(t, error, !onRoute))
+  const { holder, withToast, messageApi } = useWriteToast((error) => assignmentWriteError(t, error))
   const people = useEmployees(entry.steps.flatMap((s) => s.signer_emp_id ?? []))
 
   const context: AssignContext = {
@@ -176,10 +170,8 @@ function EntryDetail({
     canChange,
     person: (empId) => formatSigner(people.data?.get(empId)?.name, empId),
     onAssign: async (step: AssignableStep, row: PickerRow, notes: PickNote[]) => {
-      const assigned = await withToast((onRoute ? assignRoute : assignIssued).run(step.id, row.emp_id, row.name))
-      // What OMS pointed out about them (or that it could not be asked): said once they are on the 關卡.
-      const person = formatSigner(row.name, row.emp_id)
-      if (assigned) for (const note of notes) void messageApi.warning(t(`picker.assigned.${note}`, { person, plant: factoryCode, home: row.factory_code }), 8)
+      const assigned = await withToast(assignIssued.run(step.id, row.emp_id, row.name))
+      if (assigned) warnPickNotes(messageApi, t, row, notes, factoryCode)
       return assigned
     },
   }
@@ -210,7 +202,7 @@ function EntryDetail({
       {holder}
       <Flex vertical gap={12}>
         <Typography.Text style={{ color: palette.textTertiary, fontSize: textSize(13) }} data-testid="assignment-hint">
-          {t(hintKey(onRoute, canChange))}
+          {t(hintKey(canChange))}
         </Typography.Text>
         <div style={BRANCH_GRID}>
           {branches.map((branch) => (

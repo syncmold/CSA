@@ -110,7 +110,7 @@ i18n.addResourceBundle('en', 'assignment', enAssignment)
 i18n.addResourceBundle('zh-TW', 'tplmgmt', zhTWTplmgmt)
 i18n.addResourceBundle('en', 'tplmgmt', enTplmgmt)
 
-// 簽核設定（簽核流程管理＋指派簽核人合併頁，2026-11-30 起的測試頁籤）
+// 簽核設定（簽核流程管理＋指派簽核人合併頁，Q159；Q164 起取代那兩頁）
 i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)
 i18n.addResourceBundle('en', 'signoffSettings', enSignoffSettings)
 

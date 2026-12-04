@@ -6,8 +6,8 @@ import writeXlsxFile from 'write-excel-file/node'
 import { admin, insertRow, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
 import { actAs, type Person } from './support/mainFlow'
 
-// 分派表匯入到簽核流程（Q147 (6)，#224），對真實的 Postgres＋PostgREST：廠區管理員在分派填寫人的「下次發出」下載本廠流程的
-// 分派表，填好工號再匯入 → 流程上的人寫好、發起檢查通過；稽核主管在下次發出也能匯入。只有 OMS 比對
+// 指派表匯入到簽核流程（Q147 (6)，#224；Q164 起在簽核設定），對真實的 Postgres＋PostgREST：廠區管理員在簽核設定的「下次發出」
+// 下載本廠流程的指派表，填好工號再匯入 → 流程上的人寫好、發起檢查通過；稽核主管在下次發出也能匯入。只有 OMS 比對
 // （/csa/exchange/oms-match）在瀏覽器裡換成假的：每個工號都對得上。沒有發起年度，所以不用年度區間。
 
 const RUN = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase()
@@ -75,7 +75,7 @@ const routeSigners = async () =>
     ]),
   )
 
-/** Downloads 下次發出's 分派表, writes the 工號 into row 4 (the one 範本), and uploads it. */
+/** Downloads 下次發出's 指派表, writes the 工號 into row 4 (the one 範本), and uploads it. */
 async function importSheet(page: Page, people: { self?: string; chief?: string; manager?: string }) {
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('assignment-download').click()])
   const sheets = await readXlsxFile(readFileSync(await file.path()))
@@ -92,31 +92,31 @@ async function importSheet(page: Page, people: { self?: string; chief?: string; 
   await page.getByTestId('assignment-import-file').setInputFiles({ name: file.suggestedFilename(), mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: blob })
   await expect(page.getByTestId('import-check-4')).toHaveAttribute('data-mark', 'ok')
   await page.getByTestId('import-confirm').click()
-  await expect(page.getByTestId('assignment-imported')).toBeVisible()
+  await expect(page.getByTestId('signoff-imported')).toBeVisible()
 }
 
 test('廠區管理員下載下次發出的分派表、填好匯入：寫到流程，發起檢查通過；稽核主管也能匯入換人', async ({ page }) => {
   await fakeOmsMatch(page)
 
   await actAs(page, PEOPLE.coordinator)
-  await page.goto(`/admin/assignment?plant=${FACTORY}&year=next`)
-  await expect(page.getByTestId('assignment-year')).toHaveText('下次發出')
-  await expect(page.getByTestId(`assignment-form-${RUN}T`)).toContainText('差 3 關')
+  await page.goto(`/admin/signoff-settings?plant=${FACTORY}&template=${ID.template}`)
+  await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
+  await expect(page.getByTestId(`signoff-row-${RUN}T`)).toContainText('待指派')
   await importSheet(page, { self: PEOPLE.checker.empId, chief: PEOPLE.manager.empId, manager: PEOPLE.plantManager.empId.toLowerCase() })
-  await expect(page.getByTestId('assignment-imported')).toContainText('寫入 3 格')
+  await expect(page.getByTestId('signoff-imported')).toContainText('寫入 3 格')
 
   expect(await routeSigners()).toMatchObject({
     [`自行檢查人員－${UNIT}`]: PEOPLE.checker.empId, [`部門主管－${UNIT}`]: PEOPLE.manager.empId, 廠區經理人: PEOPLE.plantManager.empId,
   })
-  // 畫面跟著重新整理：這條流程分派好了。
-  await expect(page.getByTestId(`assignment-form-${RUN}T`)).toContainText('已指派')
+  // 畫面跟著重新整理：這條流程指派好了。
+  await expect(page.getByTestId(`signoff-row-${RUN}T`)).toContainText('已就緒')
   const route = ok(await chief.from('approval_route').select('launch_check').eq('id', ID.route!).single()) as { launch_check: { ready: boolean } }
   expect(route.launch_check.ready).toBe(true)
 
   // 稽核主管在下次發出也能匯入：換掉部門主管。
   await actAs(page, PEOPLE.chief)
-  await page.goto(`/admin/assignment?plant=${FACTORY}&year=next`)
+  await page.goto(`/admin/signoff-settings?plant=${FACTORY}`)
   await importSheet(page, { chief: PEOPLE.newcomer.empId })
-  await expect(page.getByTestId('assignment-imported')).toContainText('寫入 1 格')
+  await expect(page.getByTestId('signoff-imported')).toContainText('寫入 1 格')
   expect((await routeSigners())[`部門主管－${UNIT}`]).toBe(PEOPLE.newcomer.empId)
 })

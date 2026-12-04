@@ -215,7 +215,7 @@ export function systemRows(sheet: AssignmentSheet): (string | number | null)[][]
     ['廠區代碼', sheet.factoryCode],
     ['年度', String(sheet.year)],
     ['產生時間', sheet.generatedAt],
-    ['來源', sheet.next ? 'CSA 指派簽核人頁・下次發出' : 'CSA 指派簽核人頁'],
+    ['來源', sheet.next ? 'CSA 簽核設定・下次發出' : 'CSA 簽核設定'],
     [null],
     ['欄', '自評單位', '關卡'],
     ...sheet.layout.columns.map((c, i) => [columnLetter(i + 2), c.unit ?? c.step, c.step]),

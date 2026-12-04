@@ -194,7 +194,7 @@ test('the 管理員帳號, on no list, manages access like a 系統維護員; it
   await fakeOmsRoster(page)
   await actAsAdminAccount(page)
   // Its role is 系統維護員, so it gets every page (Q129).
-  for (const shown of ['nav-launch', 'nav-assignment']) await expect(page.getByTestId(shown), shown).toBeVisible()
+  for (const shown of ['nav-launch', 'nav-signoff-settings']) await expect(page.getByTestId(shown), shown).toBeVisible()
   await page.getByTestId('nav-access').click()
   await expect(page).toHaveURL(/\/admin\/access$/)
   // Not an employee: it is not among the people on the list.
@@ -247,7 +247,7 @@ test('a 系統維護員 adds one 稽核主管 at a time: two pasted 工號 are r
 
 test('a 系統維護員 gets every page a 稽核主管 does, 年度發起 and 分派 included, and the 範本 buttons (Q129)', async ({ page }) => {
   await actAs(page, MAINT)
-  for (const shown of ['nav-home', 'nav-templates', 'nav-flows', 'nav-launch', 'nav-assignment', 'nav-access', 'nav-records', 'nav-tracking']) {
+  for (const shown of ['nav-home', 'nav-templates', 'nav-signoff-settings', 'nav-launch', 'nav-access', 'nav-records', 'nav-tracking']) {
     await expect(page.getByTestId(shown), shown).toBeVisible()
   }
   await page.goto('/admin/templates')
@@ -256,9 +256,10 @@ test('a 系統維護員 gets every page a 稽核主管 does, 年度發起 and �
   await page.goto(`/admin/templates/${fq02}`)
   await expect(page.getByTestId('template-heading')).toContainText('FQ-02')
   await expect(page.getByTestId('start-editing')).toBeVisible()
+  // The route's old address lands on 簽核設定 (Q164), where each part has its 修改.
   await page.goto(`/admin/flows/${routeId}`)
-  await expect(page.getByTestId('route-heading')).toContainText(PLANT_NAME)
-  await expect(page.getByTestId('start-editing')).toBeVisible()
+  await expect(page.getByTestId('signoff-route-title')).toContainText('FQ-02', { timeout: 20_000 })
+  await expect(page.getByTestId('signoff-edit-branches')).toBeVisible()
 })
 
 test('a 稽核主管 lets no one in and sets no role (Q150): no 加入人員 or 編輯, but 廠區權限 for whoever may run a plant', async ({ page }) => {
@@ -388,11 +389,11 @@ test('廠區權限 of a 一般使用者 has two groups: a 稽核主管 sees the 
     return { role: me.audit_role, views: me.viewer_plant_ids, runs: runs.map((p) => p.plant_id) }
   }
   try {
-    // 他只有檢視廠區、不負責廠區：選單有進度追蹤（看的是檢視廠區，不是角色），沒有指派簽核人。
+    // 他只有檢視廠區、不負責廠區：選單有進度追蹤（看的是檢視廠區，不是角色），沒有簽核設定。
     const head = await browser.newPage()
     await actAs(head, HEAD)
     await expect(head.getByTestId('nav-tracking')).toBeVisible()
-    await expect(head.getByTestId('nav-assignment')).toHaveCount(0)
+    await expect(head.getByTestId('nav-signoff-settings')).toHaveCount(0)
     await expect(head.getByTestId('nav-access')).toHaveCount(0)
     await head.close()
 
