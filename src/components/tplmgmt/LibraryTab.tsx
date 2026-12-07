@@ -1,5 +1,5 @@
 import { App, Button, Form, Input, Modal, Select } from 'antd'
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import type { TemplateComponent } from '../../api/templates'
@@ -13,6 +13,8 @@ import { CHEVRON, FoldHead, formatDate, SMALL, StatusBar, StatusTag, useFolded }
 
 const STATES: readonly VersionStatus[] = ['editing', 'pending', 'effective', 'retired']
 const PENDING = 'pending'
+/** The name column's left padding; a 作業循環's templates indent inside the name's share instead. */
+const ROW_PAD = 10
 
 interface Props {
   categories: Category[]
@@ -25,17 +27,18 @@ interface Props {
 }
 
 /**
- * 範本版本庫 (Q158 (7)): every template under its 組成要素 (控制作業 further under its 作業循環), and under each
- * template its versions. A template's row is only a heading: the way in is a version's row, so a person always knows
- * which version they opened, and it is the version that says which years it was launched in (使用者 2026-12-02). Nothing
+ * 範本版本庫 (Q158 (7)): every template under its 組成要素 (控制作業 further under its 作業循環), one row a template
+ * (使用者 2026-12-07, so more of them fit on a screen): the template's code and name on the row of its newest version,
+ * its older versions folded under it. The way in is still a version's row, so a person always knows which version they
+ * opened, and it is the version that says which years it was launched in (使用者 2026-12-02). Nothing
  * here follows the 年度 of 範本選用. Pills filter one 組成要素, or the templates waiting for approval; the filter lives in
  * the URL (`?comp=`), so coming back from a template keeps it.
  */
 export function LibraryTab({ categories, templates, launches, approves, canAdd }: Props) {
   const { t } = useTranslation('tplmgmt')
   const [comp, setComp] = useUrlParam('comp')
-  // Versions show from the start; a template can be closed to its heading, for the moment only.
-  const [closed, setClosed] = useState<Record<string, boolean>>({})
+  // A template's older versions stay folded under its row; opened for the moment only.
+  const [open, setOpen] = useState<Record<string, boolean>>({})
   const launchedIn = launchYearsIndex(launches)
   // Each 組成要素 folds to its heading (使用者 2026-12-01); for the moment only, as on 範本選用.
   const { folded, toggle: toggleFold } = useFolded()
@@ -80,9 +83,9 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
                 key={tpl.id}
                 tpl={tpl}
                 indent={c.cycle ? 44 : 28}
-                expanded={onlyPending || !closed[tpl.id]}
+                expanded={onlyPending || !!open[tpl.id]}
                 // The 待核定 filter opens every template it lists; there is nothing to close then.
-                onToggle={onlyPending ? undefined : () => setClosed((was) => ({ ...was, [tpl.id]: !was[tpl.id] }))}
+                onToggle={onlyPending ? undefined : () => setOpen((was) => ({ ...was, [tpl.id]: !was[tpl.id] }))}
                 launchedIn={(no) => launchedIn(tpl.id, no)}
               />
             ))),
@@ -98,7 +101,13 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
             folded={isFolded}
             onToggle={() => toggleFold(g.component)}
             testId={`tpl-lib-fold-${g.component}`}
-            extra={isFolded && <span className="tpl-fold-count" style={SMALL}>{t('library.foldedCount', { count: inGroup })}</span>}
+            extra={
+              isFolded && (
+                <span className="tpl-fold-count" style={SMALL}>
+                  {t('library.foldedCount', { count: inGroup })}
+                </span>
+              )
+            }
           />
         </td>
       </tr>
@@ -121,14 +130,15 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
         )}
       </div>
       <div className="tpl-scroll">
-        <table className="tpl-table" data-testid="tpl-library">
+        {/* Fixed widths: the name column gets whatever the screen has left; every other column fits in two lines. */}
+        <table className="tpl-table" style={{ tableLayout: 'fixed' }} data-testid="tpl-library">
           <thead>
             <tr>
               <th>{t('library.codeName')}</th>
-              <th style={{ width: 130 }}>{t('library.currentStatus')}</th>
-              <th style={{ width: 300 }}>{t('library.dates')}</th>
-              <th style={{ width: 260 }}>{t('library.launchedYears')}</th>
-              <th style={{ width: 160 }}>{t('library.lastModified')}</th>
+              <th style={{ width: 84 }}>{t('library.currentStatus')}</th>
+              <th style={{ width: 190 }}>{t('library.dates')}</th>
+              <th style={{ width: 140 }}>{t('library.launchedYears')}</th>
+              <th style={{ width: 140 }}>{t('library.lastModified')}</th>
             </tr>
           </thead>
           <tbody>{rows}</tbody>
@@ -137,7 +147,9 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
       <StatusBar
         left={
           <>
-            {STATES.map((s) => <StatusTag key={s} status={s} />)}
+            {STATES.map((s) => (
+              <StatusTag key={s} status={s} />
+            ))}
             <span className="tpl-sb-note">{t('library.legendNote')}</span>
           </>
         }
@@ -160,58 +172,114 @@ interface RowsProps {
 function TemplateRows({ tpl, indent, expanded, onToggle, launchedIn }: RowsProps) {
   const { t } = useTranslation('tplmgmt')
   const navigate = useNavigate()
-  return (
-    <Fragment>
+  const [newest, ...older] = [...tpl.tpl_version].reverse()
+  const head = (
+    // 作業循環 indents its templates inside the name's own area, so every version starts at the same place (使用者 2026-12-07).
+    <span className="tpl-tname" style={{ paddingLeft: indent - 28 }}>
+      {older.length > 0 && onToggle ? (
+        <button
+          type="button"
+          className="tpl-tfold"
+          aria-expanded={expanded}
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggle()
+          }}
+          title={t(expanded ? 'library.collapse' : 'library.expand')}
+          data-testid={`tpl-fold-${tpl.code}`}
+        >
+          {CHEVRON}
+        </button>
+      ) : (
+        <span className="tpl-tfold" aria-hidden />
+      )}
+      <b className="tpl-tcode">{tpl.code}</b>
+      <b className="tpl-tlabel">{tpl.name}</b>
+      <span className="tpl-tcount" style={SMALL}>
+        {t('library.versionCount', { count: tpl.tpl_version.length })}
+      </span>
+    </span>
+  )
+  if (!newest) {
+    return (
       <tr className="tpl-trow" data-testid={`tpl-row-${tpl.code}`}>
-        <td colSpan={5} style={{ paddingLeft: indent - 18 }}>
-          <button type="button" className="tpl-tname" aria-expanded={expanded} disabled={!onToggle} onClick={onToggle} title={t(expanded ? 'library.collapse' : 'library.expand')}>
-            {CHEVRON}
-            <span>
-              {tpl.code}　{tpl.name}
-            </span>
-            <span className="tpl-tcount" style={SMALL}>{t('library.versionCount', { count: tpl.tpl_version.length })}</span>
-          </button>
+        <td colSpan={5} style={{ paddingLeft: ROW_PAD }}>
+          {head}
         </td>
       </tr>
-      {expanded &&
-        [...tpl.tpl_version].reverse().map((v) => {
-          const years = launchedIn(v.no)
-          const link = `/admin/template-mgmt/${tpl.id}?no=${v.no}`
-          return (
-            // The whole row opens the version; the link in it is the same way in for the keyboard.
-            <tr key={v.id} className="tpl-vrow" onClick={() => navigate(link)} data-testid={`tpl-vrow-${tpl.code}-${v.no}`}>
-              <td style={{ paddingLeft: indent + 22 }}>
-                <Link to={link} onClick={(e) => e.stopPropagation()}>
-                  <b>{t('versionNo', { no: v.no })}</b>
-                </Link>
-                {v.note && <span style={{ marginLeft: 10 }}>{v.note}</span>}
-              </td>
-              <td>
-                <StatusTag status={v.status} />
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                {[
-                  v.from_no === null ? t('detail.created', { date: formatDate(v.created_at) }) : t('detail.copiedFrom', { no: v.from_no }),
-                  v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
-                  v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
-                ]
-                  .filter(Boolean)
-                  .join('．')}
-              </td>
-              <td data-testid="tpl-vrow-years">
-                {years.length ? (
-                  years.map((y) => t('library.launchedYear', { year: y.year, forms: y.count })).join('、')
-                ) : (
-                  <span className="tpl-never">{t('library.neverLaunched')}</span>
-                )}
-              </td>
-              <td>
-                <LastModifiedCell row={v} />
-              </td>
-            </tr>
-          )
-        })}
+    )
+  }
+  return (
+    <Fragment>
+      <VersionRow tpl={tpl} v={newest} lead={head} launchedIn={launchedIn} onOpen={navigate} />
+      {expanded && older.map((v) => <VersionRow key={v.id} tpl={tpl} v={v} launchedIn={launchedIn} onOpen={navigate} />)}
     </Fragment>
+  )
+}
+
+interface VersionRowProps {
+  tpl: TemplateRow
+  v: TemplateRow['tpl_version'][number]
+  /** The template's own code and name, on the row of its newest version (使用者 2026-12-07: one row a template). */
+  lead?: ReactNode
+  launchedIn: (versionNo: number) => LaunchYear[]
+  onOpen: (link: string) => void
+}
+
+function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
+  const { t } = useTranslation('tplmgmt')
+  const years = launchedIn(v.no)
+  const link = `/admin/template-mgmt/${tpl.id}?no=${v.no}`
+  return (
+    // The whole row opens the version; the link in it is the same way in for the keyboard.
+    <tr className={lead ? 'tpl-vrow tpl-vrow-main' : 'tpl-vrow'} onClick={() => onOpen(link)} data-testid={`tpl-vrow-${tpl.code}-${v.no}`}>
+      <td style={{ paddingLeft: ROW_PAD }}>
+        {/* The version in a fixed width at the right of the column, the name in the rest, so the versions line up down the table;
+            an older version's row leaves the name's share empty. Too narrow for both, the version goes under the name. */}
+        <div className="tpl-vbox">
+          <div className="tpl-vline">
+            {lead ?? <span />}
+            <span>
+              <Link to={link} onClick={(e) => e.stopPropagation()}>
+                <b>{t('versionNo', { no: v.no })}</b>
+              </Link>
+              {v.note && <span style={{ marginLeft: 10 }}>{v.note}</span>}
+            </span>
+          </div>
+        </div>
+      </td>
+      <td>
+        <StatusTag status={v.status} />
+      </td>
+      <td>
+        {/* Each date stays whole; on a narrow screen they break between them, so the name column keeps its room. */}
+        {[
+          v.from_no === null ? t('detail.created', { date: formatDate(v.created_at) }) : t('detail.copiedFrom', { no: v.from_no }),
+          v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
+          v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
+        ]
+          .filter(Boolean)
+          .map((part, i, all) => (
+            <Fragment key={i}>
+              <span style={{ whiteSpace: 'nowrap' }}>
+                {part}
+                {i < all.length - 1 && '．'}
+              </span>
+              <wbr />
+            </Fragment>
+          ))}
+      </td>
+      <td data-testid="tpl-vrow-years">
+        {years.length ? (
+          years.map((y) => t('library.launchedYear', { year: y.year, forms: y.count })).join('、')
+        ) : (
+          <span className="tpl-never">{t('library.neverLaunched')}</span>
+        )}
+      </td>
+      <td>
+        <LastModifiedCell row={v} />
+      </td>
+    </tr>
   )
 }
 

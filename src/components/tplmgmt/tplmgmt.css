@@ -73,13 +73,13 @@
 .tpl-booktab:hover {
   color: var(--tpl-sel-ink);
 }
-.tpl-booktab[aria-current='page'] {
+.tpl-booktab[aria-current="page"] {
   background: var(--tpl-primary);
   border-color: var(--tpl-primary);
   color: var(--tpl-surface);
   font-weight: 600;
 }
-.tpl-booktab[aria-current='page'] .tpl-booktab-badge {
+.tpl-booktab[aria-current="page"] .tpl-booktab-badge {
   background: var(--tpl-surface);
 }
 .tpl-booktab-badge {
@@ -115,13 +115,13 @@
 .tpl-pill:hover {
   background: var(--tpl-head);
 }
-.tpl-pill[aria-pressed='true'] {
+.tpl-pill[aria-pressed="true"] {
   background: var(--tpl-sel-bg);
   border-color: var(--tpl-sel-line);
   color: var(--tpl-sel-ink);
   font-weight: 600;
 }
-.tpl-pill[aria-pressed='true'] .tpl-num {
+.tpl-pill[aria-pressed="true"] .tpl-num {
   color: inherit;
 }
 .tpl-pill.tpl-todo {
@@ -132,7 +132,7 @@
 .tpl-pill.tpl-todo .tpl-num {
   color: inherit;
 }
-.tpl-pill.tpl-todo[aria-pressed='true'] {
+.tpl-pill.tpl-todo[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px var(--tpl-orange);
 }
 
@@ -494,7 +494,7 @@ button.tpl-cell:hover {
   line-height: 1.6;
   color: var(--tpl-ink);
 }
-.tpl-vcard[aria-current='true'] {
+.tpl-vcard[aria-current="true"] {
   border: 2px solid var(--tpl-sel-ink);
   padding: 9px 13px;
   background: var(--tpl-sel-faint);
@@ -587,13 +587,13 @@ button.tpl-cell:hover {
   font-weight: 700;
   color: var(--tpl-red);
 }
-.tpl-plant-pill[aria-pressed='true'],
-.tpl-plant-pill.tpl-has-own[aria-pressed='true'] {
+.tpl-plant-pill[aria-pressed="true"],
+.tpl-plant-pill.tpl-has-own[aria-pressed="true"] {
   background: var(--tpl-primary);
   border-color: var(--tpl-primary);
   color: var(--tpl-surface);
 }
-.tpl-plant-pill[aria-pressed='true'] .tpl-own-num {
+.tpl-plant-pill[aria-pressed="true"] .tpl-own-num {
   color: inherit;
 }
 .tpl-utable td {
@@ -660,37 +660,82 @@ button.tpl-cell:hover {
   color: var(--tpl-primary);
 }
 
-/* 範本版本庫: a template's row is a heading over its versions, not a way in (使用者 2026-12-02); a version's row is. */
+/* 範本版本庫: one row a template, its newest version (使用者 2026-12-07); older versions fold under it. */
 .tpl-table tr.tpl-trow td {
   font-weight: 600;
   color: var(--tpl-ink);
 }
 .tpl-tname {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  color: var(--tpl-ink);
+}
+.tpl-tname .tpl-tfold {
+  align-self: center;
+  flex: none;
+}
+.tpl-tname .tpl-tcode {
+  flex: none;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.tpl-tname .tpl-tlabel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* At the right edge of the name's share, so it too lines up down the table. */
+.tpl-tname .tpl-tcount {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-weight: 400;
+  color: var(--tpl-ink3);
+  white-space: nowrap;
+}
+.tpl-tfold {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
   border: 0;
   background: none;
   padding: 0;
-  font: inherit;
-  color: inherit;
+  color: var(--tpl-ink3);
   cursor: pointer;
-  text-align: left;
 }
-.tpl-tname:disabled {
-  cursor: default;
-}
-.tpl-tname .tpl-tcount {
-  margin-left: 8px;
-  font-weight: 400;
-  color: var(--tpl-ink3);
-}
-.tpl-tname svg {
-  color: var(--tpl-ink3);
+.tpl-tfold svg {
   transition: transform 0.15s;
 }
-.tpl-tname[aria-expanded='true'] svg {
+.tpl-tfold[aria-expanded="true"] svg {
   transform: rotate(90deg);
+}
+.tpl-vbox {
+  container-type: inline-size;
+}
+.tpl-vline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 16em);
+  column-gap: 24px;
+  align-items: baseline;
+}
+@container (max-width: 520px) {
+  .tpl-vline {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  /* Past the chevron, under the template's code. */
+  .tpl-vline > :last-child {
+    padding-left: 18px;
+  }
+}
+.tpl-table tr.tpl-vrow.tpl-vrow-main td {
+  background: none;
+}
+.tpl-table tr.tpl-vrow.tpl-vrow-main:hover td {
+  background: var(--tpl-sel-faint);
 }
 .tpl-table tr.tpl-vrow .tpl-never {
   color: var(--tpl-ink3);
