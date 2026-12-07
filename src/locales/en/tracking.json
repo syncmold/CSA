@@ -4,8 +4,6 @@
   "title": "Progress tracking",
   "filters": {
     "year": "Year",
-    "company": "Company",
-    "allCompanies": "All companies",
     "plant": "Plants",
     "allPlants": "All plants",
     "status": "Status"

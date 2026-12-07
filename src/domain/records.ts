@@ -11,13 +11,12 @@ export const RECORD_STATUS_TABS: readonly RecordStatusTab[] = ['all', 'in_progre
 export interface RecordFilter {
   /** null: every 年度 (the default) */
   year: number | null
-  companyId: string | null
   plantIds: string[]
   /** Typed 範本編號 or 名稱, any part of either. */
   template: string
 }
 
-export const NO_RECORD_FILTER: RecordFilter = { year: null, companyId: null, plantIds: [], template: '' }
+export const NO_RECORD_FILTER: RecordFilter = { year: null, plantIds: [], template: '' }
 
 /** The rows under the filters, every 狀態: the 狀態 tabs count these. */
 export function filterRecords(rows: AssessmentRecord[], filter: RecordFilter): AssessmentRecord[] {
@@ -25,7 +24,6 @@ export function filterRecords(rows: AssessmentRecord[], filter: RecordFilter): A
   return rows.filter(
     (r) =>
       (filter.year === null || r.year === filter.year) &&
-      (filter.companyId === null || r.company_id === filter.companyId) &&
       (filter.plantIds.length === 0 || filter.plantIds.includes(r.plant_id)) &&
       (!q || r.template_code.toLowerCase().includes(q) || r.template_name.toLowerCase().includes(q)),
   )

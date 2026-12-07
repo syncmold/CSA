@@ -4,8 +4,6 @@
   "title": "進度追蹤",
   "filters": {
     "year": "年度",
-    "company": "公司",
-    "allCompanies": "全部公司",
     "plant": "廠區（可多選）",
     "allPlants": "全部廠區",
     "status": "狀態"

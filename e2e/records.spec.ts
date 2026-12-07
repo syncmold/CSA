@@ -213,14 +213,14 @@ test('on a phone 自評表紀錄 is a list of cards under two rows of filters, n
   await page.getByTestId('records-expand-all').click()
   await expect(page.getByTestId('record-card')).toHaveCount(65)
   await expect(page.getByTestId('records-table')).toHaveCount(0)
-  // 年度、公司 on the first row, 廠區、範本 on the second.
-  const [year, company, plant, template] = await Promise.all(
-    ['records-year', 'records-company', 'records-plant', 'records-template'].map(async (id) => (await page.getByTestId(id).boundingBox())!),
+  // 年度、廠區 on the first row, 範本 on the second.
+  const [year, plant, template] = await Promise.all(
+    ['records-year', 'records-plant', 'records-template'].map(async (id) => (await page.getByTestId(id).boundingBox())!),
   )
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
-  expect(Math.abs(middle(year!) - middle(company!))).toBeLessThanOrEqual(1)
-  expect(Math.abs(middle(plant!) - middle(template!))).toBeLessThanOrEqual(1)
-  expect(plant!.y).toBeGreaterThan(year!.y + year!.height)
+  expect(Math.abs(middle(year!) - middle(plant!))).toBeLessThanOrEqual(1)
+  expect(template!.y).toBeGreaterThan(year!.y + year!.height)
+  await expect(page.getByTestId('records-company')).toHaveCount(0)
   await expect(page.getByTestId('record-card').first()).toContainText('結案 2026-10-28')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })

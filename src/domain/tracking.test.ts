@@ -4,7 +4,7 @@ import type { TemplateComponent } from '../api/templates'
 import type { TrackingRow, TrackingTemplate } from '../api/trackingQuery'
 import {
   signerLabel,
-  beforeMerge, cellLines, cellRows, closedCount, columnHeader, columnLabel, companyOptionLabel, companyOptions, controlForm, CONTROL_FORMS, currentStepLabel, dwellCounts, dwellLabel, dwellLevel,
+  beforeMerge, cellLines, cellRows, closedCount, columnHeader, columnLabel, controlForm, CONTROL_FORMS, currentStepLabel, dwellCounts, dwellLabel, dwellLevel,
   DWELL_THRESHOLDS, filterTracking, heatLevel, NO_FILTER, onlyPlants, plantOptionLabel, plantOptions, singleAssessment, trackingMatrix, trackingQueue,
   trackingSheets, trackingSummary, type TrackingCell, type TrackingData, type TrackingMatrix,
 } from './tracking'
@@ -110,8 +110,7 @@ describe('filterTracking', () => {
     expect(filterTracking(ROWS, NO_FILTER)).toEqual(ROWS)
   })
 
-  it('narrows to one 公司, then to the chosen 廠區', () => {
-    expect(filterTracking(ROWS, { ...NO_FILTER, companyId: 'c-富群' }).map((r) => r.factory_code)).toEqual(['FQ', 'FQ', 'SY', 'SY'])
+  it('narrows to the chosen 廠區', () => {
     expect(filterTracking(ROWS, { ...NO_FILTER, plantIds: ['p-SY', 'p-SZ'] })).toHaveLength(4)
   })
 
@@ -121,8 +120,8 @@ describe('filterTracking', () => {
   })
 
   it('combines the filters', () => {
-    expect(filterTracking(ROWS, { companyId: 'c-富群', plantIds: ['p-FQ', 'p-SZ'], status: 'in_progress' }).map((r) => r.assessment_id))
-      .toEqual(['FQ/FQ-A', 'FQ/FQ-01.1'])
+    expect(filterTracking(ROWS, { plantIds: ['p-FQ', 'p-SZ'], status: 'in_progress' }).map((r) => r.assessment_id))
+      .toEqual(['FQ/FQ-A', 'FQ/FQ-01.1', 'SZ/SZ-10.3'])
   })
 })
 
@@ -135,24 +134,12 @@ describe('onlyPlants', () => {
 })
 
 describe('filter options', () => {
-  it('lists each 公司 once', () => {
-    expect(companyOptions(ROWS)).toEqual([
-      { id: 'c-富群', name: '富群公司', plants: [{ id: 'p-FQ', factory_code: 'FQ', name: 'FQ廠' }, { id: 'p-SY', factory_code: 'SY', name: 'SY廠' }] },
-      { id: 'c-兆利', name: '兆利公司', plants: [{ id: 'p-SZ', factory_code: 'SZ', name: 'SZ廠' }] },
-    ])
-  })
-
-  it('labels a 公司 option like its 廠區 options, not by the legal name', () => {
-    expect(companyOptions(ROWS).map(companyOptionLabel)).toEqual(['FQ FQ廠・SY SY廠', 'SZ SZ廠'])
-  })
-
   it('labels a 廠區 option by its code and name', () => {
-    expect(plantOptionLabel(plantOptions(ROWS, null)[0]!)).toBe('FQ FQ廠')
+    expect(plantOptionLabel(plantOptions(ROWS)[0]!)).toBe('FQ FQ廠')
   })
 
-  it('lists the 廠區 of the chosen 公司, or all of them', () => {
-    expect(plantOptions(ROWS, 'c-富群').map((p) => p.id)).toEqual(['p-FQ', 'p-SY'])
-    expect(plantOptions(ROWS, null).map((p) => p.id)).toEqual(['p-FQ', 'p-SY', 'p-SZ'])
+  it('lists each 廠區 once', () => {
+    expect(plantOptions(ROWS).map((p) => p.id)).toEqual(['p-FQ', 'p-SY', 'p-SZ'])
   })
 })
 
@@ -253,8 +240,8 @@ describe('trackingMatrix', () => {
     expect(singleAssessment(matrix.plants[0]!.cells[1]!)).toBeNull()
   })
 
-  it('keeps only the chosen 公司 and 廠區 as rows, and the columns they have', () => {
-    const matrix = trackingMatrix(DATA, { ...NO_FILTER, companyId: 'c-富群', plantIds: ['p-SY'] })
+  it('keeps only the chosen 廠區 as rows, and the columns they have', () => {
+    const matrix = trackingMatrix(DATA, { ...NO_FILTER, plantIds: ['p-SY'] })
     expect(matrix.plants.map((p) => p.factory_code)).toEqual(['SY'])
     expect(keys(matrix)).toEqual(['control_environment', 'control_activities', '銷售及收款循環', '董事會議事運作之管理'])
   })

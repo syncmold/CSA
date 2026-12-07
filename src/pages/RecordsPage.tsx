@@ -19,7 +19,7 @@ import {
   allGroupKeys, defaultOpenKeys, filterRecords, NO_RECORD_FILTER, RECORD_STATUS_TABS, recordGroups, recordReach, recordYears, statusCounts, withStatus,
   type PlantGroup, type RecordFilter, type RecordStatusTab, type StatusTally, type YearGroup,
 } from '../domain/records'
-import { companyOptionLabel, companyOptions, plantOptionLabel, plantOptions, taipeiDate } from '../domain/tracking'
+import { plantOptionLabel, plantOptions, taipeiDate } from '../domain/tracking'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePlants } from '../hooks/usePlants'
 import { useAssessmentRecords, useRecordScope } from '../hooks/useRecords'
@@ -92,7 +92,7 @@ export function RecordsPage() {
     },
   }
   const lines = recordLines(groups, open)
-  const plants = plantOptions(rows, filter.companyId)
+  const plants = plantOptions(rows)
 
   // Another list opens as at first.
   const setFilter = (next: RecordFilter) => {
@@ -102,10 +102,6 @@ export function RecordsPage() {
   const setTab = (next: RecordStatusTab) => {
     setTabState(next)
     setOpened(null)
-  }
-  const chooseCompany = (companyId: string | null) => {
-    const kept = new Set(plantOptions(rows, companyId).map((p) => p.id))
-    setFilter({ ...filter, companyId, plantIds: filter.plantIds.filter((id) => kept.has(id)) })
   }
 
   const year = (
@@ -118,20 +114,6 @@ export function RecordsPage() {
       value={filter.year ?? undefined}
       options={recordYears(rows).map((y) => ({ value: y, label: String(y) }))}
       onChange={(y?: number) => setFilter({ ...filter, year: y ?? null })}
-    />
-  )
-  const company = (
-    <Select
-      data-testid="records-company"
-      aria-label={t('filters.company')}
-      style={{ width: phone ? '100%' : 220 }}
-      popupMatchSelectWidth={false}
-      allowClear
-      showSearch={{ optionFilterProp: 'label' }}
-      placeholder={t('filters.allCompanies')}
-      value={filter.companyId ?? undefined}
-      options={companyOptions(rows).map((c) => ({ value: c.id, label: companyOptionLabel(c) }))}
-      onChange={(id?: string) => chooseCompany(id ?? null)}
     />
   )
   const plant = (
@@ -200,10 +182,10 @@ export function RecordsPage() {
         subtitle={t('subtitle')}
       />
       <Card style={CARD_STYLE} styles={{ body: CARD_BODY_STYLE }}>
-        {/* On a phone two rows of two, without names: the placeholders say what each is. */}
+        {/* On a phone 年度 and 廠區 on one row, 範本 under them, without names: the placeholders say what each is. */}
         {phone ? (
           <Flex className="csa-edge-row" vertical gap={8} style={{ paddingBlock: 12 }}>
-            {[[year, company], [plant, template]].map((pair, i) => (
+            {[[year, plant], [template]].map((pair, i) => (
               <Flex key={i} gap={8} align="center">
                 {pair.map((control, j) => (
                   <div key={j} style={{ flex: 1, minWidth: 0 }}>
@@ -216,7 +198,6 @@ export function RecordsPage() {
         ) : (
           <Flex className="csa-edge-row" gap="10px 20px" wrap align="center" style={{ paddingBlock: 12, borderBottom: `1px solid ${palette.border}` }}>
             <Field label={t('filters.year')}>{year}</Field>
-            <Field label={t('filters.company')}>{company}</Field>
             <Field label={t('filters.plant')}>{plant}</Field>
             <Field label={t('filters.template')}>{template}</Field>
           </Flex>

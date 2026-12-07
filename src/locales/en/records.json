@@ -13,8 +13,6 @@
   "filters": {
     "year": "Year",
     "allYears": "All years",
-    "company": "Company",
-    "allCompanies": "All companies",
     "plant": "Plant",
     "allPlants": "All plants",
     "template": "Template",

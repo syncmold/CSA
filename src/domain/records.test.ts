@@ -24,9 +24,8 @@ describe('filterRecords', () => {
     expect(filterRecords(rows, NO_RECORD_FILTER)).toEqual(rows)
   })
 
-  it('filters by 年度, 公司 and 廠區 together', () => {
+  it('filters by 年度 and 廠區 together', () => {
     expect(filterRecords(rows, { ...NO_RECORD_FILTER, year: 2025 }).map((r) => r.year)).toEqual([2025, 2025])
-    expect(filterRecords(rows, { ...NO_RECORD_FILTER, companyId: 'c2' }).map((r) => r.template_code)).toEqual(['SY-02'])
     expect(filterRecords(rows, { ...NO_RECORD_FILTER, year: 2026, plantIds: ['p1'] }).map((r) => r.template_code)).toEqual(['FQ-02', 'FQ-06'])
   })
 

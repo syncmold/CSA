@@ -239,11 +239,8 @@ test('the filters narrow the matrix, and the 年度 switches to that year\'s 自
   await expect(cell(page, 'SZ', RND)).toHaveAttribute('title', fullText('10.4', '已結案', '2027-02-20'))
   await expect(cell(page, 'SY', RND)).toHaveAttribute('title', '不適用')
 
-  await chooseStatus(page, '全部')
-  // 公司 options read like the 廠區 ones (「SZ SZ廠」), not the 公司's full name (725ad45).
-  await choose(page, 'tracking-company', 'SZ SZ廠')
-  await expect(cell(page, 'SZ', CE)).toBeVisible()
-  await expect(cell(page, 'FQ', PURCHASE)).toHaveCount(0)
+  // There is no 公司 filter: every 公司 has one 廠區 (使用者 2026-12-07).
+  await expect(page.getByTestId('tracking-company')).toHaveCount(0)
 
   await page.reload()
   await choose(page, 'tracking-plant', 'SY SY廠')
@@ -311,7 +308,8 @@ test('待處理優先 groups by 廠區, each 廠區 longest 停留 first, with t
   await expect(plant('SY').getByTestId('tracking-queue-SY-02')).toBeVisible()
   await expect(plant('SY')).toContainText('2027-02-18')
 
-  await choose(page, 'tracking-company', 'SZ SZ廠')
+  await choose(page, 'tracking-plant', 'SZ SZ廠')
+  await page.keyboard.press('Escape')
   await expect(page.getByTestId(/^tracking-plant-[A-Z]+$/)).toHaveCount(1)
   // A new filter folds the 廠區 again.
   await expect(page.getByTestId(/^tracking-queue-/)).toHaveCount(0)

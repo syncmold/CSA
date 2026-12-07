@@ -13,8 +13,6 @@
   "filters": {
     "year": "年度",
     "allYears": "全部年度",
-    "company": "公司",
-    "allCompanies": "全部公司",
     "plant": "廠區",
     "allPlants": "全部廠區",
     "template": "自評範本",

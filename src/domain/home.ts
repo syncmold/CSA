@@ -88,7 +88,7 @@ function stageCounts(rows: readonly TrackingRow[]): StageCounts {
 export function plantsProgress(rows: readonly TrackingRow[]): PlantsProgress {
   return {
     total: stageCounts(rows),
-    plants: plantOptions([...rows], null).map((p) => ({ ...p, ...stageCounts(rows.filter((r) => r.plant_id === p.id)) })),
+    plants: plantOptions([...rows]).map((p) => ({ ...p, ...stageCounts(rows.filter((r) => r.plant_id === p.id)) })),
     overdueFilling: rows.filter((r) => r.stage === 'filling' && r.due_in_days < 0).sort((a, b) => a.due_in_days - b.due_in_days),
   }
 }

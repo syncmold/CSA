@@ -10,19 +10,16 @@ import { COMPONENTS, componentKey } from './templates'
 export type StatusFilter = 'all' | 'in_progress' | 'closed'
 
 export interface TrackingFilter {
-  /** null＝全部公司 */
-  companyId: string | null
   /** empty＝全部廠區 */
   plantIds: string[]
   status: StatusFilter
 }
 
-export const NO_FILTER: TrackingFilter = { companyId: null, plantIds: [], status: 'all' }
+export const NO_FILTER: TrackingFilter = { plantIds: [], status: 'all' }
 
 export function filterTracking(rows: TrackingRow[], filter: TrackingFilter): TrackingRow[] {
   return rows.filter(
     (r) =>
-      (filter.companyId === null || r.company_id === filter.companyId) &&
       (filter.plantIds.length === 0 || filter.plantIds.includes(r.plant_id)) &&
       (filter.status === 'all' || r.status === filter.status),
   )
@@ -33,43 +30,24 @@ export function onlyPlants(data: TrackingData, plantIds: 'all' | string[]): Trac
   return plantIds === 'all' ? data : { ...data, rows: data.rows.filter((r) => plantIds.includes(r.plant_id)) }
 }
 
-export interface CompanyOption {
-  id: string
-  name: string
-  /** The 廠區 of this 公司 among the rows, in the database's order (a 公司 can have more than one). */
-  plants: PlantOption[]
-}
-
 export interface PlantOption {
   id: string
   factory_code: string
   name: string
 }
 
-/** Where a row is: what the 公司 and 廠區 filters offer (追蹤總覽, and 自評表紀錄's rows have the same columns). */
-type RowPlace = Pick<TrackingRow, 'company_id' | 'company_name' | 'plant_id' | 'factory_code' | 'plant_name'>
-
-/** Each 公司 once, in the database's order. */
-export function companyOptions(rows: RowPlace[]): CompanyOption[] {
-  return uniqueBy(rows, (r) => r.company_id).map((r) => ({
-    id: r.company_id,
-    name: r.company_name,
-    plants: plantOptions(rows, r.company_id),
-  }))
-}
-
 /**
- * A 公司 filter option, worded like the 廠區 options (「FQ 福清富群」) so one 公司 reads the same on every page, not by its
- * full legal name; a 公司 with several 廠區 lists them all (「TC 敬得(太倉)・GT 敬得(觀音)」).
+ * Where a row is: what the 廠區 filter offers (追蹤總覽, and 自評表紀錄's rows have the same columns). There is no 公司
+ * filter: every 公司 has one 廠區, so it only repeated the 廠區 filter (使用者 2026-12-07).
  */
-export const companyOptionLabel = (c: CompanyOption) => c.plants.map(plantOptionLabel).join('・')
+type RowPlace = Pick<TrackingRow, 'plant_id' | 'factory_code' | 'plant_name'>
 
 /** 「代碼 名稱」, a 廠區 filter option. */
 export const plantOptionLabel = (p: PlantOption) => `${p.factory_code} ${p.name}`
 
-/** The 廠區 of the chosen 公司 (all of them for null), in the database's order. */
-export function plantOptions(rows: RowPlace[], companyId: string | null): PlantOption[] {
-  return uniqueBy(rows.filter((r) => companyId === null || r.company_id === companyId), (r) => r.plant_id).map((r) => ({
+/** Each 廠區 among the rows once, in the database's order. */
+export function plantOptions(rows: RowPlace[]): PlantOption[] {
+  return uniqueBy(rows, (r) => r.plant_id).map((r) => ({
     id: r.plant_id, factory_code: r.factory_code, name: r.plant_name,
   }))
 }

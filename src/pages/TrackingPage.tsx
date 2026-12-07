@@ -10,7 +10,7 @@ import { TrackingQueueList } from '../components/TrackingQueueList'
 import { TrackingSummaryCards } from '../components/TrackingSummaryCards'
 import { errorText } from '../domain/errors'
 import {
-  companyOptionLabel, companyOptions, NO_FILTER, onlyPlants, plantOptionLabel, plantOptions, trackingMatrix, trackingSheets, trackingSummary,
+  NO_FILTER, onlyPlants, plantOptionLabel, plantOptions, trackingMatrix, trackingSheets, trackingSummary,
   type StatusFilter, type TrackingData, type TrackingFilter,
 } from '../domain/tracking'
 import { useLaunchedCycles } from '../hooks/useLaunch'
@@ -65,13 +65,7 @@ export function TrackingPage() {
   // The Excel holds only the plants this person may export, under the same filters (someone with 檢視廠區 who also runs a plant
   // sees it here but does not export it; a 稽核人員 exports the plants they run, #187).
   const exported = trackingMatrix(onlyPlants(data, exportable), filter)
-  const companies = companyOptions(rows)
-  const plants = plantOptions(rows, filter.companyId)
-
-  const chooseCompany = (companyId: string | null) => {
-    const kept = new Set(plantOptions(rows, companyId).map((p) => p.id))
-    setFilter({ ...filter, companyId, plantIds: filter.plantIds.filter((id) => kept.has(id)) })
-  }
+  const plants = plantOptions(rows)
 
   const exportExcel = async () => {
     if (year === null) return
@@ -129,20 +123,6 @@ export function TrackingPage() {
                 setChosenYear(y)
                 setFilter(NO_FILTER)
               }}
-            />
-          </Field>
-          <Field label={t('filters.company')}>
-            <Select
-              data-testid="tracking-company"
-              aria-label={t('filters.company')}
-              style={{ width: 220 }}
-              popupMatchSelectWidth={false}
-              allowClear
-              showSearch={{ optionFilterProp: 'label' }}
-              placeholder={t('filters.allCompanies')}
-              value={filter.companyId ?? undefined}
-              options={companies.map((c) => ({ value: c.id, label: companyOptionLabel(c) }))}
-              onChange={(id?: string) => chooseCompany(id ?? null)}
             />
           </Field>
           <Field label={t('filters.plant')}>
