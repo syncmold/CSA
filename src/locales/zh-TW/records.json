@@ -17,9 +17,9 @@
     "allCompanies": "全部公司",
     "plant": "廠區",
     "allPlants": "全部廠區",
-    "template": "題庫",
+    "template": "自評範本",
     "templatePlaceholder": "編號或名稱",
-    "templatePlaceholderPhone": "搜尋題庫"
+    "templatePlaceholderPhone": "搜尋自評範本"
   },
   "status": {
     "all": "全部",

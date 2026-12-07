@@ -121,7 +121,7 @@ function pointLabels(a: PdfAssessment): Map<string, string> {
   return new Map(
     outline(byPosition(a.assessment_section)).flatMap((card) => {
       const coded = new Set(card.parts.flatMap(({ section }) => section.assessment_control_point.filter((p) => p.code).map((p) => p.id)))
-      return [...pointNumbers(card, (s) => s.assessment_control_point)].map(([id, number]) => [id, coded.has(id) ? number : `${cardNumber(card)}-${number}`] as const)
+      return [...pointNumbers(card, (s) => byPosition(s.assessment_control_point))].map(([id, number]) => [id, coded.has(id) ? number : `${cardNumber(card)}-${number}`] as const)
     }),
   )
 }
@@ -220,7 +220,8 @@ function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Cont
   const tickedOn = (sectionId: string) => tickedUnits(sectionId, units, cardRows, (key) => sectionNa[key])
   // A section row per 章節, each 分段 set in by its level; the control points are numbered over their card (Q125).
   const parts = outline(sections).flatMap((card) => {
-    const numbers = pointNumbers(card, (s) => s.assessment_control_point)
+    // In position order: the data API returns embedded rows in no particular order.
+    const numbers = pointNumbers(card, (s) => byPosition(s.assessment_control_point))
     const changed = new Set(changes?.byPoint.keys() ?? [])
     const rowsOf = card.parts.map(({ section }) => pdfRows(section.assessment_control_point, numbers, changed, notApplicable))
     // A section row stays on the page of the first control point under it: its own, or for a 章節 that only heads

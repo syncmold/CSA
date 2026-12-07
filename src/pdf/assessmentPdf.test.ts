@@ -65,6 +65,15 @@ describe('控制要點表（控制活動類）', () => {
     expect(text).toMatch(/^1\. 請購前是否先查閱公司現有的資產/m)
   }, 30_000)
 
+  it('numbers the control points by their position, whatever order the data API returned them in (Q165)', async () => {
+    const input = pdfInput()
+    const assessment = { ...input.assessment, assessment_section: input.assessment.assessment_section.map((s) => ({ ...s, assessment_control_point: [...s.assessment_control_point].reverse() })) }
+    const [page] = await render({ ...input, assessment })
+    const text = page!.lines.join('\n')
+    expect(text).toMatch(/^1\. 原物料/m)
+    expect(text).toMatch(/^2\. 供應商之評估作業是否切實依規定/m)
+  }, 30_000)
+
   it('prints the section rows in red like the Word form (#78), and nothing else', async () => {
     const [page] = await render()
     expect(page!.textByColor.get('#ff0000')).toBe('◆供應商管理作業◆請、採購作業')

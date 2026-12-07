@@ -5,12 +5,12 @@
   "problems": {
     "noSteps": "還沒有任何關卡。",
     "missingUnits": "下列自評單位還沒有分流：{{units}}。請建立它的分流。",
-    "unusedUnits": "題庫已經沒有下列自評單位的控制要點，它們的分流沒有題目可答，請刪除：{{units}}。",
+    "unusedUnits": "自評範本已經沒有下列自評單位的控制要點，它們的分流沒有題目可答，請刪除：{{units}}。",
     "branchFirstStep": "下列分流的第一關不是自行檢查人員：{{units}}。",
     "noMergeSteps": "還沒有匯流後的關卡：分流都核准後要有下一關（廠區經理人、稽核室覆核）。",
     "missingLinks": "稽核室覆核還缺連動關卡：{{steps}}。新增關卡時選「連動」。",
     "auditChiefNotLast": "稽核主管要是最後一關，請把它後面的關卡移到它前面。",
-    "pendingUnits": "題庫還有 {{count}} 題的自評單位是「待指定單位」，請到題庫管理改成實際的單位。",
+    "pendingUnits": "自評範本還有 {{count}} 題的自評單位是「待指定單位」，請到自評範本管理改成實際的單位。",
     "unassignedSteps": "下列關卡還沒指派簽核人：{{steps}}。指派好才能發出自評表。"
   },
   "links": {
@@ -38,7 +38,7 @@
   "delete": "刪除",
   "deleteRoute": {
     "title": "刪除簽核流程 {{code}} × {{plant}}",
-    "warning": "刪除後無法復原；這個題庫與廠區要重新新增流程、逐關設定才能再發起。已發出的自評表不受影響。",
+    "warning": "刪除後無法復原；這個自評範本與廠區要重新新增流程、逐關設定才能再發起。已發出的自評表不受影響。",
     "contents": "會一併刪除 {{count}} 個關卡。"
   },
   "dragHint": "匯流後的關卡可以按住 ⠿ 拖曳調整順序。",
@@ -46,10 +46,10 @@
   "noSteps": "還沒有關卡",
   "branchesTitle": "廠區端分流",
   "missingTag": "還沒設定",
-  "missingNote": "題庫用到這個自評單位，但還沒有分流。",
+  "missingNote": "自評範本用到這個自評單位，但還沒有分流。",
   "setUpBranch": "建立分流",
-  "unusedTag": "題庫沒用到",
-  "unusedNote": "題庫已經沒有這個自評單位的控制要點，這條分流沒有題目可答，請刪除。",
+  "unusedTag": "自評範本沒用到",
+  "unusedNote": "自評範本已經沒有這個自評單位的控制要點，這條分流沒有題目可答，請刪除。",
   "deleteBranch": "刪除這條分流",
   "deleteBranchConfirm": "刪除「{{unit}}」的分流與它的所有關卡？",
   "addBranchStep": "多加一關",
@@ -58,7 +58,7 @@
   "placeAfter": "放在",
   "afterStep": "「{{name}}」之後",
   "mergeBand": "{{units}} {{count}} 個單位都核准後匯流",
-  "mergeBandNone": "題庫沒有用到自評單位，發起後直接從匯流後開始",
+  "mergeBandNone": "自評範本沒有用到自評單位，發起後直接從匯流後開始",
   "mergedTitle": "匯流後",
   "mergedHint": "依序簽核。",
   "addMergedStep": "新增匯流後的關卡",
@@ -80,10 +80,10 @@
   "required": "必填",
   "errors": {
     "notListed": "這個人還不在 CSA 放行名單上，不能當簽核人：請他填權限申請表，由系統維護員開通",
-    "duplicateRoute": "這個題庫與廠區已有簽核流程，請重新整理後到那條流程修改。",
+    "duplicateRoute": "這個自評範本與廠區已有簽核流程，請重新整理後到那條流程修改。",
     "stepRule": "關卡名稱與簽核人不可空白，稽核室覆核關卡只能唯讀。",
     "forbidden": "你不能修改這一廠的簽核流程（稽核主管、系統維護員與負責這一廠的稽核人員可以）",
-    "plantNotApplicable": "這份題庫不適用這個廠區，不能建立簽核流程。",
+    "plantNotApplicable": "這份自評範本不適用這個廠區，不能建立簽核流程。",
     "branchExists": "這個自評單位已經有分流，請重新整理後再試。",
     "linkExists": "這條流程已經有這個連動關卡，請重新整理後再試。",
     "stepLinked": "這是連動關卡，簽核人由人員管理決定，不能修改或刪除。請重新整理後再試。"

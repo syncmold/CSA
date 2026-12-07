@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
-  admin, borrowFq02, exchangeAs, insertRow, makeRoute, ok, promoteToAuditAdmin, promoteToSystemMaintainer, releaseFq02, requirePostgrest,
+  admin, exchangeAs, insertRow, loginAs, makePlantTplTemplate, makeTplRoute, ok, promoteToAuditAdmin, promoteToSystemMaintainer, requirePostgrest,
 } from '../tests/db/helpers'
 import { actAs, actAsAdminAccount, type Person } from './support/mainFlow'
 
@@ -18,9 +18,11 @@ const NEWCOMER: Person = { empId: `${RUN}N`, name: '測試新人' }
 const NOT_IN_OMS = `${RUN}Z`
 const FACTORY = `${RUN}P`
 const PLANT_NAME = `${RUN}測試廠`
+const UNIT = `${RUN}資材`
+/** 測試廠區下次發起選用的自評範本（Q165），它的流程排了要移除的人。 */
+const TEMPLATE = `${RUN}T`
 let companyId = ''
 let plantId = ''
-let fq02 = ''
 let routeId = ''
 /** 流程上的台北稽核人員關卡：測試中途把新人排上去，看移除被擋（Q150）。 */
 let taipeiStepId = ''
@@ -39,9 +41,9 @@ test.beforeAll(async () => {
   plantId = (await insertRow('plant', { factory_code: FACTORY, name: PLANT_NAME, company_id: companyId })).id
   // 這個廠區的一條簽核流程：新人加入後排上台北稽核人員，移除時要被擋（流程沒有狀態，每條都算，Q137 (6)；Q150）。
   // 排進關卡的人要先在放行名單上（Q150），所以流程先排稽核主管。
-  // FQ-02 只適用福清（Q111），流程要掛在適用的廠區上，所以測試期間借給測試廠區，收尾時還回去。
-  fq02 = await borrowFq02(FACTORY)
-  routeId = await makeRoute(fq02, plantId, [
+  const unitId = (await insertRow('assessing_unit', { name: UNIT })).id
+  const template = await makePlantTplTemplate(await loginAs(CHIEF.empId, CHIEF.name), TEMPLATE, plantId, [{ name: '第一章', points: [{ text: '要點一', unit_ids: [unitId] }] }])
+  routeId = await makeTplRoute(template, plantId, [
     { name: '台北稽核人員', group: 'audit_review', signer: CHIEF.empId, unitId: null },
     { name: '稽核主管', group: 'audit_review', signer: CHIEF.empId, unitId: null },
   ])
@@ -54,8 +56,9 @@ test.afterAll(async () => {
   await admin.from('access_allowlist').delete().eq('emp_id', CHIEF.empId)
   await admin.from('access_allowlist').delete().eq('emp_id', MAINT.empId)
   if (plantId) await admin.from('approval_route').delete().eq('plant_id', plantId)
-  await releaseFq02(FACTORY)
   await admin.from('plant').delete().eq('factory_code', FACTORY)
+  await admin.from('tpl_template').delete().eq('code', TEMPLATE)
+  await admin.from('assessing_unit').delete().eq('name', UNIT)
   if (companyId) await admin.from('company').delete().eq('id', companyId)
 })
 
@@ -149,7 +152,7 @@ test('a 系統維護員 adds someone who never signed in, changes their role, an
   const newcomerPage = await browser.newPage()
   await actAs(newcomerPage, NEWCOMER)
   await expect(newcomerPage.getByTestId('nav-home')).toBeVisible()
-  await expect(newcomerPage.getByTestId('nav-templates')).toBeVisible()
+  await expect(newcomerPage.getByTestId('nav-template-mgmt')).toBeVisible()
   await expect(newcomerPage.getByTestId('nav-tracking')).toHaveCount(0)
   await newcomerPage.close()
   await page.reload()
@@ -161,7 +164,7 @@ test('a 系統維護員 adds someone who never signed in, changes their role, an
   await memberRow(page, NEWCOMER.empId).getByTestId('access-edit').click()
   await page.getByTestId('access-edit-modal').getByTestId('access-remove').click()
   const remove = page.getByTestId('access-remove-modal')
-  await expect(remove.getByTestId('access-impact-route')).toHaveText(`FQ-02 採購及付款循環 × ${FACTORY} ${PLANT_NAME}：第 1 關 台北稽核人員`)
+  await expect(remove.getByTestId('access-impact-route')).toHaveText(`${TEMPLATE} ${TEMPLATE} 範本 × ${FACTORY} ${PLANT_NAME}：第 1 關 台北稽核人員`)
   await expect(remove.getByTestId('access-impact-current')).toHaveCount(0)
   await expect(remove.getByTestId('access-impact')).toContainText('要先換人才能移除')
   await expect(remove.getByTestId('access-remove-ok')).toBeDisabled()
@@ -245,20 +248,18 @@ test('a 系統維護員 adds one 稽核主管 at a time: two pasted 工號 are r
   await page.keyboard.press('Escape')
 })
 
-test('a 系統維護員 gets every page a 稽核主管 does, 年度發起 and 分派 included, and the 範本 buttons (Q129)', async ({ page }) => {
+test('a 系統維護員 gets every page a 稽核主管 does, 年度發起 and 分派 included, and the 修改 of a 簽核流程 (Q129)', async ({ page }) => {
   await actAs(page, MAINT)
-  for (const shown of ['nav-home', 'nav-templates', 'nav-signoff-settings', 'nav-launch', 'nav-access', 'nav-records', 'nav-tracking']) {
+  for (const shown of ['nav-home', 'nav-template-mgmt', 'nav-signoff-settings', 'nav-launch', 'nav-access', 'nav-records', 'nav-tracking']) {
     await expect(page.getByTestId(shown), shown).toBeVisible()
   }
-  await page.goto('/admin/templates')
-  await expect(page.getByTestId('nav-assessing-units')).toBeVisible()
-  // 修改 on a 範本 and a 簽核流程 of the year still to launch.
-  await page.goto(`/admin/templates/${fq02}`)
-  await expect(page.getByTestId('template-heading')).toContainText('FQ-02')
-  await expect(page.getByTestId('start-editing')).toBeVisible()
+  // 自評範本管理 (Q165: in place of 題庫管理) opens for them, with its three tabs.
+  await page.getByTestId('nav-template-mgmt').click()
+  await expect(page.getByTestId('tpl-title')).toHaveText('自評範本管理')
+  await expect(page.getByTestId('tpl-tab-units')).toBeVisible()
   // The route's old address lands on 簽核設定 (Q164), where each part has its 修改.
   await page.goto(`/admin/flows/${routeId}`)
-  await expect(page.getByTestId('signoff-route-title')).toContainText('FQ-02', { timeout: 20_000 })
+  await expect(page.getByTestId('signoff-route-title')).toContainText(TEMPLATE, { timeout: 20_000 })
   await expect(page.getByTestId('signoff-edit-branches')).toBeVisible()
 })
 
@@ -457,7 +458,7 @@ test('廠區權限 of a 一般使用者 has two groups: a 稽核主管 sees the 
     await expect(cells('發出後替還沒簽的關卡換人')).toHaveText(['發出後替還沒簽的關卡換人', '—', '—', '✓', '✓', ''])
     // 稽核人員那一欄是沒兼廠區管理員時的權限（使用者 2026-11-27）。
     await expect(cells('匯出 Excel')).toHaveText(['匯出 Excel', '檢視廠區', '—', '✓', '✓', '＋負責廠區'])
-    await expect(cells('題庫、自評單位')).toHaveText(['題庫、自評單位', '—', '唯讀', '✓', '✓', '＋負責廠區'])
+    await expect(cells('自評範本、自評單位')).toHaveText(['自評範本、自評單位', '—', '唯讀', '✓', '✓', '＋負責廠區'])
     // 表格不寫兼任的說明：只有稽核人員兼任才有的三項，寫在表下的規則（使用者 2026-11-27）；身分卡片拿掉了。
     await expect(guide.getByTestId('access-guide-notes')).toContainText('僅限稽核人員兼任；廠區端人員兼任者無此權限')
     await expect(guide).not.toContainText('檢視者')

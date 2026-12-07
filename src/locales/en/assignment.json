@@ -67,7 +67,7 @@
       "notOurs": "No plant, year or system sheet found",
       "bad2": "{{count}} difference(s) from the generated file",
       "bad3": "{{count}} row(s) are not {{plant}} {{year}} forms that were issued",
-      "bad3Next": "{{count}} row(s) are not {{plant}} question banks",
+      "bad3Next": "{{count}} row(s) are not {{plant}} assessment templates",
       "skipped": "Not checked: an earlier check failed",
       "asking": "Asking OMS…",
       "omsFailed": "OMS did not answer ({{message}}); upload again later",
@@ -104,7 +104,7 @@
       "title": "These {{count}} forms are not issued yet and are left out this time",
       "titleNext": "These {{count}} forms will not be issued to {{plant}} next time and are left out",
       "text": "These rows are not written now; the rest is imported. Once these forms are issued (or topped up), import the same file again to write them; cells already written stay as they are.",
-      "textNext": "Their question bank is inactive or no longer for this plant, so there is no route to write to. These rows are not written; the rest is imported."
+      "textNext": "This plant has not chosen these assessment templates for the next launch, so there is no route to write to. These rows are not written; the rest is imported."
     },
     "bulk": {
       "title": "Most people in this sheet are not {{plant}} employees: it may be another plant's list",

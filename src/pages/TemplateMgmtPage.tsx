@@ -24,9 +24,9 @@ const TABS: readonly Tab[] = ['selection', 'library', 'units']
 const TAB_ICON: Record<Tab, ReactNode> = { selection: <AppstoreOutlined />, library: <ReadOutlined />, units: <TeamOutlined /> }
 
 /**
- * 自評範本管理 (Q154, Q158): on trial beside 題庫管理 (Q158 (9)), on the tpl_* tables only. Three tabs: 範本選用 first
+ * 自評範本管理 (Q154, Q158; in place of 題庫管理 since Q165), on the tpl_* tables. Three tabs: 範本選用 first
  * (the yearly work), then 範本版本庫 (content, versions, approval) and 自評單位 (each plant's own units, Q160). Launching
- * is not here: 自評表發起 is its own page, still on 題庫管理's templates while this is on trial (使用者 2026-12-02 took
+ * is not here: 自評表發起 is its own page, which issues what 範本選用 says (使用者 2026-12-02 took
  * the 發起預覽 tab away: it only repeated what 範本選用 shows). The
  * one reminder sits on its tab: 待核定 N; 範本選用 has none, since most plants use only some of the forms (使用者 2026-12-01). The frame is one screen high and each table scrolls inside it (#215).
  */
@@ -57,7 +57,7 @@ export function TemplateMgmtPage() {
 
   return (
     <AppShell>
-      <PageHeader title={t('title')} subtitle={t('trialNote')} titleTestId="tpl-title" />
+      <PageHeader title={t('title')} subtitle={t('lead')} titleTestId="tpl-title" />
       {failed && <Alert type="warning" showIcon title={errorText(failed.error)} />}
       {/*
         The tabs as bookmarks on the table's card (使用者 2026-12-01, option ① without the overhang and the rounded

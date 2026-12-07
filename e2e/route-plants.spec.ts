@@ -1,9 +1,9 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
-// 簽核設定先選廠區 (#85; Q159, Q164): the plant chosen there is the plant on 題庫管理 and back; the list holds that plant's
-// 題庫 under their 組成要素, each with its state from the 發起檢查 (Q137 (6)), with or without a route yet. Every
-// /rest/v1 answer is made up here, so no database or sign-in is needed.
+// 簽核設定先選廠區 (#85; Q159, Q164): the list holds the 自評範本 that plant's 範本選用 gives the next launch (Q165),
+// under their 組成要素 and in the order the database lists them, each with its state from the 發起檢查 (Q137 (6)),
+// with or without a route yet. Every /rest/v1 answer is made up here, so no database or sign-in is needed.
 
 const PLANTS = [
   { id: 'p-gt', factory_code: 'GT', name: '敬得(觀音)' },
@@ -13,19 +13,18 @@ const PLANTS = [
 let n = 0
 const id = () => `00000000-0000-0000-0000-${String(++n).padStart(12, '0')}`
 
-const template = (code: string, name: string, component: string, plant: string) => ({
-  id: id(), code, name, component, layout: component === 'control_activities' ? 'control_activity' : 'element',
-  status: 'active', all_plants: false, in_use: false,
-  template_plant: [{ factory_code: plant }], control_point_count: 10, content_fingerprint: code,
+/** A 自評範本 a plant chose (plant_next_templates' row), and the plant it is listed for here. */
+const template = (code: string, name: string, component: string, plant: string, position: number) => ({
+  id: id(), code, name, component, cycle: component === 'control_activities' ? name : null, category_position: position, plant,
 })
+/** Each plant's, in the order the database gives them: by 評估類別. */
 const TEMPLATES = [
-  template('GT-01.1', '銷售及收款循環', 'control_activities', 'GT'),
-  template('GT-07', '融資循環', 'control_activities', 'GT'),
-  template('GT-05', '研發循環', 'control_activities', 'GT'),
-  template('GT-A', '控制環境', 'control_environment', 'GT'),
-  template('TC-07', '融資循環', 'control_activities', 'TC'),
-  template('TC-01.1', '銷售及收款循環', 'control_activities', 'TC'),
-  { ...template('SAMOA-01', '銷售及收款循環', 'control_activities', 'TC'), template_plant: [] },
+  template('GT-A', '控制環境', 'control_environment', 'GT', 1),
+  template('GT-01.1', '銷售及收款循環', 'control_activities', 'GT', 3),
+  template('GT-05', '研發循環', 'control_activities', 'GT', 7),
+  template('GT-07', '融資循環', 'control_activities', 'GT', 9),
+  template('TC-01.1', '銷售及收款循環', 'control_activities', 'TC', 3),
+  template('TC-07', '融資循環', 'control_activities', 'TC', 9),
 ]
 
 const ready = {
@@ -35,7 +34,7 @@ const notReady = { ...ready, ready: false, missing_units: [{ id: 'u', name: '財
 
 const route = (code: string, check: typeof ready, steps: number) => {
   const tpl = TEMPLATES.find((t) => t.code === code)!
-  const plant = PLANTS.find((p) => p.factory_code === tpl.template_plant[0]!.factory_code)!
+  const plant = PLANTS.find((p) => p.factory_code === tpl.plant)!
   return {
     id: id(), updated_at: '2026-10-28T02:05:00+00:00', launch_check: check,
     template: { id: tpl.id, code: tpl.code, name: tpl.name, component: tpl.component }, plant,
@@ -56,14 +55,20 @@ async function mockApi(page: Page) {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
     if (path.endsWith('/plant')) return r.fulfill({ json: PLANTS })
-    if (path.endsWith('/questionnaire_template')) return r.fulfill({ json: TEMPLATES })
+    // Some plant launched 2030; neither plant here has a 自評表 of its own.
+    if (path.endsWith('/annual_cycle')) return r.fulfill({ json: [{ year: 2030 }] })
+    if (path.endsWith('/rpc/plant_next_templates')) {
+      const { p_plant_id } = r.request().postDataJSON() as { p_plant_id: string }
+      const code = PLANTS.find((p) => p.id === p_plant_id)?.factory_code
+      return r.fulfill({ json: TEMPLATES.filter((t) => t.plant === code).map(({ plant: _, ...t }) => t) })
+    }
     // 簽核設定's 指派表 reads a plant's routes in another shape; none here.
     if (path.endsWith('/approval_route')) return r.fulfill({ json: new URL(r.request().url()).searchParams.get('plant_id') ? [] : ROUTES })
     return r.fulfill({ json: [] })
   })
 }
 
-test('簽核設定 opens on a plant and lists its 題庫 by 組成要素, each with its state (#85, Q164)', async ({ page }) => {
+test('簽核設定 opens on a plant and lists its 自評範本 by 組成要素, each with its state (#85, Q164, Q165)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   await mockApi(page)
   await page.goto('/admin/signoff-settings')
@@ -71,10 +76,12 @@ test('簽核設定 opens on a plant and lists its 題庫 by 組成要素, each w
   // Nothing in the URL or remembered: the first plant.
   await expect(page).toHaveURL(/plant=GT/)
   await expect(page.getByTestId('signoff-plant')).toContainText('GT 敬得(觀音)')
+  // 下次發出 names the year the list's 範本選用 is of: the newest launched year of any plant + 1, not this plant's own.
+  await expect(page.getByTestId('signoff-year')).toContainText('下次發出（2031 年度）')
   const list = page.getByTestId('signoff-list')
-  await expect(list).toContainText('GT 敬得(觀音)・4 份題庫')
+  await expect(list).toContainText('GT 敬得(觀音)・4 份自評範本')
   await expect(page.getByTestId('signoff-legend')).toHaveText(/已就緒 3.*待指派 0.*流程異常 1/)
-  // Folded until opened; then the rows in paper order, each with its state.
+  // Folded until opened; then the rows in the database's order, each with its state.
   await expect(page.getByTestId('signoff-row-GT-01.1')).toHaveCount(0)
   await page.getByTestId('signoff-group-control_activities').click()
   await expect(list.locator('[data-testid^="signoff-row-"]')).toHaveText([/銷售及收款循環/, /研發循環/, /融資循環/])
@@ -82,38 +89,13 @@ test('簽核設定 opens on a plant and lists its 題庫 by 組成要素, each w
   await expect(page.getByTestId('signoff-row-GT-01.1')).toContainText('GT-01.1・8 關')
   await expect(page.getByTestId('signoff-row-GT-07')).toContainText('流程異常')
 
-  // Another plant: its own 題庫, one still without a route.
+  // Another plant: its own 自評範本, one still without a route.
   await page.getByTestId('signoff-plant').click()
   // antd draws the open list apart from the page, with no role to find its options by.
   await page.locator('.ant-select-item-option', { hasText: 'TC 敬得(太倉)' }).click()
   await expect(page).toHaveURL(/plant=TC/)
-  await expect(list).toContainText('TC 敬得(太倉)・2 份題庫')
+  await expect(list).toContainText('TC 敬得(太倉)・2 份自評範本')
   await page.getByTestId('signoff-group-control_activities').click()
   await expect(page.getByTestId('signoff-row-TC-01.1')).toContainText('尚未建立流程')
   await expect(page.getByTestId('signoff-row-TC-07')).toContainText('已就緒')
-})
-
-test('the plant chosen on 簽核設定 is the plant on 題庫管理, and back (#85)', async ({ page }) => {
-  await signInAsAuditAdmin(page)
-  await mockApi(page)
-  await page.goto('/admin/signoff-settings?plant=TC')
-  await expect(page.getByTestId('signoff-plant')).toContainText('TC 敬得(太倉)')
-
-  // The same plant on 題庫管理.
-  await page.getByTestId('nav-templates').click()
-  await expect(page).toHaveURL(/\/admin\/templates\?.*plant=TC/)
-  await expect(page.getByTestId('plant-picker').getByRole('button')).toHaveText(['GT 敬得(觀音)', 'TC 敬得(太倉)', '未指定廠區'])
-  await page.getByTestId('plant-picker').getByRole('button', { name: 'GT 敬得(觀音)' }).click()
-
-  await page.getByTestId('nav-signoff-settings').click()
-  await expect(page).toHaveURL(/\/admin\/signoff-settings\?.*plant=GT/)
-  await expect(page.getByTestId('signoff-plant')).toContainText('GT 敬得(觀音)')
-
-  // 未指定廠區 is only on 題庫管理 (routes always have a plant): 簽核設定 shows its first plant without forgetting it.
-  await page.getByTestId('nav-templates').click()
-  await page.getByTestId('plant-picker').getByRole('button', { name: '未指定廠區' }).click()
-  await page.getByTestId('nav-signoff-settings').click()
-  await expect(page).toHaveURL(/plant=GT/)
-  await page.getByTestId('nav-templates').click()
-  await expect(page).toHaveURL(/plant=none/)
 })

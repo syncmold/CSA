@@ -14,7 +14,7 @@ const EDGE_TABS_THEME = {
       horizontalMargin: '0',
       titleFontSize: textSize(13),
       itemColor: palette.textSecondary,
-      // As the line under 範本管理's table header (ComponentGroups), as the user asked (2026-11-10).
+      // The same grey as the line under a table's header, as the user asked (2026-11-10).
       colorBorderSecondary: palette.controlBorder,
     },
   },
@@ -25,8 +25,8 @@ const CARD_PAD_GAP = <span style={{ display: 'block', width: 'var(--csa-card-pad
 
 /**
  * Small tabs across the top of a card (方向 A, #120): the chosen one purple with a 2px line under it, one thin line under
- * the row, which runs to the card's edges (global.css's csa-edge-tabs): 範本管理's and 簽核流程's 組成要素
- * (ComponentGroups), 年度發起's 狀態 and 權限管理's three tabs. The tabs keep the card's padding through a gap at each end
+ * the row, which runs to the card's edges (global.css's csa-edge-tabs): 年度發起's 狀態, 歷年自評表's and 權限管理's
+ * tabs. The tabs keep the card's padding through a gap at each end
  * of the row, and `extra` sits at its right end; both as antd's own extra content, so antd counts them when folding tabs
  * into 「⋯」.
  */

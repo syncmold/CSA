@@ -270,3 +270,24 @@ export async function fetchLaunchYears(): Promise<LaunchYearRow[]> {
   if (error) throw error
   return (data ?? []) as LaunchYearRow[]
 }
+
+/** A 自評範本 the next launch issues to one plant (`plant_next_templates`): the plant's 範本選用, in 評估類別 order. */
+export interface PlantTemplate {
+  id: string
+  code: string
+  name: string
+  component: Category['component']
+  /** 循環別 of its 評估類別; null on a 要素類 one. */
+  cycle: string | null
+  category_position: number
+}
+
+/**
+ * What 簽核設定 lists for a plant (Q165): the 自評範本 its 範本選用 gives the next launch, with or without a route. The
+ * 稽核室 reads them all; a 廠區管理員 only those with a route on their plant (the others are the 稽核室's to make).
+ */
+export async function fetchPlantNextTemplates(plantId: string): Promise<PlantTemplate[]> {
+  const { data, error } = await supabase.rpc('plant_next_templates', { p_plant_id: plantId })
+  if (error) throw error
+  return (data ?? []) as PlantTemplate[]
+}

@@ -40,7 +40,7 @@ type Dialog =
   | { kind: 'deleteRoute' }
 
 /**
- * The right column's card, where signers are assigned: the chosen 題庫's name and state as its header, with the plant's
+ * The right column's card, where signers are assigned: the chosen 自評範本's name and state as its header, with the plant's
  * 指派表 (下載, 匯入) at its right end; as tall as the list's header so both columns start on one line. What acts on a
  * part of the route sits with that part, below.
  */
@@ -58,7 +58,7 @@ function Panel({ title, sheetActions, children }: { title?: ReactNode; sheetActi
   )
 }
 
-/** The chosen 題庫's name and state, as the right column's heading. */
+/** The chosen 自評範本's name and state, as the right column's heading. */
 function RouteTitle({ row }: { row: SettingsRow }) {
   return (
     <Flex align="center" gap={10} wrap style={{ paddingBlock: 6 }}>
@@ -82,7 +82,7 @@ function StatusLine({ children }: { children: ReactNode }) {
 }
 
 /**
- * Nothing chosen yet, or a 題庫 with no route on this plant: 新增流程 for whoever may change this plant's routes
+ * Nothing chosen yet, or a 自評範本 with no route on this plant: 新增流程 for whoever may change this plant's routes
  * (`canCreate`: a 稽核主管, 系統維護員, or the 稽核人員 who runs it, Q144).
  */
 export function NoRoutePanel({
@@ -107,7 +107,7 @@ export function NoRoutePanel({
   if (!row) {
     return (
       <Panel sheetActions={sheetActions}>
-        {/* A plant without 題庫 has nothing to pick: the list says so. */}
+        {/* A plant without 自評範本 has nothing to pick: the list says so. */}
         {hasRows && (
           <div
             style={{ padding: '40px 16px', textAlign: 'center', color: palette.textTertiary, border: `1px dashed ${palette.border}`, borderRadius: palette.radius }}
@@ -141,7 +141,7 @@ export function NoRoutePanel({
 }
 
 /**
- * A 題庫's route on this plant: its 分流 and 匯流後 關卡, each with its 簽核人 picked in place (選了就存,
+ * A 自評範本's route on this plant: its 分流 and 匯流後 關卡, each with its 簽核人 picked in place (選了就存,
  * assign_route_signer). Each of the two parts has its own 修改 at its heading, which opens that part's structure to change;
  * 刪除這條流程 shows under them while either is open.
  *
@@ -271,9 +271,12 @@ export function RoutePanel({
             <li key={p}>{p}</li>
           ))}
         </ul>
-        {/* Control points still on 待指定單位 are fixed in the 題庫, not here: only then the way there. */}
-        {places.template && (
-          <Link to={`/admin/templates/${row.template.id}`} data-testid="signoff-to-template">
+        {/*
+          Control points still on 待指定單位 are given this plant's unit in 自評範本管理, not here: only then the way there,
+          and only for who may set it (the same people as the route's structure; a 廠區管理員 has no such page).
+        */}
+        {places.template && canEdit && (
+          <Link to={`/admin/template-mgmt?tab=units&template=${row.template.id}&plant=${plant.id}`} data-testid="signoff-to-template">
             {t('toTemplate')}
           </Link>
         )}

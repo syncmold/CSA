@@ -1,7 +1,7 @@
 {
   "nav": "Assessment templates",
   "title": "Assessment templates",
-  "trialNote": "On trial: separate from the current Question bank; launching is still under Launch, with the current question bank.",
+  "lead": "Choose the assessment template each plant uses for the next launch, and maintain the templates' content, versions and each plant's assessing units.",
   "tabs": {
     "selection": "Template choice",
     "library": "Template versions",

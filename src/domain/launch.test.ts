@@ -4,6 +4,7 @@ import type { LaunchCandidate } from '../api/launch'
 import {
   candidateKey,
   candidateProblem,
+  canPick,
   departedFix,
   departedLabel,
   filterScope,
@@ -14,6 +15,7 @@ import {
   launchStatus,
   byPlantOrder,
   plantOptions,
+  templateOptions,
   toCombos,
   uncheckAfter,
 } from './launch'
@@ -23,14 +25,22 @@ const t = ((key: string, options?: Record<string, unknown>) =>
 
 const ready = { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] }
 
+const POSITION: Record<string, number> = { '01.1': 1, '02': 2, A: 3 }
+
+// One 廠區 × 評估類別: the category is named after the template the plant chose for it. `unset` has no template yet;
+// `no_effective` has one without a 生效 version; neither has a route to speak of.
 function candidate(template: string, plant: string, problem: LaunchCandidate['problem'] = null, launchedYears: number[] = []): LaunchCandidate {
+  const chosen = problem !== 'unset'
+  const routed = chosen && problem !== 'no_route' && problem !== 'no_effective'
   return {
-    template_id: `t-${template}`, template_code: template, template_name: `${template} 範本`,
+    category_id: `c-${template}`, component: 'control_activities', cycle: `${template} 循環`, category_position: POSITION[template] ?? 9,
+    template_id: chosen ? `t-${template}` : null, template_code: chosen ? template : null, template_name: chosen ? `${template} 範本` : null,
+    version_no: chosen && problem !== 'no_effective' ? 1 : null,
     plant_id: `p-${plant}`, factory_code: plant, plant_name: `${plant} 廠`,
-    route_id: problem === 'no_route' ? null : `r-${template}-${plant}`,
-    step_count: problem === 'no_route' ? 0 : 3,
+    route_id: routed ? `r-${template}-${plant}` : null,
+    step_count: routed ? 3 : 0,
     problem,
-    launch_check: problem === 'no_route' ? null : problem === 'not_ready' ? { ...ready, ready: false, missing_units: [{ id: 'u', name: '品保單位' }] } : ready,
+    launch_check: !routed ? null : problem === 'not_ready' ? { ...ready, ready: false, missing_units: [{ id: 'u', name: '品保單位' }] } : ready,
     launched_years: launchedYears,
   }
 }
@@ -43,6 +53,54 @@ describe('isYearFull', () => {
     expect(isYearFull(rows, 2027)).toBe(false)
     expect(isYearFull([rows[0]!], 2027)).toBe(true)
     expect(isYearFull([], 2027)).toBe(false)
+  })
+
+  it('does not wait for the 評估類別 a plant has not chosen a 自評範本 for', () => {
+    expect(isYearFull([candidate('02', 'FQ', null, [2027]), candidate('A', 'FQ', 'unset')], 2027)).toBe(true)
+    expect(isYearFull([candidate('A', 'FQ', 'unset')], 2027)).toBe(false)
+  })
+})
+
+describe('rows a launch cannot take yet (Q165)', () => {
+  const rows = [candidate('02', 'FQ'), candidate('A', 'FQ', 'unset'), candidate('01.1', 'FQ', 'no_effective'), candidate('A', 'GT', 'no_route')]
+  const none = { plants: [], unchecked: new Set<string>(), year: 2030 }
+
+  it('cannot tick a row without a 自評範本 or without a 生效 version; a missing route can still be ticked', () => {
+    expect(rows.map(canPick)).toEqual([true, false, false, true])
+  })
+
+  it('shows them, counts them under 還不能發起, and never sends or is blocked by them', () => {
+    const s = launchSelection(rows, none)
+    expect(s.visible).toHaveLength(4)
+    expect(s.counts).toEqual({ all: 4, ready: 1, problem: 3, launched: 0 })
+    expect(codes(s.selectable)).toEqual(['02@FQ', 'A@GT'])
+    expect(codes(s.blocked)).toEqual(['A@GT'])
+  })
+
+  it('tells two unset rows of one 廠區 apart by 評估類別', () => {
+    expect(candidateKey(candidate('A', 'FQ', 'unset'))).not.toBe(candidateKey(candidate('02', 'FQ', 'unset')))
+  })
+})
+
+describe('the 自評範本 filter (Q165)', () => {
+  const rows = [candidate('A', 'FQ'), candidate('02', 'FQ'), candidate('02', 'GT', 'no_route'), candidate('01.1', 'GT', 'unset'), candidate('01.1', 'TC')]
+  const none = { plants: [], unchecked: new Set<string>(), year: 2030 }
+
+  it('lists each chosen 自評範本 once, in 評估類別 order', () => {
+    expect(templateOptions(rows).map((o) => o.template_code)).toEqual(['01.1', '02', 'A'])
+  })
+
+  it('shows, counts and launches only the chosen 範本; rows without a 範本 drop out', () => {
+    const s = launchSelection(rows, { ...none, templates: ['t-02', 't-01.1'] })
+    expect(codes(s.visible)).toEqual(['02@FQ', '02@GT', '01.1@TC'])
+    expect(s.counts).toEqual({ all: 3, ready: 2, problem: 1, launched: 0 })
+    expect(codes(s.picked)).toEqual(['02@FQ', '02@GT', '01.1@TC'])
+  })
+
+  it('narrows the 廠區 filter and is named after it', () => {
+    expect(codes(launchSelection(rows, { ...none, plants: ['p-FQ'], templates: ['t-02'] }).visible)).toEqual(['02@FQ'])
+    expect(filterScope(t, rows, ['p-FQ'], 'all', [], ['t-02', 't-A'])).toBe('launch:scopeTemplates(FQ FQ 廠|02launch:listSeparatorA)')
+    expect(filterScope(t, rows, [], 'ready', [], ['t-02'])).toBe('launch:scopeStatus(launch:scopeTemplates(launch:allPlants|02)|launch:status.ready)')
   })
 })
 
@@ -162,7 +220,7 @@ describe('plantOptions and launchScope', () => {
 })
 
 describe('launchRefusal', () => {
-  it('words each refusal of launch_annual_cycle', () => {
+  it('words each refusal of tpl_launch_cycle', () => {
     expect(launchRefusal(t, 2027, { ok: false, error: 'already_launched', launched: [candidate('02', 'FQ', null, [2027])] })).toBe(
       'launch:refused.alreadyLaunched(2027|02 02 範本 × FQ FQ 廠)',
     )

@@ -63,26 +63,6 @@ export function headsSubsections(card: OutlineCard<unknown>, index: number): boo
   return (card.parts[index + 1]?.level ?? 0) > card.parts[index]!.level
 }
 
-/**
- * A section dragged in 範本管理 (`reordered` is the list with only it moved, as useDragReorder gives it) takes its 分段
- * along: the sections after it that are deeper, up to the next one that is not. Dropped onto a later section it goes
- * after that section's own 分段, onto an earlier one before it; dropped into its own 分段 nothing moves.
- */
-export function moveWithSubsections(sections: readonly { id: string; level: number }[], reordered: readonly string[]): string[] {
-  const ids = sections.map((s) => s.id)
-  const without = (list: readonly string[], id: string) => list.filter((x) => x !== id).join()
-  const moved = ids.find((id) => ids.indexOf(id) !== reordered.indexOf(id) && without(ids, id) === without(reordered, id))
-  if (!moved) return [...reordered]
-  const from = ids.indexOf(moved)
-  const target = ids[reordered.indexOf(moved)]!
-  const block = sections.slice(from, subsectionsEnd(sections, from))
-  if (block.some((s) => s.id === target)) return ids
-  const rest = sections.filter((s) => !block.includes(s))
-  const at = rest.findIndex((s) => s.id === target)
-  const insertAt = reordered.indexOf(moved) > from ? subsectionsEnd(rest, at) : at
-  return [...rest.slice(0, insertAt), ...block, ...rest.slice(insertAt)].map((s) => s.id)
-}
-
 /** The card's heading: 「1 董事會…」 with the paper's 題號, 「1. 供應商管理作業」 numbered by the system as before. */
 export function cardTitle(card: OutlineCard<OutlineSection>): string {
   const head = card.parts[0]!.section
@@ -150,21 +130,4 @@ export function outlineRows<S extends { id: string }, R>(
     if (hideEmpty && (end < 0 ? under : under.slice(0, end)).every((p) => rowsOf(p.section).length === 0)) return []
     return [{ key: `subheading:${part.section.id}`, subheading: part }, ...own]
   })
-}
-
-/** A section as a read-only page shows it: a template's own, or an issued 自評表's snapshot (#173). */
-export interface ShownSection extends OutlineSection {
-  id: string
-  points: ShownPoint[]
-}
-
-export interface ShownPoint {
-  id: string
-  /** 原檔題號; null: numbered by the page within its card. */
-  code: string | null
-  text: string
-  /** 反向題目 (Q148). */
-  is_reverse: boolean
-  /** The 自評單位 in answering order; empty on 要素類 without any. */
-  units: string[]
 }

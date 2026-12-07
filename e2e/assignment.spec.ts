@@ -92,7 +92,7 @@ async function mockApi(
       })
     }
     if (path.endsWith('/assessment')) return r.fulfill({ json: rows })
-    // 下次發出 (Q147): the plant's routes of 啟用 templates.
+    // 下次發出 (Q147): the plant's routes, of the 自評範本 it chose (Q165).
     if (path.endsWith('/approval_route')) return r.fulfill({ json: routes })
     if (path.endsWith('/rpc/assign_route_signer')) {
       writes.push(request)

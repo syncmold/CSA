@@ -39,7 +39,7 @@ export function useAssignmentForms(plantId: string | undefined) {
 }
 
 /** A plant's 簽核流程 on 分派填寫人's 下次發出 (Q147). */
-export function useAssignmentRoutes(plant: Pick<Plant, 'id' | 'factory_code'> | undefined) {
+export function useAssignmentRoutes(plant: Pick<Plant, 'id'> | undefined) {
   return useQuery({
     queryKey: [...ROUTES, plant?.id],
     queryFn: () => fetchAssignmentRoutes(plant!),

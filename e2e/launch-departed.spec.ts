@@ -4,9 +4,10 @@ import { signInAsAuditAdmin } from './support/mockSession'
 // 發出前的離職檢查 (Q147 (4), #222): on launch the page asks OMS's channel (the CSA backend's /oms-people) about the people
 // the chosen routes would put on the 自評表, once, and sends who is not 在職; with no answer from OMS it launches all the
 // same, unchecked, and says so. Every /rest/v1 answer is made up here; what the database does with the list is in
-// tests/db/launch_departed.rls.test.ts.
+// tests/db/launch_departed.rls.test.ts and tpl_launch.rls.test.ts.
 
 const CANDIDATE = {
+  category_id: 'c1', component: 'control_activities', cycle: '銷售及收款循環', category_position: 1, version_no: 1,
   template_id: 't1', template_code: 'FQ-01.1', template_name: '銷售及收款循環',
   plant_id: 'p1', factory_code: 'FQ', plant_name: '福清富群', route_id: 'r1', step_count: 8, problem: null,
   launch_check: { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] },
@@ -31,9 +32,9 @@ async function mockApi(page: Page, { omsDown = false, refuse = false, candidates
     const request = r.request()
     const path = new URL(request.url()).pathname
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
-    if (path.endsWith('/rpc/launch_candidates')) return r.fulfill({ json: candidates })
-    if (path.endsWith('/rpc/launch_signers')) return r.fulfill({ json: ['FQ1021', 'FQ9001', 'FQ9002'] })
-    if (path.endsWith('/rpc/launch_annual_cycle')) {
+    if (path.endsWith('/rpc/tpl_launch_candidates')) return r.fulfill({ json: candidates })
+    if (path.endsWith('/rpc/tpl_launch_signers')) return r.fulfill({ json: ['FQ1021', 'FQ9001', 'FQ9002'] })
+    if (path.endsWith('/rpc/tpl_launch_cycle')) {
       calls.launches.push(request)
       if (refuse) return r.fulfill({ json: { ok: false, error: 'departed_signers', departed: [DEPARTED, LINKED_DEPARTED] } })
       return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, due_date: '2099-12-31', assessments: 1, checked: !omsDown } })
@@ -86,10 +87,10 @@ test('a refusal names who on which route has left, and where to replace them', a
   await expect(linked.getByRole('link', { name: '到人員管理換人 →' })).toHaveAttribute('href', '/admin/access')
 })
 
-test('a route still waiting for 指派 cannot be ticked and leads to that 題庫 on 簽核設定 (Q147, Q164)', async ({ page }) => {
+test('a route still waiting for 指派 cannot be ticked and leads to that 自評範本 on 簽核設定 (Q147, Q164)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   const waiting = {
-    ...CANDIDATE, template_id: 't2', template_code: 'FQ-02', template_name: '採購及付款循環', problem: 'not_ready',
+    ...CANDIDATE, category_id: 'c2', cycle: '採購及付款循環', category_position: 2, template_id: 't2', template_code: 'FQ-02', template_name: '採購及付款循環', problem: 'not_ready',
     launch_check: { ...CANDIDATE.launch_check, ready: false, unassigned_steps: [{ id: 's9', name: '部門主管', branch_unit_id: 'u', branch_unit_name: '品保單位' }] },
   }
   await mockApi(page, { candidates: [CANDIDATE, waiting] })

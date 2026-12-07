@@ -50,10 +50,13 @@ interface Unit {
   name: string
 }
 
-/** `updated_*`: the 最後修改 of the route or any of its 關卡 (#201). */
+/**
+ * `updated_*`: the 最後修改 of the route or any of its 關卡 (#201). `template` is the 自評範本 the route belongs to (Q165):
+ * the routes of the retired 題庫 are kept in the database but no longer read here.
+ */
 interface RouteHead extends LastModifiedFields {
   id: string
-  template: { id: string; code: string; name: string; component: TemplateComponent | null }
+  template: { id: string; code: string; name: string; component: TemplateComponent }
   plant: { id: string; factory_code: string; name: string }
   launch_check: LaunchCheck
 }
@@ -99,11 +102,11 @@ export interface RouteTree extends RouteHead {
   branch_units: BranchUnit[]
 }
 
-const HEAD = 'id,updated_at,updated_by,updated_by_name,launch_check,template:questionnaire_template(id,code,name,component),plant(id,factory_code,name)'
+const HEAD = 'id,updated_at,updated_by,updated_by_name,launch_check,template:tpl_template!inner(id,code,name,...tpl_category(component)),plant(id,factory_code,name)'
 const SUMMARY = `${HEAD},route_step(count)`
 const TREE = `${HEAD},branch_units,route_step(id,position,name,step_group,signer_emp_id,editable_unit_id,branch_unit_id,link,linked_now,assessing_unit!route_step_editable_unit_id_fkey(name))`
 
-/** Every route visible to the caller, in no particular order (the list page sorts them). */
+/** Every 自評範本's route visible to the caller, in no particular order (the page sorts them). */
 export async function fetchRoutes(): Promise<RouteSummary[]> {
   const { data, error } = await supabase.from('approval_route').select(SUMMARY).returns<(RouteHead & { route_step: { count: number }[] })[]>()
   if (error) throw error
@@ -118,9 +121,24 @@ export async function fetchRoute(id: string): Promise<RouteTree | null> {
   return { ...data, route_step: [...data.route_step].sort((a, b) => a.position - b.position) }
 }
 
-/** The only route of this 範本 × 廠區 (a second one is refused, 23505); returns its id. */
+/**
+ * Where an old /admin/flows/:id address leads (Q164): the route's plant, and its 自評範本 when it has one. A route of the
+ * retired 題庫 is kept but no longer listed (Q165), so it leads to its plant only. null when RLS hides the route or it
+ * does not exist.
+ */
+export async function fetchRoutePlace(id: string): Promise<{ factoryCode: string; templateId: string | null } | null> {
+  const { data, error } = await supabase
+    .from('approval_route')
+    .select('tpl_template_id,plant(factory_code)')
+    .eq('id', id)
+    .maybeSingle<{ tpl_template_id: string | null; plant: { factory_code: string } }>()
+  if (error) throw error
+  return data && { factoryCode: data.plant.factory_code, templateId: data.tpl_template_id }
+}
+
+/** The only route of this 自評範本 × 廠區 (a second one is refused, 23505); returns its id. */
 export async function createRoute(templateId: string, plantId: string): Promise<string> {
-  const { data, error } = await supabase.from('approval_route').insert({ template_id: templateId, plant_id: plantId }).select('id').single<{ id: string }>()
+  const { data, error } = await supabase.from('approval_route').insert({ tpl_template_id: templateId, plant_id: plantId }).select('id').single<{ id: string }>()
   if (error) throw error
   return data.id
 }

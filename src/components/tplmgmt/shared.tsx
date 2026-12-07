@@ -41,7 +41,7 @@ export const TPL_VARS = {
   '--tpl-radius-lg': `${palette.radiusLG}px`,
 } as CSSProperties
 
-/** A version's state: a dot and the words in the colour of their meaning (#118, as TemplateStatusTag). */
+/** A version's state: a dot and the words in the colour of their meaning (#118). */
 export function StatusTag({ status }: { status: VersionStatus }) {
   const { t } = useTranslation('tplmgmt')
   return (
@@ -93,12 +93,6 @@ export const FIELD_LABEL: CSSProperties = { display: 'block', fontWeight: 600, m
  * Only 範本選用 follows the menu (使用者 2026-12-02): 範本版本庫, 自評單位 and 範本明細 hold nothing yearly, and
  * where they list a template's plants they take `nextYear`, the next launch's, whatever the menu says.
  */
-/** The year the current 自評表發起 would launch next, for the places that hold nothing yearly; null while it loads. */
-export function useNextLaunchYear(): number | null {
-  const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
-  return launched.data ? nextLaunchYear(launched.data, dayjs().year()) : null
-}
-
 export function useTplYear() {
   const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
   const own = useSelectionYears()

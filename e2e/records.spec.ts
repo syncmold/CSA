@@ -84,14 +84,14 @@ async function menuOf(page: Page): Promise<string> {
 
 test('the menu: 首頁, the 發出表單 steps (headed only with two or more), the other settings, then the pages that show data (Q124 (3), Q147)', async ({ page }) => {
   const expected: Record<As, string> = {
-    // 簽核設定 is step 2 since it replaced 簽核流程管理 and 指派簽核人 (Q164).
-    audit_admin: 'home | steps(templates template-mgmt signoff-settings launch) | access | records tracking',
+    // 自評範本管理 is step 1 since it replaced 題庫管理 (Q165), 簽核設定 step 2 since it replaced 簽核流程管理 and 指派簽核人 (Q164).
+    audit_admin: 'home | steps(template-mgmt signoff-settings launch) | access | records tracking',
     // 進度追蹤 comes with the 檢視廠區, not with a role (Q153): the plain 一般使用者 below has none.
     plant_viewer: 'home | records tracking',
     coordinator: 'home | signoff-settings | records tracking',
     signer: 'home | records',
     // Every page a 稽核主管 has (Q129).
-    system_maintainer: 'home | steps(templates template-mgmt signoff-settings launch) | access | records tracking',
+    system_maintainer: 'home | steps(template-mgmt signoff-settings launch) | access | records tracking',
   }
   for (const [as, menu] of Object.entries(expected) as [As, string][]) {
     await page.unrouteAll()
@@ -104,7 +104,7 @@ test('the menu: 首頁, the 發出表單 steps (headed only with two or more), t
   // Folded, the rules stay between the icons; the heading goes, the steps' numbers stay as their icons.
   await page.getByTestId('toggle-sider').click()
   await expect(page.getByTestId('toggle-sider')).toHaveAttribute('aria-expanded', 'false')
-  expect(await menuOf(page)).toBe('home | templates template-mgmt signoff-settings launch | access | records tracking')
+  expect(await menuOf(page)).toBe('home | template-mgmt signoff-settings launch | access | records tracking')
 })
 
 test('首頁 points from 我參與的 to 自評表紀錄 for the 往年已結案, and says nothing when there are none', async ({ page }) => {

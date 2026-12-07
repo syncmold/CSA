@@ -21,7 +21,7 @@
     "queue": "待處理優先"
   },
   "kpi": {
-    "total": "自評表（{{plants}} 廠區 × {{templates}} 題庫）",
+    "total": "自評表（{{plants}} 廠區 × {{templates}} 自評範本）",
     "notLaunched": "未發起 {{count}} 份",
     "inProgress": "進行中",
     "closed": "已結案（{{percent}}%）",
@@ -35,7 +35,7 @@
   "heat": {
     "closed": "已結案",
     "inProgress": "進行中，{{dwell}}",
-    "hint": "格內數字＝在目前關卡停留天數，「n／m」＝已結案／張數；滑過看題庫與簽核人，點格子開自評表，點「控制作業」欄標題展開各表單",
+    "hint": "格內數字＝在目前關卡停留天數，「n／m」＝已結案／張數；滑過看自評範本與簽核人，點格子開自評表，點「控制作業」欄標題展開各表單",
     "closedCount": "{{closed}}／{{total}}",
     "closedCountNarrow": "{{closed}}/{{total}}",
     "controlsTotal": "合計"
@@ -84,8 +84,8 @@
     "company": "公司",
     "plant": "廠區",
     "factoryCode": "廠區代碼",
-    "templateCode": "題庫編號",
-    "templateName": "題庫名稱",
+    "templateCode": "範本編號",
+    "templateName": "範本名稱",
     "status": "狀態",
     "stepPosition": "目前關卡",
     "stepCount": "總關數",

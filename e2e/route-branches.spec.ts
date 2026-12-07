@@ -61,10 +61,8 @@ function routeWith(units: object[], check: object) {
 }
 
 const PLANT = { id: 'p1', factory_code: 'SY', name: '測試廠' }
-const TEMPLATE = {
-  id: 't1', code: 'SY-01', name: '銷售及收款循環', layout: 'control_activity', component: 'control_activities', status: 'active', all_plants: false,
-  template_plant: [{ factory_code: 'SY' }], in_use: true, control_point_count: 4, content_fingerprint: null, updated_at: '2026-11-03T02:00:00+00:00', updated_by: null, updated_by_name: null,
-}
+/** The one 自評範本 the plant chose for the next launch (plant_next_templates). */
+const TEMPLATE = { id: 't1', code: 'SY-01', name: '銷售及收款循環', component: 'control_activities', cycle: '銷售及收款循環', category_position: 3 }
 
 /** Answers the page's reads with `route` (the only one, SY-01 on SY) and records every write. */
 async function mockApi(page: Page, route: object, writes: Request[] = []) {
@@ -73,11 +71,12 @@ async function mockApi(page: Page, route: object, writes: Request[] = []) {
     const path = url.pathname
     // 誰在放行名單上（Q150）：查到的人都在；這是讀，不算寫入。
     if (path.endsWith('/rpc/listed_emp_ids')) return r.fulfill({ json: listedEmpIds(r.request().postDataJSON()) })
+    // 這一廠下次發起選用的自評範本（Q165）：也是讀。
+    if (path.endsWith('/rpc/plant_next_templates')) return r.fulfill({ json: [TEMPLATE] })
     if (r.request().method() !== 'GET') writes.push(r.request())
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
     if (path.endsWith('/rpc/visible_people')) return r.fulfill({ json: [SIGNER] })
     if (path.endsWith('/plant')) return r.fulfill({ json: [PLANT] })
-    if (path.endsWith('/questionnaire_template')) return r.fulfill({ json: [TEMPLATE] })
     // 簽核設定's 指派表 reads the plant's routes in another shape; none here.
     if (path.endsWith('/approval_route')) return r.fulfill({ json: url.searchParams.get('plant_id') ? [] : [route] })
     if (r.request().method() !== 'GET') return r.fulfill({ status: 204 })

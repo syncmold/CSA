@@ -17,9 +17,9 @@
     "allCompanies": "All companies",
     "plant": "Plant",
     "allPlants": "All plants",
-    "template": "Question bank",
+    "template": "Template",
     "templatePlaceholder": "Code or name",
-    "templatePlaceholderPhone": "Question bank"
+    "templatePlaceholderPhone": "Template"
   },
   "status": {
     "all": "All",

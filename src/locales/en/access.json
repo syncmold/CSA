@@ -17,8 +17,8 @@
   },
   "roleHint": {
     "signer": "Sees the assessments they have a step on; with viewed plants set, also every assessment of those plants, progress tracking and exports",
-    "audit_staff": "Sees the assessments they have a step on, and every plant’s question banks and routes (read only); running a plant, fills that plant’s Taipei audit step, exports its Excel and maintains its question banks and routes",
-    "audit_admin": "Exactly one in the company: maintains question banks, routes, launches, assignments and progress tracking, and names plant coordinators; naming a new one turns the previous one back into a user",
+    "audit_staff": "Sees the assessments they have a step on, and every plant’s assessment templates and routes (read only); running a plant, fills that plant’s Taipei audit step, exports its Excel and maintains its assessment templates and routes",
+    "audit_admin": "Exactly one in the company: maintains assessment templates, routes, launches, assignments and progress tracking, and names plant coordinators; naming a new one turns the previous one back into a user",
     "system_maintainer": "Everything: what the audit administrator does, plus letting people in and setting roles and viewed plants (audit administrator and system maintainers included)"
   },
   "search": "Search employee ID or name",
@@ -177,7 +177,7 @@
     "notes": [
       "Where a cell says “Viewed plants” or “+ plants they run”, it covers those plants only.",
       "A plant coordinator sees the plants of their own role plus the plants they run.",
-      "The “+ plants they run” for exporting Excel and changing question banks and routes applies to audit staff only; a plant-side coordinator does not get it."
+      "The “+ plants they run” for exporting Excel and changing assessment templates and routes applies to audit staff only; a plant-side coordinator does not get it."
     ],
     "matrixTitle": "Roles and what they may do",
     "operation": "Feature",
@@ -206,7 +206,7 @@
       "replace": "Replace someone on a step not yet signed, after issue",
       "tracking": "Progress tracking, plant progress on My to-dos",
       "excel": "Export Excel",
-      "templates": "Question banks, assessing units",
+      "templates": "Assessment templates, assessing units",
       "flows": "Approval routes",
       "launch": "Launch assessments",
       "coordinators": "Name and replace plant coordinators",

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { admin, insertRow, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
+import { admin, insertRow, listPeople, loginAs, makePlantTplTemplate, makeTplRoute, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
 import { actAs, type Person } from './support/mainFlow'
 import { fakeOms, openRoute, pickByEmpId } from './support/signoffSettings'
 
@@ -40,9 +40,9 @@ test.beforeAll(async () => {
   ID.plant = (await insertRow('plant', { factory_code: FACTORY, name: `${RUN}廠`, company_id: ID.company })).id
   ID.unit = (await insertRow('assessing_unit', { name: UNIT })).id
   ok(await chief.rpc('set_plant_coordinator', { p_plant_id: ID.plant, p_emp_id: PEOPLE.coordinator.empId }))
-  ID.template = await makeTemplate(`${RUN}T`, 'control_activity', FACTORY, [['第一章', [['要點一', ID.unit]]]])
+  ID.template = await makePlantTplTemplate(chief, `${RUN}T`, ID.plant, [{ name: '第一章', points: [{ text: '要點一', unit_ids: [ID.unit] }] }])
   // 流程建好時廠區端都還沒有人（Q147：發出前分派）；連動關卡跟著稽核主管。
-  ID.route = await makeRoute(ID.template, ID.plant, [
+  ID.route = await makeTplRoute(ID.template, ID.plant, [
     { name: `自行檢查人員－${UNIT}`, group: 'plant', signer: '', unitId: ID.unit },
     { name: `部門主管－${UNIT}`, group: 'plant', signer: '', unitId: null, branchUnitId: ID.unit },
     { name: '廠區經理人', group: 'plant', signer: '', unitId: null },
@@ -54,10 +54,11 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await admin.from('annual_cycle').delete().eq('year', YEAR)
   if (ID.plant) await admin.from('approval_route').delete().eq('plant_id', ID.plant)
-  if (ID.template) await admin.from('questionnaire_template').delete().eq('id', ID.template)
   if (ID.plant) await admin.from('plant_coordinator').delete().eq('plant_id', ID.plant)
   for (const p of EVERYONE) await admin.from('access_allowlist').delete().eq('emp_id', p.empId)
   await admin.from('plant').delete().eq('factory_code', FACTORY)
+  // After the plant: its 範本選用 and 已發起 rows go with it, and the latter hold the template.
+  if (ID.template) await admin.from('tpl_template').delete().eq('id', ID.template)
   await admin.from('assessing_unit').delete().eq('name', UNIT)
   if (ID.company) await admin.from('company').delete().eq('id', ID.company)
 })
@@ -109,7 +110,7 @@ test('發出前指派 → 發起 → 廠區管理員不能換、稽核主管能�
   expect(route.launch_check.ready).toBe(true)
 
   // 2. 稽核主管發起：照抄流程上的人。
-  const launched = ok(await chief.rpc('launch_annual_cycle', {
+  const launched = ok(await chief.rpc('tpl_launch_cycle', {
     p_year: YEAR, p_due_date: '2099-12-31', p_combos: [{ template_id: ID.template, plant_id: ID.plant }], p_departed: [], p_checked: true,
   })) as { ok: boolean }
   expect(launched.ok).toBe(true)
@@ -131,7 +132,7 @@ test('發出前指派 → 發起 → 廠區管理員不能換、稽核主管能�
   await page.goto(`/admin/signoff-settings?plant=${FACTORY}&year=${YEAR}`)
   // The 稽核主管 has the numbered steps of 發出表單, in the order of use (Q164: 簽核設定 is step 2).
   await expect(page.getByTestId('nav-steps-title')).toHaveText('發出自評表')
-  for (const [n, id] of ['nav-templates', 'nav-signoff-settings', 'nav-launch'].entries()) {
+  for (const [n, id] of ['nav-template-mgmt', 'nav-signoff-settings', 'nav-launch'].entries()) {
     await expect(page.getByRole('menuitem').filter({ has: page.getByTestId(id) }).getByTestId(`nav-step-${n + 1}`)).toHaveText(String(n + 1))
   }
   const manager = page.getByTestId(`assign-branch-${UNIT}`).getByTestId('assign-step').nth(1)

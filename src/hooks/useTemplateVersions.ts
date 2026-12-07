@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantUnits,
+  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantNextTemplates, fetchPlantUnits,
   fetchSelection, fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setPlantElementUnit, setPlantUnits, setSelection, submitVersion,
 } from '../api/templateVersions'
 import { useWrite } from './useWrite'
@@ -40,6 +40,11 @@ export function useLaunches(year: number | null) {
 /** The years each version was launched in. Empty while on trial (nothing launches yet). */
 export function useLaunchYears() {
   return useQuery({ queryKey: [ROOT, 'launch-years'], queryFn: fetchLaunchYears })
+}
+
+/** The 自評範本 the next launch issues to a plant: 簽核設定's list (Q165). A change of 範本選用 refreshes it with the rest. */
+export function usePlantNextTemplates(plantId: string) {
+  return useQuery({ queryKey: [ROOT, 'plant-next-templates', plantId], queryFn: () => fetchPlantNextTemplates(plantId) })
 }
 
 /** A template's 廠區自評單位 (Q160): every plant's own units, for the 自評單位 tab and the 範本明細's notes. */

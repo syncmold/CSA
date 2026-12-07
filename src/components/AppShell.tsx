@@ -1,5 +1,5 @@
 import {
-  BarChartOutlined, FileSyncOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
+  BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -61,8 +61,6 @@ interface NavEntry {
   testId: string
   /** Who sees the entry. Showing and hiding only; the database decides what they get. */
   shows: (me: Me) => boolean
-  /** A tab under trial beside the page it will replace (2026-11-30): a small 「新」 after its name. */
-  isNew?: boolean
 }
 
 /** What the menu knows about the signed-in employee. */
@@ -77,21 +75,18 @@ interface Me {
 const everyone = () => true
 /** 稽核管理者 and 系統維護員 (Q129): the pages that change things. */
 const auditAdmin = (me: Me) => actsAsAuditAdmin(me.role)
-/** Also the 稽核人員 (Q144): he sees every plant's 範本 and 簽核流程 and changes his plants'. */
+/** Also the 稽核人員 (Q144, Q158 (3)): he sees every 自評範本 and 簽核流程 and changes his plants'. */
 const settingsReader = (me: Me) => readsSettings(me.role)
 /** 稽核管理者 and 系統維護員 (Q122). */
 const accessManager = (me: Me) => managesAccess(me.role)
 
 /**
- * In the menu's order, which is the order of use: 題庫 → 簽核設定（流程與指派）→ 自評表發起 (Q147, Q164). A 系統維護員
- * gets every entry a 稽核主管 does (Q129).
+ * In the menu's order, which is the order of use: 自評範本管理 (in place of 題庫管理 since Q165) → 簽核設定（流程與指派）→
+ * 自評表發起 (Q147, Q164). A 系統維護員 gets every entry a 稽核主管 does (Q129).
  */
 const NAV: readonly NavEntry[] = [
   { path: '/', section: 'home', label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
-  { path: '/admin/templates', section: 'steps', step: 1, label: 'templates.title', icon: <FileTextOutlined />, testId: 'nav-templates', shows: settingsReader },
-  // 自評範本管理 on trial beside 題庫管理 (Q158 (9)): no number, marked 新, and only for 系統維護員 and 稽核主管 until the
-  // 稽核主管 confirms it; it then replaces step 1.
-  { path: '/admin/template-mgmt', section: 'steps', label: 'tplmgmt:nav', icon: <FileSyncOutlined />, testId: 'nav-template-mgmt', shows: auditAdmin, isNew: true },
+  { path: '/admin/template-mgmt', section: 'steps', step: 1, label: 'tplmgmt:nav', icon: <FileTextOutlined />, testId: 'nav-template-mgmt', shows: settingsReader },
   // 簽核設定 (Q159; since Q164 in place of 簽核流程管理 and 指派簽核人): for whoever sees the 簽核流程 and whoever 指派s
   // (a 廠區管理員, for their plants).
   { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
@@ -127,12 +122,11 @@ function StepNumber({ step, on }: { step: number; on: boolean }) {
 }
 
 /**
- * The entry a path belongs to: the longest matching entry path, with 自評單位清單 counted under 範本管理. Anything
- * else (the 自評表 page, opened from 首頁) falls back to 首頁.
+ * The entry a path belongs to: the longest matching entry path. Anything else (the 自評表 page, opened from 首頁) falls
+ * back to 首頁.
  */
 function activeEntry(pathname: string): NavEntry {
-  const path = pathname.startsWith('/admin/assessing-units') ? '/admin/templates' : pathname
-  return [...NAV].reverse().find((n) => n !== HOME && path.startsWith(n.path)) ?? HOME
+  return [...NAV].reverse().find((n) => n !== HOME && pathname.startsWith(n.path)) ?? HOME
 }
 
 /**
@@ -174,11 +168,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Flex justify="space-between" align="center" gap={8}>
           <span style={{ fontWeight: n === active ? 500 : undefined }}>
             {t(n.label)}
-            {n.isNew && (
-              <span style={{ marginInlineStart: 6, padding: '0 5px', borderRadius: palette.radius, background: palette.selectedBg, color: palette.selectedText, fontSize: textSize(11) }} data-testid={`${n.testId}-new`}>
-                {t('app.newTag')}
-              </span>
-            )}
           </span>
           {countOf(n) > 0 && (
             <span data-testid="nav-pending-count" style={{ fontSize: textSize(12), color: palette.textTertiary, fontVariantNumeric: 'tabular-nums' }}>

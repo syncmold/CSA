@@ -43,9 +43,9 @@ const routeStep = (id: string, position: number, name: string, unit: string | nu
   id, position, name, step_group: group, link: LINKS[name] ?? null, signer_emp_id: signer, branch: unit ? { name: unit } : null,
 })
 const route = (id: string, code: string, name: string, steps: ReturnType<typeof routeStep>[]) => ({
-  id, template: { code, name, layout: 'control_activity', all_plants: false, template_plant: [{ factory_code: 'FQ' }] }, route_step: steps,
+  id, template: { id: `t-${code}`, code, name, component: 'control_activities' }, route_step: steps,
 })
-/** FQ's 簽核流程 for the next launch: the same two 範本 as FORMS, with the people the routes have now. */
+/** FQ's 簽核流程 for the next launch: the two 自評範本 FQ chose (Q165; named as the forms in FORMS), with the people the routes have now. */
 const ROUTES = () => [
   route('route-1', 'FQ-01.1', '銷售及收款循環', [
     routeStep('r1', 1, '自行檢查人員－業務單位', '業務單位', 'FQ2100'),
@@ -97,7 +97,13 @@ async function mockApi(page: Page, mock: Mock = {}) {
       return r.fulfill({ headers: { 'content-range': runs.length ? `0-${runs.length - 1}/${runs.length}` : '*/0' }, json: runs.map((plant) => ({ plant })) })
     }
     if (path.endsWith('/assessment')) return r.fulfill({ json: forms })
-    // 簽核設定 (Q164): the plant's routes as its 指派表 reads them; the list of 題庫 and routes itself is empty here.
+    // The newest launched 年度 of any plant: 簽核設定's 下次發出 is the year after it.
+    if (path.endsWith('/annual_cycle')) return r.fulfill({ json: [{ year: 2026 }] })
+    // 簽核設定 (Q164): the 自評範本 the plant chose for the next launch (Q165) are those of its routes here, and the routes as
+    // its 指派表 reads them; the list's own read of every route is empty.
+    if (path.endsWith('/rpc/plant_next_templates')) {
+      return r.fulfill({ json: (mock.routes ?? []).map(({ template }, i) => ({ ...template, cycle: template.name, category_position: i + 1 })) })
+    }
     if (path.endsWith('/approval_route')) return r.fulfill({ json: new URL(request.url()).searchParams.get('plant_id') ? (mock.routes ?? []) : [] })
     if (path.endsWith('/rpc/listed_emp_ids')) return r.fulfill({ json: listedEmpIds(request.postDataJSON(), mock.unlisted) })
     if (path.endsWith('/rpc/import_route_assignment')) {
@@ -420,7 +426,7 @@ for (const role of ['signer', 'audit_admin'] as const) {
     await open(page, { role, routes: ROUTES(), routeWrites, writes, omsCalls, oms: { FQ9999: 'not_found' } }, { next: true })
     await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
 
-    // The next launch's 年度: FQ's newest issued one is 2026.
+    // The next launch's 年度: the newest launched one is 2026.
     const { name, buffer } = await download(page)
     expect(name).toBe('FQ_指派表_2027.xlsx')
     const sheets = await readXlsxFile(buffer)

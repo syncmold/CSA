@@ -1,17 +1,33 @@
-// 年度發起 (#12): the 發起畫面's reads and the launch itself. Which combinations exist, whether each one's
-// route can be launched (every 關卡 分派 on the route, Q147), who may launch and the once-a-year-per-combination rule
-// are all decided in the database (`launch_candidates`, `launch_annual_cycle`, Q81 (4), Q89, Q119); this file shapes
-// requests and, since the database cannot reach OMS, asks OMS's channel who on the routes has left (Q147 (4)).
+// 自評表發起 (#12；讀自評範本 Q165): the 發起畫面's reads and the launch itself. Which combinations exist (the year's
+// 範本選用), which 版本 each would issue, whether each one's route can be launched (every 關卡 指派 on the route, Q147),
+// who may launch and the once-a-year-per-combination rule are all decided in the database (`tpl_launch_candidates`,
+// `tpl_launch_cycle`, Q89, Q119, Q158 (4)(5)); this file shapes requests and, since the database cannot reach OMS,
+// asks OMS's channel who on the routes has left (Q147 (4)).
 import { notEmployed } from '../domain/employment'
 import type { LaunchCheck } from './approvalRoutes'
+import type { TemplateComponent } from './templates'
 import { lookUpPeople, omsCouldNotAnswer } from './people'
 import { supabase } from './supabase'
 
-/** One 啟用範本 × 適用廠區, with whether its 簽核流程 can be launched. */
+/** Why a combination cannot be launched, as the database says it; null＝it can be (or already was this year). */
+export type LaunchProblem = 'unset' | 'no_effective' | 'no_route' | 'not_ready' | 'no_coordinator'
+
+/**
+ * One 廠區 × 評估類別 of a year: the 自評範本 the plant chose for it and whether it can be launched. A row the plant has
+ * not chosen a template for yet (`unset`) has no template; one marked 本廠沒有 is not listed at all.
+ */
 export interface LaunchCandidate {
-  template_id: string
-  template_code: string
-  template_name: string
+  category_id: string
+  /** The 評估類別: its 組成要素 and, under 控制作業, the 作業循環 (null for the other four). */
+  component: TemplateComponent
+  cycle: string | null
+  category_position: number
+  /** The chosen 自評範本; all three null while the plant has not chosen (`unset`). */
+  template_id: string | null
+  template_code: string | null
+  template_name: string | null
+  /** The 版本 a launch issues (the 生效 one), or the one issued when this year was launched; null without one. */
+  version_no: number | null
   plant_id: string
   factory_code: string
   plant_name: string
@@ -19,11 +35,14 @@ export interface LaunchCandidate {
   route_id: string | null
   /** How many 關卡 the route has (0 without one). */
   step_count: number
-  /** null＝can be launched; `no_route`＝no route; `not_ready`＝the route fails the 發起檢查; `no_coordinator`＝the plant has no 廠區管理員. */
-  problem: 'no_route' | 'not_ready' | 'no_coordinator' | null
+  /**
+   * null＝can be launched; `unset`＝no 自評範本 chosen; `no_effective`＝the template has no 生效 version; `no_route`＝no
+   * route; `not_ready`＝the route fails the 發起檢查; `no_coordinator`＝the plant has no 廠區管理員.
+   */
+  problem: LaunchProblem | null
   /** The route's 發起檢查; null when there is no route. */
   launch_check: LaunchCheck | null
-  /** The years this 範本 × 廠區 has been launched in; each year once (Q119). */
+  /** The years this 廠區 × 評估類別 has been launched in; each year once (Q119). */
   launched_years: number[]
 }
 
@@ -58,7 +77,7 @@ export interface DepartedSigner {
   name: string | null
 }
 
-/** What a launch comes to: `launch_annual_cycle`'s answer. A refusal changes nothing. */
+/** What a launch comes to: `tpl_launch_cycle`'s answer. A refusal changes nothing. */
 export type LaunchResult =
   | {
       ok: true
@@ -76,9 +95,9 @@ export type LaunchResult =
   | { ok: false; error: 'invalid_combo'; invalid: unknown[] }
   | { ok: false; error: 'departed_signers'; departed: DepartedSigner[] }
 
-/** Every candidate in 範本編號, 廠區代碼 order; empty for anyone but a 稽核管理者 (RLS). */
-export async function fetchLaunchCandidates(): Promise<LaunchCandidate[]> {
-  const { data, error } = await supabase.rpc('launch_candidates')
+/** `year`'s candidates in 廠區代碼, 評估類別 order; empty for anyone who cannot read the 自評範本 (RLS). */
+export async function fetchLaunchCandidates(year: number): Promise<LaunchCandidate[]> {
+  const { data, error } = await supabase.rpc('tpl_launch_candidates', { p_year: year })
   if (error) throw error
   return data as LaunchCandidate[]
 }
@@ -121,11 +140,11 @@ async function notEmployedOf(empIds: readonly string[]): Promise<string[] | null
  * unchecked, and says so (`checked`).
  */
 export async function launchCycle(year: number, dueDate: string, combos: Combo[]): Promise<LaunchResult> {
-  const signers = await supabase.rpc('launch_signers', { p_combos: combos })
+  const signers = await supabase.rpc('tpl_launch_signers', { p_combos: combos })
   if (signers.error) throw signers.error
   const departed = await notEmployedOf(signers.data as string[])
 
-  const { data, error } = await supabase.rpc('launch_annual_cycle', {
+  const { data, error } = await supabase.rpc('tpl_launch_cycle', {
     p_year: year, p_due_date: dueDate, p_combos: combos, p_departed: departed ?? [], p_checked: departed !== null,
   })
   if (error) throw error

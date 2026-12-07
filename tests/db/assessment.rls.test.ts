@@ -67,7 +67,8 @@ const withUnitIds = (steps: readonly { name: string; group: 'plant' | 'audit_rev
   steps.map((s) => ({ name: s.name, group: s.group, signer: s.signer, unitId: s.unit ? ID[s.unit]! : null }))
 
 async function fetchTree(client: SupabaseClient, id: string) {
-  const { data, error } = await client.from('assessment').select(TREE).eq('id', id).returns<AssessmentTree[]>()
+  // 內嵌的關卡沒有固定順序（改過流程之後堆裡的順序會變），照位置排才能前後比對。
+  const { data, error } = await client.from('assessment').select(TREE).eq('id', id).order('position', { referencedTable: 'assessment_step' }).returns<AssessmentTree[]>()
   expect(error).toBeNull()
   return data?.[0] ?? null
 }

@@ -13,11 +13,12 @@ const PLANTS = [
 ]
 const CODES = ['01.1', '02', '03.1', '04', '05', '06', '07', '08', '09', '10.1', '11', '15', 'A', 'B', 'C', 'D']
 
-// The database lists combinations by 範本編號 (launch_candidates orders by t.code): FQ's first, then GT's, then TC's.
+// The database lists combinations by 廠區代碼, then 評估類別 (tpl_launch_candidates): FQ's first, then GT's, then TC's.
 const CANDIDATES = [...PLANTS]
   .sort((a, b) => a.factory_code.localeCompare(b.factory_code))
   .flatMap((p) =>
-    CODES.map((code) => ({
+    CODES.map((code, i) => ({
+      category_id: `c-${code}`, component: 'control_activities', cycle: `${code} 循環`, category_position: i, version_no: 1,
       template_id: `t-${p.factory_code}-${code}`, template_code: `${p.factory_code}-${code}`, template_name: `${code} 循環`,
       plant_id: p.id, factory_code: p.factory_code, plant_name: p.name,
       route_id: `r-${p.factory_code}-${code}`, step_count: 7, problem: null, launch_check: READY, launched_years: [],
@@ -29,7 +30,7 @@ test('lists the rows in the 廠區 menu\'s order, and keeps the launch bar at th
   await page.route('**/rest/v1/**', async (r: Route) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
-    if (path.endsWith('/rpc/launch_candidates')) return r.fulfill({ json: CANDIDATES })
+    if (path.endsWith('/rpc/tpl_launch_candidates')) return r.fulfill({ json: CANDIDATES })
     if (path.endsWith('/plant')) return r.fulfill({ json: PLANTS })
     return r.fulfill({ json: [] })
   })

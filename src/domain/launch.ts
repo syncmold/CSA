@@ -1,24 +1,51 @@
-// 呈現用純函式 for 年度發起 (#12；廠區篩選與補發 #115、Q119). Whether a combination can be launched, and in which
-// years it already was, comes from the database (`launch_candidates`, Q89); these only keep track of what is shown and
-// checked and put the answers into words.
+// 呈現用純函式 for 自評表發起 (#12；廠區篩選與補發 #115、Q119；讀自評範本、照範本篩選 Q165). Whether a combination can
+// be launched, and in which years it already was, comes from the database (`tpl_launch_candidates`, Q89); these only
+// keep track of what is shown and checked and put the answers into words.
 import type { TFunction } from 'i18next'
 import type { Combo, DepartedSigner, LaunchCandidate, LaunchResult } from '../api/launch'
 import { signoffPath } from './signoffSettings'
 import { stepLabel } from './signoff'
 
-/** Whether this 範本 × 廠區 has already been launched in `year` (once a year, Q119). */
+/** Whether this 廠區 × 評估類別 has already been launched in `year` (once a year, Q119). */
 export function isLaunched(c: Pick<LaunchCandidate, 'launched_years'>, year: number | null): boolean {
   return year !== null && c.launched_years.includes(year)
 }
 
-/** Whether every combination has been launched in `year`: nothing is left to top up. */
-export function isYearFull(candidates: readonly LaunchCandidate[], year: number | null): boolean {
-  return candidates.length > 0 && candidates.every((c) => isLaunched(c, year))
+/**
+ * Whether a launch could ever take this row as things stand: the plant has chosen a 自評範本 and it has a 生效 version.
+ * A row without either cannot be ticked (Q158 (5)); it is fixed on 自評範本管理, not here.
+ */
+export function canPick(c: Pick<LaunchCandidate, 'problem'>): boolean {
+  return c.problem !== 'unset' && c.problem !== 'no_effective'
 }
 
-/** Identifies a 範本 × 廠區 in the page's unchecked set. */
-export function candidateKey(c: Pick<LaunchCandidate, 'template_id' | 'plant_id'>): string {
-  return `${c.template_id}|${c.plant_id}`
+/** Whether every combination with a 自評範本 has been launched in `year`: nothing is left to top up. */
+export function isYearFull(candidates: readonly LaunchCandidate[], year: number | null): boolean {
+  const chosen = candidates.filter((c) => c.template_id !== null)
+  return chosen.length > 0 && chosen.every((c) => isLaunched(c, year))
+}
+
+/** Identifies a 廠區 × 評估類別 in the page's unchecked set (a row may have no template yet). */
+export function candidateKey(c: Pick<LaunchCandidate, 'category_id' | 'plant_id'>): string {
+  return `${c.category_id}|${c.plant_id}`
+}
+
+export interface TemplateOption {
+  template_id: string
+  template_code: string
+  template_name: string
+}
+
+/** The 自評範本 the rows use, for the 範本 filter: in 評估類別 order, then by 編號. */
+export function templateOptions(candidates: readonly LaunchCandidate[]): TemplateOption[] {
+  const seen = new Map<string, TemplateOption & { at: number }>()
+  for (const c of candidates) {
+    if (c.template_id === null || seen.has(c.template_id)) continue
+    seen.set(c.template_id, { template_id: c.template_id, template_code: c.template_code!, template_name: c.template_name!, at: c.category_position })
+  }
+  return [...seen.values()]
+    .sort((a, b) => a.at - b.at || a.template_code.localeCompare(b.template_code))
+    .map(({ at: _at, ...option }) => option)
 }
 
 export interface PlantOption {
@@ -59,7 +86,7 @@ export function byPlantOrder<T extends Pick<LaunchCandidate, 'plant_id' | 'facto
  * Why a combination cannot be launched, as the page shows it: the database's `problem`, except that a route whose only
  * fault is 關卡 nobody is 分派 to yet reads `unassigned` (Q147), fixed on 分派填寫人 rather than in the 流程編輯器.
  */
-export type CandidateProblem = 'no_route' | 'not_ready' | 'unassigned' | 'no_coordinator'
+export type CandidateProblem = 'unset' | 'no_effective' | 'no_route' | 'not_ready' | 'unassigned' | 'no_coordinator'
 
 export function candidateProblem(c: Pick<LaunchCandidate, 'problem' | 'launch_check'>): CandidateProblem | null {
   const check = c.launch_check
@@ -83,15 +110,15 @@ export function launchStatus(c: Pick<LaunchCandidate, 'launched_years' | 'proble
 }
 
 export interface LaunchSelection {
-  /** The rows shown: the chosen 廠區' combinations (all of them when none is chosen) in the chosen 狀態. */
+  /** The rows shown: the chosen 廠區' and 範本's combinations (all of them when none is chosen) in the chosen 狀態. */
   visible: LaunchCandidate[]
-  /** Shown and not yet launched this year: what the check boxes, 全選 and the counts are about. */
+  /** Shown, not yet launched this year and with a 生效 自評範本 (canPick): what the check boxes, 全選 and the counts are about. */
   selectable: LaunchCandidate[]
   /** Selectable and not unchecked: what 發起 sends. Filtered-out combinations are never sent. */
   picked: LaunchCandidate[]
   /** Picked combinations whose route cannot be launched: while there are any, the launch is refused. */
   blocked: LaunchCandidate[]
-  /** How many of the chosen 廠區' combinations each 狀態 has, for the 狀態 filter's choices. */
+  /** How many of the chosen 廠區' and 範本's combinations each 狀態 has, for the 狀態 filter's choices. */
   counts: Record<StatusFilter, number>
 }
 
@@ -103,16 +130,19 @@ export function launchSelection(
   candidates: readonly LaunchCandidate[],
   {
     plants,
+    templates = [],
     status = 'all',
     unchecked,
     year,
-  }: { plants: readonly string[]; status?: StatusFilter; unchecked: ReadonlySet<string>; year: number | null },
+  }: { plants: readonly string[]; templates?: readonly string[]; status?: StatusFilter; unchecked: ReadonlySet<string>; year: number | null },
 ): LaunchSelection {
-  const inPlants = plants.length ? candidates.filter((c) => plants.includes(c.plant_id)) : [...candidates]
-  const counts: Record<StatusFilter, number> = { all: inPlants.length, ready: 0, problem: 0, launched: 0 }
-  for (const c of inPlants) counts[launchStatus(c, year)] += 1
-  const visible = status === 'all' ? inPlants : inPlants.filter((c) => launchStatus(c, year) === status)
-  const selectable = visible.filter((c) => !isLaunched(c, year))
+  const inScope = candidates.filter(
+    (c) => (!plants.length || plants.includes(c.plant_id)) && (!templates.length || (c.template_id !== null && templates.includes(c.template_id))),
+  )
+  const counts: Record<StatusFilter, number> = { all: inScope.length, ready: 0, problem: 0, launched: 0 }
+  for (const c of inScope) counts[launchStatus(c, year)] += 1
+  const visible = status === 'all' ? inScope : inScope.filter((c) => launchStatus(c, year) === status)
+  const selectable = visible.filter((c) => !isLaunched(c, year) && canPick(c))
   const picked = selectable.filter((c) => !unchecked.has(candidateKey(c)))
   return { visible, selectable, picked, blocked: picked.filter((c) => c.problem !== null), counts }
 }
@@ -130,22 +160,29 @@ export function uncheckAfter(unchecked: ReadonlySet<string>, selectable: readonl
   return next
 }
 
-/** What `launch_annual_cycle` takes for the picked combinations. */
+/** What `tpl_launch_cycle` takes for the picked combinations. */
 export function toCombos(picked: readonly LaunchCandidate[]): Combo[] {
-  return picked.map((c) => ({ template_id: c.template_id, plant_id: c.plant_id }))
+  // Only rows with a template can be picked (canPick).
+  return picked.map((c) => ({ template_id: c.template_id!, plant_id: c.plant_id }))
 }
 
-/** The filters in words: the chosen 廠區 (「全部廠區」 when none is chosen), then the chosen 狀態 unless it is 全部. */
+/**
+ * The filters in words: the chosen 廠區 (「全部廠區」 when none is chosen), then the chosen 範本 by 編號 and the chosen 狀態
+ * unless it is 全部.
+ */
 export function filterScope(
   t: TFunction,
   candidates: readonly LaunchCandidate[],
   plants: readonly string[],
   status: StatusFilter = 'all',
   order: readonly string[] = [],
+  templates: readonly string[] = [],
 ): string {
-  const scope = plants.length
+  const inPlants = plants.length
     ? plantOptions(candidates, order).filter((p) => plants.includes(p.plant_id)).map(plantLabel).join(t('launch:listSeparator'))
     : t('launch:allPlants')
+  const codes = templateOptions(candidates).filter((o) => templates.includes(o.template_id)).map((o) => o.template_code)
+  const scope = codes.length ? t('launch:scopeTemplates', { scope: inPlants, templates: codes.join(t('launch:listSeparator')) }) : inPlants
   return status === 'all' ? scope : t('launch:scopeStatus', { scope, status: t(`launch:status.${status}`) })
 }
 
@@ -183,7 +220,7 @@ export function departedFix(d: Pick<DepartedSigner, 'link' | 'factory_code' | 't
 }
 
 /**
- * What to tell the 稽核管理者 when `launch_annual_cycle` refuses (nothing was created). For `departed_signers` this is
+ * What to tell the 稽核管理者 when `tpl_launch_cycle` refuses (nothing was created). For `departed_signers` this is
  * the heading: the page lists who under it, each with where to replace them.
  */
 export function launchRefusal(t: TFunction, year: number, result: Exclude<LaunchResult, { ok: true }>): string {

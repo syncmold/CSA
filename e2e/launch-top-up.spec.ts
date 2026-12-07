@@ -3,7 +3,8 @@ import { signInAsAuditAdmin } from './support/mockSession'
 
 // 年度發起的廠區篩選與同年度補發 (#115, Q119): only the chosen 廠區' combinations are shown, counted and sent; a year that
 // already has its 年度作業 is topped up with what is left, keeping its 截止日; a year with nothing left cannot be launched.
-// Every /rest/v1 answer is made up here; what the database does is in tests/db/launch.rls.test.ts.
+// The combinations are the year's 範本選用 (Q165): one 廠區 × 評估類別 each, with the 自評範本 the plant chose.
+// Every /rest/v1 answer is made up here; what the database does is in tests/db/tpl_launch.rls.test.ts.
 
 const THIS_YEAR = new Date().getFullYear()
 const DUE = `${THIS_YEAR}-12-31`
@@ -12,6 +13,7 @@ const PLANTS = { FQ: '福清富群', GT: '敬得(觀音)', TC: '敬得(太倉)' 
 
 function candidate(template: string, plant: keyof typeof PLANTS, launchedYears: number[] = [], problem: string | null = null) {
   return {
+    category_id: `c-${template}`, component: 'control_activities', cycle: `${template} 循環`, category_position: Number(template), version_no: 1,
     template_id: `t-${template}`, template_code: `${plant}-${template}`, template_name: `${template} 循環`,
     plant_id: `p-${plant}`, factory_code: plant, plant_name: PLANTS[plant],
     route_id: problem === 'no_route' ? null : `r-${template}-${plant}`, step_count: problem === 'no_route' ? 0 : 8,
@@ -32,10 +34,10 @@ async function mockApi(page: Page, candidates: unknown[], cycles: unknown[]): Pr
     const request = r.request()
     const path = new URL(request.url()).pathname
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
-    if (path.endsWith('/rpc/launch_candidates')) return r.fulfill({ json: candidates })
+    if (path.endsWith('/rpc/tpl_launch_candidates')) return r.fulfill({ json: candidates })
     if (path.endsWith('/annual_cycle')) return r.fulfill({ json: cycles })
-    if (path.endsWith('/rpc/launch_signers')) return r.fulfill({ json: [] })
-    if (path.endsWith('/rpc/launch_annual_cycle')) {
+    if (path.endsWith('/rpc/tpl_launch_signers')) return r.fulfill({ json: [] })
+    if (path.endsWith('/rpc/tpl_launch_cycle')) {
       launches.push(request)
       return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: true, due_date: DUE, assessments: 2, checked: true } })
     }
@@ -62,7 +64,7 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR + 1}（下次發起）`)
   await chooseYear(page, `${THIS_YEAR}（已發起）`)
   await expect(page.getByTestId('year-note')).toHaveText(
-    `${THIS_YEAR} 年度已發起：補發會用目前的題庫與簽核流程（就是下次發起要用的內容）。`,
+    `${THIS_YEAR} 年度已發起：補發照這個年度的範本選用，用自評範本目前生效的版本與目前的簽核流程。`,
   )
   await expect(page.getByTestId('already-launched')).toContainText(`${THIS_YEAR} 年度已發起 2 張（截止 ${DUE}）`)
   await expect(page.getByTestId('launch-due-kept')).toContainText(`${DUE}（沿用 ${THIS_YEAR} 年度，不能改）`)
@@ -73,8 +75,9 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
   await expect(rowOf(page, 'FQ-01').getByRole('checkbox')).toBeDisabled()
   await expect(page.getByTestId('launch-count')).toHaveText('全部廠區　已勾選 4／4 個組合')
   await expect(page.getByTestId('launch-blocked')).toBeVisible()
-  // A 範本 is its 編號 and 名稱, no version; a combination without a route says so (Q137).
+  // A 自評範本 is its 編號, 名稱 and the 版本 a launch would issue; a combination without a route says so.
   await expect(rowOf(page, 'TC-04')).toContainText('TC-04 04 循環')
+  await expect(rowOf(page, 'TC-04').getByTestId('candidate-version')).toHaveText('第 1 版')
   await expect(rowOf(page, 'TC-04')).toContainText('沒有簽核流程')
   await expect(page.getByTestId('launch-submit')).toBeDisabled()
 
@@ -129,9 +132,9 @@ test('the 狀態 filter shows only the 可發起 ones and launches just those', 
   await page.goto('/admin/launch')
   await chooseYear(page, `${THIS_YEAR}（已發起）`)
 
-  // Each tab counts the combinations of the chosen 廠區: 3 可發起, TC's 04 流程有問題, FQ's 2 已發起.
+  // Each tab counts the combinations of the chosen 廠區: 3 可發起, TC's 04 還不能發起, FQ's 2 已發起.
   const tabs = page.getByTestId('launch-status').getByRole('tab')
-  await expect(tabs).toHaveText(['全部6', '可發起3', '流程有問題1', '已發起2'])
+  await expect(tabs).toHaveText(['全部6', '可發起3', '還不能發起1', '已發起2'])
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true')
   await page.getByTestId('launch-status').getByRole('tab', { name: /^可發起/ }).click()
 
@@ -152,15 +155,15 @@ test('the 狀態 filter shows only the 可發起 ones and launches just those', 
   ])
 })
 
-test('after a first launch the 年度 menu moves on to the next year, and 範本管理 has no 年度 (#175, Q137)', async ({ page }) => {
+test('after a first launch the 年度 menu moves on to the next year (#175, Q137)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   let cycles: unknown[] = []
   await page.route('**/rest/v1/**', async (r: Route) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/employee_ref')) return r.fulfill({ json: [{ audit_role: 'audit_admin' }] })
-    if (path.endsWith('/rpc/launch_candidates')) return r.fulfill({ json: [candidate('01', 'GT', cycles.length ? [THIS_YEAR] : [])] })
+    if (path.endsWith('/rpc/tpl_launch_candidates')) return r.fulfill({ json: [candidate('01', 'GT', cycles.length ? [THIS_YEAR] : [])] })
     if (path.endsWith('/annual_cycle')) return r.fulfill({ json: cycles })
-    if (path.endsWith('/rpc/launch_annual_cycle')) {
+    if (path.endsWith('/rpc/tpl_launch_cycle')) {
       cycles = [{ year: THIS_YEAR, due_date: '2099-12-31', assessment: [{ count: 1 }] }]
       return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, due_date: '2099-12-31', assessments: 1, checked: true } })
     }
@@ -171,7 +174,7 @@ test('after a first launch the 年度 menu moves on to the next year, and 範本
   // Nothing launched yet: this year is the next one, launched for the first time with a 截止日 to pick.
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（下次發起）`)
   await expect(page.getByTestId('year-note')).toHaveText(
-    '發起時會把題庫與簽核流程目前的內容凍結進每張自評表；之後再改題庫與流程，只影響下一次發起與補發。',
+    '發起時會把自評範本生效的版本、各廠的自評單位與簽核流程目前的內容凍結進每張自評表；之後再改，只影響下一次發起與補發。',
   )
   await page.locator('[data-testid="launch-due"] input, input[data-testid="launch-due"]').fill('2099-12-31')
   await page.keyboard.press('Enter')
@@ -181,15 +184,48 @@ test('after a first launch the 年度 menu moves on to the next year, and 範本
   // The page stays on the year it launched, now a top-up, with the outcome; the menu has gained the next year.
   await expect(page.getByTestId('launch-outcome')).toBeVisible()
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
-  await expect(page.getByTestId('year-note')).toContainText('補發會用目前的題庫與簽核流程')
+  await expect(page.getByTestId('year-note')).toContainText('用自評範本目前生效的版本與目前的簽核流程')
   await page.getByTestId('year-select').click()
   await expect(page.getByRole('option')).toHaveText([`${THIS_YEAR + 1}（下次發起）`, `${THIS_YEAR}（已發起）`])
   await page.keyboard.press('Escape')
 
   await expect(page.getByTestId('year-bar')).toHaveAttribute('data-launched', 'true')
+})
 
-  // 範本管理 has no 年度 (Q137 (2)): it edits the templates themselves, for the next launch and top-ups.
-  await page.getByRole('link', { name: '題庫管理' }).click()
-  await expect(page.getByTestId('next-launch-note')).toBeVisible()
-  await expect(page.getByTestId('year-select')).toHaveCount(0)
+test('a 廠區 × 評估類別 without a 自評範本 or a 生效 version cannot be ticked; the 自評範本 filter narrows the launch (Q165)', async ({ page }) => {
+  await signInAsAuditAdmin(page)
+  const unset = {
+    ...candidate('09', 'FQ', [], 'unset'), template_id: null, template_code: null, template_name: null, version_no: null, cycle: '研發循環',
+    route_id: null, step_count: 0, launch_check: null,
+  }
+  const noEffective = { ...candidate('03', 'GT', [], 'no_effective'), version_no: null }
+  const launches = await mockApi(page, [candidate('01', 'FQ'), candidate('02', 'FQ'), unset, candidate('01', 'GT'), noEffective], [])
+  await page.goto('/admin/launch')
+
+  // 還沒選範本：這一列是它的評估類別，去範本選用選；範本沒有生效版本：去範本版本庫核定。兩種都不能勾，也不擋發起。
+  const unsetRow = page.getByTestId('launch-table').getByRole('row').filter({ has: page.getByTestId('candidate-unset') })
+  await expect(unsetRow.getByTestId('candidate-category')).toContainText('研發循環')
+  await expect(unsetRow.getByRole('checkbox')).toBeDisabled()
+  await expect(unsetRow.getByRole('link', { name: '去選範本 →' })).toHaveAttribute('href', '/admin/template-mgmt?tab=selection')
+  const draftRow = rowOf(page, 'GT-03')
+  await expect(draftRow.getByTestId('candidate-no_effective')).toContainText('範本沒有生效版本')
+  await expect(draftRow.getByTestId('candidate-version')).toHaveCount(0)
+  await expect(draftRow.getByRole('checkbox')).toBeDisabled()
+  await expect(draftRow.getByRole('link', { name: '到範本版本庫 →' })).toHaveAttribute('href', '/admin/template-mgmt?tab=library')
+  await expect(page.getByTestId('launch-status').getByRole('tab')).toHaveText(['全部5', '可發起3', '還不能發起2', '已發起0'])
+  await expect(page.getByTestId('launch-count')).toContainText('已勾選 3／3 個組合')
+  await expect(page.getByTestId('launch-blocked')).toHaveCount(0)
+
+  // 只發 01 這一份範本：兩個廠區各一張，其餘不送。
+  await page.getByTestId('launch-templates').getByRole('combobox').fill('01')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('launch-table').getByRole('row')).toHaveCount(3) // header + 2
+  await expect(page.getByTestId('launch-count')).toContainText('已勾選 2／2 個組合')
+  await page.locator('[data-testid="launch-due"] input, input[data-testid="launch-due"]').fill('2099-12-31')
+  await page.keyboard.press('Enter')
+  await page.getByTestId('launch-submit').click()
+  await page.getByRole('dialog').getByRole('button', { name: '發起', exact: true }).click()
+  await expect(page.getByTestId('launch-outcome')).toBeVisible()
+  expect(launches[0]!.postDataJSON().p_combos).toEqual([{ template_id: 't-01', plant_id: 'p-FQ' }, { template_id: 't-01', plant_id: 'p-GT' }])
 })

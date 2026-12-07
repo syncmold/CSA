@@ -1,5 +1,4 @@
 import { Alert, Col, Empty, Row, Select, Spin, Typography } from 'antd'
-import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Plant } from '../api/plants'
@@ -18,19 +17,19 @@ import { formSheetEntry, routeSheetEntry } from '../domain/assignmentSheet'
 import { errorText } from '../domain/errors'
 import { plantLabel } from '../domain/plantChoice'
 import { settingsRows } from '../domain/signoffSettings'
-import { nextLaunchYear } from '../domain/years'
 import { useApprovalRoutes } from '../hooks/useApprovalRoutes'
 import { useAssignablePlants, useAssignmentForms, useAssignmentRoutes } from '../hooks/useAssignment'
 import { useMyAuditRole, useRunsAPlant, useSettingsRights } from '../hooks/useMyAuditRole'
 import { usePlantChoice } from '../hooks/usePlantChoice'
 import { usePlants } from '../hooks/usePlants'
-import { useTemplates } from '../hooks/useTemplates'
+import { usePlantNextTemplates } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
+import { useNextLaunchYear } from '../hooks/useYearChoice'
 import { palette, textSize } from '../theme'
 
 /**
  * 簽核設定 (Q159, the page since Q164 replaced 簽核流程管理 and 指派簽核人): the 廠區 and 年度 under the title; on 下次發出
- * the plant's 題庫 on the left, grouped by 組成要素 and folded, each with its state (已就緒／待指派／流程異常), and the
+ * the plant's 自評範本 on the left, grouped by 組成要素 and folded, each with its state (已就緒／待指派／流程異常), and the
  * chosen one's route on the right, where its 簽核人 are picked in place and each part's structure is changed with its own
  * 修改. An issued 年度 shows that year's 自評表, where only a 稽核主管 or 系統維護員 replaces anyone (換人 A).
  *
@@ -86,7 +85,9 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
   const year: AssignmentYear = typeof asked === 'number' && years.includes(asked) ? asked : 'next'
   const next = year === 'next'
   const yearForms = next ? [] : allForms.filter((f) => f.annual_cycle.year === year)
-  const nextYear = nextLaunchYear(years, dayjs().year())
+  // The year of every plant's next launch, the one this plant's list takes the 範本選用 of (Q165): not this plant's own
+  // newest year + 1, which is an older year wherever the plant sat a launch out.
+  const nextYear = useNextLaunchYear()
   const [imported, setImported] = useState<{ at: string; summary: ImportSummary } | null>(null)
   const importedAt = `${plant}:${year}`
 
@@ -97,7 +98,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
   }
 
   if (plants.isError) return <Alert type="warning" showIcon title={errorText(plants.error)} />
-  if (!chosen) return plants.isSuccess && !options.length ? <Empty description={t('noPlants')} /> : <Spin />
+  if (!chosen || nextYear === null) return plants.isSuccess && !options.length ? <Empty description={t('noPlants')} /> : <Spin />
 
   return (
     <>
@@ -191,21 +192,21 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
 }
 
 /**
- * 下次發出: the plant's 題庫 on the left, the chosen one's route on the right. Re-mounted per plant. The chosen 題庫 is
- * `?template=` (its id), so the links of 自評表發起, 題庫管理 and the reminders open on it and a reload keeps it.
+ * 下次發出: the plant's 自評範本 (its 範本選用, Q165) on the left, the chosen one's route on the right. Re-mounted per plant.
+ * The chosen 自評範本 is `?template=` (its id), so the links of 自評表發起 and the reminders open on it and a reload keeps it.
  *
- * A 廠區管理員 reads only the 題庫 that have a route on their plant (my_coordinated_route_ids), so their list leaves out
- * 題庫 still without one: those are the 稽核室's to make.
+ * A 廠區管理員 reads only the 自評範本 that have a route on their plant (plant_next_templates), so their list leaves out
+ * the ones still without a route: those are the 稽核室's to make.
  */
 function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant; canPick: boolean; sheetYear: number; onImported: (summary: ImportSummary) => void }) {
   const { t } = useTranslation('signoffSettings')
   const rights = useSettingsRights()
-  const templates = useTemplates()
+  const templates = usePlantNextTemplates(plant.id)
   const routes = useApprovalRoutes()
   const sheetRoutes = useAssignmentRoutes(plant)
-  const rows = useMemo(() => settingsRows(templates.data ?? [], routes.data ?? [], plant), [templates.data, routes.data, plant])
+  const rows = useMemo(() => settingsRows(templates.data ?? [], routes.data ?? [], plant.id), [templates.data, routes.data, plant.id])
   const [chosenId, setChosenId] = useUrlParam('template')
-  // The 題庫 whose route 新增流程 just made here: it opens with its 分流 ready to change.
+  // The 自評範本 whose route 新增流程 just made here: it opens with its 分流 ready to change.
   const [createdFor, setCreatedFor] = useState<string | null>(null)
   const chosen = rows.find((r) => r.template.id === chosenId)
   const canEdit = rights.canEditRoute(plant.id)
@@ -241,7 +242,8 @@ function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant;
       <Col xs={24} xl={8}>
         <TemplateList
           title={t('listTitle', { plant: label, count: rows.length })}
-          emptyText={t('noTemplates', { plant: label })}
+          // A 廠區管理員 reads only the 自評範本 that have a route (plant_next_templates): an empty list is the 稽核室's to fill.
+          emptyText={t(readsSettings(rights.role) ? 'noTemplates' : 'noRoutes', { plant: label })}
           rows={rows}
           chosenId={chosenId}
           onChoose={choose}

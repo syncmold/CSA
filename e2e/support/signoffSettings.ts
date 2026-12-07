@@ -1,5 +1,5 @@
 // Shared steps for the specs that work on 簽核設定 (Q159, Q164) against the real database: OMS's channel answered here,
-// picking someone on a 關卡, and opening a 題庫's route from the list.
+// picking someone on a 關卡, and opening a 自評範本's route from the list.
 import { expect, type Locator, type Page, type Route } from '@playwright/test'
 import type { Person } from './mainFlow'
 
@@ -29,10 +29,10 @@ export async function pickByEmpId(page: Page, scope: Locator, p: Person) {
   await expect(scope).toContainText(p.name)
 }
 
-/** The list's row of a 題庫, its group opened first when it is folded. */
+/** The list's row of a 自評範本, its group opened first when it is folded. */
 export async function openRoute(page: Page, templateCode: string) {
   const row = page.getByTestId(`signoff-row-${templateCode}`)
-  // The list waits for every route and 題庫, slower while other files run.
+  // The list waits for every route and the plant's 自評範本, slower while other files run.
   await expect(page.getByTestId('signoff-legend')).toBeVisible({ timeout: 20_000 })
   if ((await row.count()) === 0) await page.getByTestId('signoff-toggle-all').click()
   await row.click()

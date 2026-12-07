@@ -26,6 +26,7 @@
     "templates:verify": "node scripts/templates/convert.mjs --check",
     "templates:spot-check": "node scripts/templates/spot-check.mjs",
     "templates:rebuild": "node scripts/templates/rebuild.mjs",
+    "tpl:carry-routes": "node scripts/tpl/carry-routes.mjs",
     "templates:signatures": "node scripts/templates/signatures.mjs",
     "drafts:write": "node scripts/drafts/write.mjs",
     "deploy": "node scripts/deploy/deploy.mjs",

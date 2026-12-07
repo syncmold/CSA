@@ -6,8 +6,9 @@ import { useWrite } from './useWrite'
 const CANDIDATES = ['launch-candidates']
 const CYCLES = ['annual-cycles']
 
-export function useLaunchCandidates() {
-  return useQuery({ queryKey: CANDIDATES, queryFn: fetchLaunchCandidates })
+/** The year's candidates (its 範本選用, Q165); nothing is asked until the year is known. */
+export function useLaunchCandidates(year: number | null) {
+  return useQuery({ queryKey: [...CANDIDATES, year], queryFn: () => fetchLaunchCandidates(year!), enabled: year !== null })
 }
 
 export function useLaunchedCycles() {

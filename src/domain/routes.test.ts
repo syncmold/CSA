@@ -2,7 +2,7 @@ import i18next, { type TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import zhTWCommon from '../locales/zh-TW/common.json'
 import zhTWFlows from '../locales/zh-TW/flows.json'
-import type { LaunchCheck, BranchUnit, RouteLink, RouteStepRow, RouteSummary } from '../api/approvalRoutes'
+import type { LaunchCheck, BranchUnit, RouteLink, RouteStepRow } from '../api/approvalRoutes'
 import {
   launchProblems,
   branchInsertOptions,
@@ -11,7 +11,6 @@ import {
   linkedSignerText,
   mergeWaitsFor,
   reorderMerged,
-  routeFor,
   routeLayout,
   routeWriteError,
   signerLabel,
@@ -116,22 +115,6 @@ describe('signerLabel', () => {
     expect(signerLabel({ emp_id: 'SSA77', name: '乙', factory_code: 'SY' })).toBe('乙（SSA77，SY）')
     expect(signerLabel({ emp_id: 'SSA77', name: '乙', factory_code: null })).toBe('乙（SSA77）')
     expect(signerLabel({ emp_id: 'SSA77', name: '乙', factory_code: '' })).toBe('乙（SSA77）')
-  })
-})
-
-describe('routeFor', () => {
-  const route = (id: string, template: string, plant: string) =>
-    ({ id, updated_at: '2026-10-01', template: { id: template, code: template, name: template }, plant: { id: plant, factory_code: plant, name: plant } }) as RouteSummary
-  const routes = [route('a', '02', 'FQ'), route('c', '02', 'SY')]
-
-  it('opens the route of the 範本 × 廠區', () => {
-    expect(routeFor(routes, '02', 'FQ')?.id).toBe('a')
-    expect(routeFor(routes, '02', 'SY')?.id).toBe('c')
-  })
-
-  it('has none for a 範本 × 廠區 without a route', () => {
-    expect(routeFor(routes, '02', 'GT')).toBeUndefined()
-    expect(routeFor(routes, '03', 'FQ')).toBeUndefined()
   })
 })
 

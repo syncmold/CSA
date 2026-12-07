@@ -9,7 +9,7 @@ import { CARD_STYLE, LINK_BUTTON, palette, textSize } from '../../theme'
 import { InkDot } from '../InkDot'
 import { HEAD_HEIGHT, LIST_MAX_HEIGHT, STATE_INK, STATE_ORDER } from './layout'
 
-/** A 題庫's state on the plant: 已就緒, 待指派 N 關 or 流程異常. */
+/** A 自評範本's state on the plant: 已就緒, 待指派 N 關 or 流程異常. */
 export function StateMark({ state }: { state: SettingsState }) {
   const { t } = useTranslation('signoffSettings')
   return (
@@ -20,8 +20,8 @@ export function StateMark({ state }: { state: SettingsState }) {
 }
 
 /**
- * 簽核設定's left column (Q159 (2)): the plant's 題庫 under their 組成要素, folded until opened, each with its state; the
- * counts of each state at the top. `chosenId` is the 題庫 whose route the right column shows; its group starts open.
+ * 簽核設定's left column (Q159 (2)): the plant's 自評範本 under their 組成要素, folded until opened, each with its state; the
+ * counts of each state at the top. `chosenId` is the 自評範本 whose route the right column shows; its group starts open.
  */
 export function TemplateList({
   title,
@@ -122,7 +122,7 @@ function Legend({ counts }: { counts: Record<StateKind, number> }) {
   )
 }
 
-/** A 組成要素: its heading, how many of its 題庫 are in each state, and how many it has; folds and unfolds the rows under it. */
+/** A 組成要素: its heading, how many of its 自評範本 are in each state, and how many it has; folds and unfolds the rows under it. */
 function GroupHeader({ heading, rows, open, onToggle, testId }: { heading: string; rows: SettingsRow[]; open: boolean; onToggle: () => void; testId: string }) {
   const { t } = useTranslation('signoffSettings')
   const counts = countStates(rows)
@@ -153,7 +153,7 @@ function GroupHeader({ heading, rows, open, onToggle, testId }: { heading: strin
   )
 }
 
-/** A 題庫 in the list, two lines: its name and state, then its code, how many 關卡 and the last change. */
+/** A 自評範本 in the list, two lines: its name and state, then its code, how many 關卡 and the last change. */
 function ListRow({ row, chosen, onChoose }: { row: SettingsRow; chosen: boolean; onChoose: () => void }) {
   const { t } = useTranslation('signoffSettings')
   const tAccess = useTranslation('access').t

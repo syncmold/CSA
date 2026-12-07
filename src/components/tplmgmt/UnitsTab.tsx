@@ -38,11 +38,11 @@ const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
  * every plant that uses the template side by side with only the differing cells written out. A template of the other
  * four 組成要素 has one unit for the whole of it, so it lists its plants instead, each with its own unit where it
  * differs (Q160 (7)). Changing a plant's units takes effect at once and makes no new version. The group's 自評單位清單
- * itself (adding, renaming, deleting a unit) opens beside it in a drawer, the same list as 題庫管理's (使用者 2026-12-03).
+ * itself (adding, renaming, deleting a unit) opens beside it in a drawer, the list 題庫管理 had as its own page (使用者 2026-12-03).
  */
 export function UnitsTab({ year, plants, categories, templates, selection, canSelect }: Props) {
   const { t } = useTranslation('tplmgmt')
-  // 自評單位清單's own wording, as on its page under 題庫管理.
+  // 自評單位清單's own wording (the common namespace: it was 題庫管理's page before Q165).
   const { t: tc } = useTranslation()
   const [listOpen, setListOpen] = useState(false)
   const [templateParam, setTemplate] = useUrlParam('template')

@@ -2,11 +2,20 @@ import { useQuery } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { fetchLaunchedYears } from '../api/issued'
-import { pickYear, yearOptions, type YearOption } from '../domain/years'
+import { nextLaunchYear, pickYear, yearOptions, type YearOption } from '../domain/years'
 import { useSearchWriter } from './useUrlParam'
 
 /** The launched years' query key: a launch (年度發起) invalidates it, so the 年度 menu gains the next year. */
 export const LAUNCHED_YEARS = ['launched-years']
+
+/**
+ * The year the next launch is for (the newest launched year of any plant + 1, as the database's tpl_next_launch_year):
+ * the 年度 whose 範本選用 自評範本管理 and 簽核設定 show where they hold nothing yearly. null while it loads.
+ */
+export function useNextLaunchYear(): number | null {
+  const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
+  return launched.data ? nextLaunchYear(launched.data, dayjs().year()) : null
+}
 
 /**
  * Remembered per browser tab: a fresh visit starts on the next year to launch, not on a past year left from before.

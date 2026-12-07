@@ -7,6 +7,7 @@ import {
   deleteRoute,
   deleteStep,
   fetchRoute,
+  fetchRoutePlace,
   fetchRoutes,
   reorderSteps,
   updateStep,
@@ -33,6 +34,11 @@ export function useApprovalRoute(id: string | undefined) {
     queryFn: () => fetchRoute(id!),
     enabled: !!id,
   })
+}
+
+/** Where an old route address leads (fetchRoutePlace). */
+export function useRoutePlace(id: string) {
+  return useQuery({ queryKey: ['approval-routes', 'place', id], queryFn: () => fetchRoutePlace(id) })
 }
 
 export function useCreateRoute() {

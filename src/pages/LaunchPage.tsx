@@ -14,6 +14,7 @@ import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
 import { signoffPath } from '../domain/signoffSettings'
 import {
+  canPick,
   candidateKey,
   candidateProblem,
   departedFix,
@@ -28,11 +29,13 @@ import {
   byPlantOrder,
   plantOptions,
   STATUS_FILTERS,
+  templateOptions,
   toCombos,
   uncheckAfter,
   type StatusFilter,
 } from '../domain/launch'
 import { launchProblems } from '../domain/routes'
+import { categoryLabel } from '../domain/templateVersions'
 import { writeErrorMessage } from '../domain/templates'
 import { useLaunchCandidates, useLaunchCycle, useLaunchedCycles } from '../hooks/useLaunch'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
@@ -81,7 +84,6 @@ const WORDING = {
 export function LaunchPage() {
   // common too: writeErrorMessage falls back to the shared templates.errors.generic message.
   const { t } = useTranslation(['launch', 'common'])
-  const candidates = useLaunchCandidates()
   const cycles = useLaunchedCycles()
   const launch = useLaunchCycle()
   // For tidiness only: the 已發起 counts are RLS-filtered, so for anyone else they would be wrong.
@@ -90,13 +92,11 @@ export function LaunchPage() {
   const { choice, choose, years } = useYearChoice()
   const [chosenDue, setChosenDue] = useState<Dayjs | null>(null)
   const [plants, setPlants] = useState<string[]>([])
+  const [templates, setTemplates] = useState<string[]>([])
   const [status, setStatus] = useState<StatusFilter>('all')
   const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set())
   const [outcome, setOutcome] = useState<Outcome | null>(null)
 
-  // 廠區照廠區主檔的順序（SyncHub 的順序），和其他頁面的廠區選單一致；範本列也依這個順序，同一廠區內照範本編號。
-  const plantOrder = (usePlants().data ?? []).map((p) => p.id)
-  const rows = byPlantOrder(candidates.data ?? [], plantOrder)
   // After a launch the page stays on its year to show the outcome, though the menu's default moves on to the next. Kept
   // here, not in the URL, so the other pages (and this one, opened again) still start on the next year (#175).
   const [launchedYear, setLaunchedYear] = useState<number | null>(null)
@@ -105,11 +105,16 @@ export function LaunchPage() {
       ? { ...choice, year: launchedYear, launched: choice.options.some((o) => o.year === launchedYear && o.launched) }
       : choice
   const year = shown?.year ?? null
+  // The list is the year's own (Q165): each 廠區 × 評估類別 with the 自評範本 the plant chose for that year.
+  const candidates = useLaunchCandidates(year)
+  // 廠區照廠區主檔的順序（SyncHub 的順序），和其他頁面的廠區選單一致；同一廠區內照評估類別的順序（同範本選用）。
+  const plantOrder = (usePlants().data ?? []).map((p) => p.id)
+  const rows = byPlantOrder(candidates.data ?? [], plantOrder)
   const existing = cycles.data?.find((c) => c.year === year)
   // One 截止日 a year: a top-up keeps the year's.
   const due = existing ? dayjs(existing.due_date) : chosenDue
   const full = isYearFull(rows, year)
-  const { visible, selectable, picked, blocked, counts } = launchSelection(rows, { plants, status, unchecked, year })
+  const { visible, selectable, picked, blocked, counts } = launchSelection(rows, { plants, templates, status, unchecked, year })
   const wording = WORDING[existing ? 'topUp' : 'launch']
   // While a launch refreshes the lists, the rows it just issued may still look selectable, or the year not yet launched.
   const refreshing = candidates.isFetching || cycles.isFetching
@@ -203,6 +208,8 @@ export function LaunchPage() {
               setOutcome(null)
               setChosenDue(null)
               setUnchecked(new Set())
+              // Another year may have other templates chosen: the 範本 filter starts over.
+              setTemplates([])
             }}
             // A launched year is topped up here: say what a top-up issues (使用者 2026-11-12). Whether it was
             // launched is read as the 截止日 is, from its 年度作業.
@@ -265,6 +272,24 @@ export function LaunchPage() {
               }}
             />
           </Field>
+          <Field label={t('templateFilter')}>
+            <Select
+              data-testid="launch-templates"
+              aria-label={t('templateFilter')}
+              style={{ minWidth: 240 }}
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              placeholder={t('allTemplates')}
+              value={templates}
+              options={templateOptions(rows).map((o) => ({ value: o.template_id, label: t('templateLabel', { code: o.template_code, name: o.template_name }) }))}
+              showSearch={{ optionFilterProp: 'label' }}
+              onChange={(ids: string[]) => {
+                setTemplates(ids)
+                setOutcome(null)
+              }}
+            />
+          </Field>
           {actsAsAuditAdmin(role.data) && (
             <span data-testid="launched-years" style={{ ...MUTED, marginInlineStart: 'auto' }}>
               {cycles.data?.length
@@ -288,7 +313,7 @@ export function LaunchPage() {
               setOutcome(null)
             }}
             // No count before the list is in: 0 would read as nothing to launch.
-            items={STATUS_FILTERS.map((s) => ({ key: s, label: <TabLabel name={t(`status.${s}`)} count={candidates.isPending ? undefined : counts[s]} /> }))}
+            items={STATUS_FILTERS.map((s) => ({ key: s, label: <TabLabel name={t(`status.${s}`)} count={candidates.data ? counts[s] : undefined} /> }))}
           />
         )}
         {candidates.isError ? (
@@ -300,7 +325,8 @@ export function LaunchPage() {
               data-testid="launch-table"
               size="small"
               rowKey={candidateKey}
-              loading={candidates.isPending}
+              // Pending without a year is the 年度 menu still loading, not this list.
+              loading={candidates.isLoading || year === null}
               dataSource={visible}
               pagination={false}
               scroll={{ x: 760 }}
@@ -309,7 +335,8 @@ export function LaunchPage() {
               onRow={(c) => (isLaunched(c, year) ? { style: { color: palette.textTertiary } } : {})}
               rowSelection={{
                 selectedRowKeys: picked.map(candidateKey),
-                getCheckboxProps: (c) => ({ disabled: isLaunched(c, year) }),
+                // 已發起的、還沒選範本或範本沒有生效版本的不能勾（Q158 (5)）。
+                getCheckboxProps: (c) => ({ disabled: isLaunched(c, year) || !canPick(c) }),
                 onChange: (keys) => setUnchecked(uncheckAfter(unchecked, selectable, keys)),
               }}
               columns={[
@@ -318,7 +345,16 @@ export function LaunchPage() {
                   title: t('template'),
                   key: 'template',
                   ...NO_WRAP,
-                  render: (_, c) => t('templateLabel', { code: c.template_code, name: c.template_name }),
+                  render: (_, c) =>
+                    c.template_id === null ? (
+                      // No 自評範本 chosen yet: the row is its 評估類別.
+                      <span style={MUTED} data-testid="candidate-category">{categoryLabel(t, c)}</span>
+                    ) : (
+                      <>
+                        {t('templateLabel', { code: c.template_code, name: c.template_name })}
+                        {c.version_no !== null && <span style={{ ...MUTED, marginInlineStart: 8 }} data-testid="candidate-version">{t('versionNo', { no: c.version_no })}</span>}
+                      </>
+                    ),
                 },
                 { title: t('plant'), key: 'plant', ...NO_WRAP, render: (_, c) => plantLabel(c) },
                 { title: t('route'), key: 'route', render: (_, c) => <RouteCell candidate={c} launched={isLaunched(c, year)} /> },
@@ -350,7 +386,7 @@ export function LaunchPage() {
           data-testid="launch-bar"
         >
           <span data-testid="launch-count" style={MUTED}>
-            {t('selectedCount', { scope: filterScope(t, rows, plants, status, plantOrder), selected: picked.length, total: selectable.length })}
+            {t('selectedCount', { scope: filterScope(t, rows, plants, status, plantOrder, templates), selected: picked.length, total: selectable.length })}
           </span>
           <Button type="primary" disabled={!ready} loading={launch.isPending} onClick={confirmLaunch} data-testid="launch-submit">
             {t(wording.button, { year: year ?? '', count: picked.length })}
@@ -385,8 +421,11 @@ function DepartedList({ departed }: { departed: DepartedSigner[] }) {
  * How each kind of problem is shown: its colour (red: nothing to launch with; orange: a route to finish or 指派), and
  * where to go to fix it: that 題庫's route on 簽核設定 (Q164), where it is made, fixed or 指派.
  */
-const toRoute = (c: LaunchCandidate) => signoffPath(c.factory_code, { template: c.template_id })
+const toRoute = (c: LaunchCandidate) => signoffPath(c.factory_code, { template: c.template_id ?? undefined })
 const PROBLEM_VIEW = {
+  // 還沒選範本、範本沒有生效版本：在自評範本管理處理（Q158 (5)），這裡不能勾。
+  unset: { ink: 'orange', label: 'unset', fix: 'toSelection', to: () => '/admin/template-mgmt?tab=selection' },
+  no_effective: { ink: 'orange', label: 'noEffective', fix: 'toLibrary', to: () => '/admin/template-mgmt?tab=library' },
   no_route: { ink: 'red', label: 'noRoute', fix: 'toFlows', to: toRoute },
   not_ready: { ink: 'orange', label: 'notReady', fix: 'fixRoute', to: toRoute },
   unassigned: { ink: 'orange', label: 'unassigned', fix: 'toAssign', to: toRoute },
@@ -416,7 +455,8 @@ function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launch
   // A route with other faults besides 關卡 nobody is 分派 to: fixed in the 流程編輯器, and 分派 too.
   const alsoAssign = problem === 'not_ready' && !!candidate.launch_check?.unassigned_steps.length
   // 還沒分派 is said by its tag and link alone, without naming each 關卡; the route's other faults are still spelled out.
-  const routeFaults = candidate.launch_check && !candidate.launch_check.ready
+  // A row without a 自評範本 or a 生效 version has nothing a route could be checked against yet.
+  const routeFaults = canPick(candidate) && candidate.launch_check && !candidate.launch_check.ready
     ? launchProblems(t, { ...candidate.launch_check, unassigned_steps: [] })
     : []
   // One line per row: the cell does not widen the table (width 0, min 100%), and the faults are cut with … and shown

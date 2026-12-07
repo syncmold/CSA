@@ -1,33 +1,13 @@
 import i18next, { type TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
-import type { TemplateComponent } from '../api/templates'
 import zhTWCommon from '../locales/zh-TW/common.json'
 import {
   applyOrder,
-  COMPONENTS,
   confirmPhraseMatches,
-  controlPointCount,
-  ELEMENT_COMPONENTS,
-  componentChoices,
   componentKey,
-  groupByComponent,
-  listPathFor,
-  ALL_VIEW,
-  pickView,
-  rowsOfView,
   moveId,
-  unitRequired,
-  visibleTemplates,
   writeErrorMessage,
-  type ComponentGroup,
 } from './templates'
-
-describe('unitRequired', () => {
-  it('is required for 控制活動類 and optional for 要素類', () => {
-    expect(unitRequired('control_activity')).toBe(true)
-    expect(unitRequired('element')).toBe(false)
-  })
-})
 
 describe('moveId', () => {
   const ids = ['a', 'b', 'c', 'd']
@@ -83,23 +63,8 @@ describe('writeErrorMessage', () => {
     const i18n = i18next.createInstance()
     await i18n.init({ lng: 'zh-TW', resources: { 'zh-TW': { common: zhTWCommon, flows: {} } }, defaultNS: 'common', interpolation: { escapeValue: false } })
     const flowsT = i18n.getFixedT(null, 'flows')
-    expect(writeErrorMessage(flowsT, { code: '42501' })).toBe('只有稽核主管可以修改題庫')
+    expect(writeErrorMessage(flowsT, { code: '42501' })).toBe('你沒有修改這份資料的權限')
     expect(writeErrorMessage(flowsT, { code: 'XX000', message: 'boom' })).toBe('儲存失敗：boom')
-  })
-})
-
-describe('visibleTemplates', () => {
-  const rows = [
-    { id: 'a', status: 'active' as const },
-    { id: 'i', status: 'inactive' as const },
-  ]
-
-  it('hides 停用 templates by default', () => {
-    expect(visibleTemplates(rows, false).map((r) => r.id)).toEqual(['a'])
-  })
-
-  it('shows everything when asked', () => {
-    expect(visibleTemplates(rows, true).map((r) => r.id)).toEqual(['a', 'i'])
   })
 })
 
@@ -122,93 +87,9 @@ describe('confirmPhraseMatches', () => {
   })
 })
 
-describe('listPathFor', () => {
-  it('opens the list on the item’s 組成要素, 未分類 included', () => {
-    expect(listPathFor('/admin/templates', 'monitoring')).toBe('/admin/templates?component=monitoring')
-    expect(listPathFor('/admin/flows', null)).toBe('/admin/flows?component=unclassified')
-    expect(listPathFor('/admin/flows', 'control_activities', 'GT')).toBe('/admin/flows?component=control_activities&plant=GT')
-  })
-})
-
-describe('pickView', () => {
-  const groups = groupByComponent(
-    [{ c: 'control_activities' as const }, { c: 'monitoring' as const }],
-    (r) => r.c,
-  )
-
-  it('keeps the one asked for, even when it has no rows', () => {
-    expect(pickView(groups, 'monitoring')).toBe('monitoring')
-    expect(pickView(groups, 'risk_assessment')).toBe('risk_assessment')
-  })
-
-  it('falls back to the first with rows for nothing, nonsense, or an 未分類 that is not there', () => {
-    expect(pickView(groups, null)).toBe('control_activities')
-    expect(pickView(groups, 'nonsense')).toBe('control_activities')
-    expect(pickView(groups, 'unclassified')).toBe('control_activities')
-  })
-
-  it('offers 未分類 once some row has no component, and starts at 控制環境 when nothing has rows', () => {
-    expect(pickView(groupByComponent([{ c: null }], (r) => r.c), 'unclassified')).toBe('unclassified')
-    expect(pickView(groupByComponent([], () => null), null)).toBe('control_environment')
-  })
-
-  it('opens 全部 only when asked for; it is never the default', () => {
-    expect(pickView(groups, 'all')).toBe(ALL_VIEW)
-    expect(pickView(groups, null)).not.toBe(ALL_VIEW)
-  })
-})
-
-describe('rowsOfView', () => {
-  const rows = [{ code: 'D', c: 'monitoring' as const }, { code: '01', c: 'control_activities' as const }, { code: 'X', c: null }]
-  const groups = groupByComponent(rows, (r) => r.c)
-
-  it('lists one 組成要素, or for 全部 every row in the five groups’ order with 未分類 last', () => {
-    expect(rowsOfView(groups, 'monitoring').map((r) => r.code)).toEqual(['D'])
-    expect(rowsOfView(groups, 'risk_assessment')).toEqual([])
-    expect(rowsOfView(groups, ALL_VIEW).map((r) => r.code)).toEqual(['01', 'D', 'X'])
-  })
-})
-
-describe('groupByComponent', () => {
-  const tpl = (code: string, component: TemplateComponent | null) => ({ code, component })
-  const summary = (groups: ComponentGroup<{ code: string }>[]) => groups.map((g) => [g.component, g.rows.map((r) => r.code)])
-
-  it('puts the rows under the five 組成要素 in the 準則 order, keeping their own order', () => {
-    const rows = [tpl('01.1', 'control_activities'), tpl('A', 'control_environment'), tpl('02', 'control_activities'), tpl('D', 'monitoring')]
-    expect(summary(groupByComponent(rows, (r) => r.component))).toEqual([
-      ['control_environment', ['A']],
-      ['risk_assessment', []],
-      ['control_activities', ['01.1', '02']],
-      ['information_communication', []],
-      ['monitoring', ['D']],
-    ])
-  })
-
-  it('adds 未分類 last, only when some row has no component', () => {
-    const groups = groupByComponent([tpl('X', null), tpl('B', 'risk_assessment')], (r) => r.component)
-    expect(groups.map((g) => g.component)).toEqual([...COMPONENTS, null])
-    expect(groups.at(-1)?.rows.map((r) => r.code)).toEqual(['X'])
-  })
-
-  it('leaves 控制作業 out of the 要素類 choices', () => {
-    expect(ELEMENT_COMPONENTS).toEqual(['control_environment', 'risk_assessment', 'information_communication', 'monitoring'])
-  })
-
-  it('offers all five for a new template, then only what shares its 版型', () => {
-    expect(componentChoices()).toEqual({ choices: COMPONENTS, hint: 'componentChoiceHint' })
-    expect(componentChoices('control_activity')).toEqual({ choices: ['control_activities'], hint: 'componentFixedControl' })
-    expect(componentChoices('element')).toEqual({ choices: ELEMENT_COMPONENTS, hint: 'componentFixedElement' })
-  })
-
+describe('componentKey', () => {
   it('names 未分類 for a missing component', () => {
     expect(componentKey(null)).toBe('unclassified')
     expect(componentKey('monitoring')).toBe('monitoring')
-  })
-})
-
-describe('controlPointCount', () => {
-  it('adds up the control points of every section, and is 0 without sections', () => {
-    expect(controlPointCount({ template_section: [{ control_point: [1, 2] }, { control_point: [] }, { control_point: [3] }] })).toBe(3)
-    expect(controlPointCount({ template_section: [] })).toBe(0)
   })
 })

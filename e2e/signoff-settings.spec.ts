@@ -1,17 +1,19 @@
 import { expect, test } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { admin, insertRow, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest, unlistPeople } from '../tests/db/helpers'
+import { admin, insertRow, listPeople, loginAs, makePlantTplTemplate, makeTplRoute, ok, promoteToAuditAdmin, requirePostgrest, unlistPeople } from '../tests/db/helpers'
 import { actAs, type Person } from './support/mainFlow'
 import { fakeOms, openRoute, pickByEmpId } from './support/signoffSettings'
 
-// 簽核設定（Q159；Q164 起取代簽核流程管理與指派簽核人），對真實的 Postgres＋PostgREST：稽核主管選廠區、看每份題庫的狀態
-// （已就緒／待指派／流程異常），在流程上直接選人（assign_route_signer），各區自己的修改，還沒有流程的題庫在這裡新增；
-// 舊網址落在這裡；廠區管理員只看自己的廠區、能選人不能改結構；其他人沒有這一頁。OMS 通道換成假的：每個工號都在職。
+// 簽核設定（Q159；Q164 起取代簽核流程管理與指派簽核人），對真實的 Postgres＋PostgREST：稽核主管選廠區、看這一廠下次發起選用的
+// 每份自評範本（Q165，不再是題庫）的狀態（已就緒／待指派／流程異常），在流程上直接選人（assign_route_signer），各區自己的修改，
+// 還沒有流程的自評範本在這裡新增；舊網址落在這裡；廠區管理員只看自己的廠區、能選人不能改結構；其他人沒有這一頁。
+// 側欄的第 1 步是自評範本管理，沒有題庫管理。OMS 通道換成假的：每個工號都在職。
 const RUN = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`.toUpperCase()
 const FACTORY = `${RUN}P`
 const UNIT = `${RUN}資材`
-const T1 = `${RUN}-01`
-const T2 = `${RUN}-02`
+// 一個廠區一個評估類別選一份：T1 是採購及付款循環，T2 是銷售及收款循環。
+const T1 = `${RUN}-PU`
+const T2 = `${RUN}-SA`
 
 const PEOPLE = {
   chief: { empId: `${RUN}A`, name: '設定稽核主管' },
@@ -37,10 +39,11 @@ test.beforeAll(async () => {
   ID.plant = (await insertRow('plant', { factory_code: FACTORY, name: `${RUN}廠`, company_id: ID.company })).id
   ID.unit = (await insertRow('assessing_unit', { name: UNIT })).id
   ok(await chief.rpc('set_plant_coordinator', { p_plant_id: ID.plant, p_emp_id: PEOPLE.coordinator.empId }))
-  ID.t1 = await makeTemplate(T1, 'control_activity', FACTORY, [['第一章', [['要點一', ID.unit]]]])
-  ID.t2 = await makeTemplate(T2, 'control_activity', FACTORY, [['第一章', [['要點一', ID.unit]]]])
+  const sections = [{ name: '第一章', points: [{ text: '要點一', unit_ids: [ID.unit] }] }]
+  ID.t1 = await makePlantTplTemplate(chief, T1, ID.plant, sections, '採購及付款循環')
+  ID.t2 = await makePlantTplTemplate(chief, T2, ID.plant, sections, '銷售及收款循環')
   // T1 has a route nobody is assigned on yet; T2 has none.
-  ID.route = await makeRoute(ID.t1, ID.plant, [
+  ID.route = await makeTplRoute(ID.t1, ID.plant, [
     { name: `自行檢查人員－${UNIT}`, group: 'plant', signer: '', unitId: ID.unit },
     { name: `部門主管－${UNIT}`, group: 'plant', signer: '', unitId: null, branchUnitId: ID.unit },
     { name: '廠區經理人', group: 'plant', signer: '', unitId: null },
@@ -51,9 +54,9 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (ID.plant) await admin.from('approval_route').delete().eq('plant_id', ID.plant)
-  for (const t of [ID.t1, ID.t2]) if (t) await admin.from('questionnaire_template').delete().eq('id', t)
   if (ID.plant) await admin.from('plant_coordinator').delete().eq('plant_id', ID.plant)
   await admin.from('plant').delete().eq('factory_code', FACTORY)
+  await admin.from('tpl_template').delete().like('code', `${RUN}-%`)
   await admin.from('assessing_unit').delete().eq('name', UNIT)
   if (ID.company) await admin.from('company').delete().eq('id', ID.company)
   await unlistPeople(RUN)
@@ -63,13 +66,15 @@ test('稽核主管在簽核設定選人、改結構、新增流程；廠區管�
   await fakeOms(page, EVERYONE, FACTORY)
   await actAs(page, PEOPLE.chief)
 
-  // Step 2 of 發出自評表, no 「新」 any more (Q164); the plant comes from the URL as on the other pages.
+  // 發出自評表's steps: 1 自評範本管理 (in place of 題庫管理, Q165), 2 簽核設定 (Q164), neither marked 「新」 any more.
+  await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-template-mgmt') })).toHaveText('1自評範本管理')
+  await expect(page.getByRole('menuitem').filter({ hasText: '題庫管理' })).toHaveCount(0)
   await expect(page.getByRole('menuitem').filter({ has: page.getByTestId('nav-signoff-settings') })).toHaveText('2簽核設定')
-  await expect(page.getByTestId('nav-signoff-settings-new')).toHaveCount(0)
+  // The plant comes from the URL as on the other pages.
   await page.goto(`/admin/signoff-settings?plant=${encodeURIComponent(FACTORY)}`)
   await expect(page.getByTestId('signoff-title')).toContainText('簽核設定')
-  // The list waits for every route and 題庫, slower while other files run.
-  await expect(page.getByTestId('signoff-list')).toContainText(`${FACTORY} ${RUN}廠・2 份題庫`, { timeout: 20_000 })
+  // The list waits for every route and the plant's 自評範本, slower while other files run.
+  await expect(page.getByTestId('signoff-list')).toContainText(`${FACTORY} ${RUN}廠・2 份自評範本`, { timeout: 20_000 })
   await expect(page.getByTestId('signoff-legend')).toContainText('待指派 1')
   await expect(page.getByTestId('signoff-legend')).toContainText('流程異常 1')
 
@@ -116,15 +121,21 @@ test('稽核主管在簽核設定選人、改結構、新增流程；廠區管�
   await page.getByTestId('signoff-create-route').click()
   await expect(page.getByTestId('signoff-edit-branches')).toHaveText('完成')
   await expect(page.getByTestId(`signoff-row-${T2}`)).not.toContainText('尚未建立流程')
-  expect(ok(await admin.from('approval_route').select('id').eq('template_id', ID.t2!).eq('plant_id', ID.plant!))).toHaveLength(1)
+  expect(ok(await admin.from('approval_route').select('id').eq('tpl_template_id', ID.t2!).eq('plant_id', ID.plant!))).toHaveLength(1)
 
-  // 3. The old addresses land here (Q164): a route on its plant and 題庫, 指派簽核人 on the same plant and 年度.
+  // 3. The old addresses land here (Q164): a route on its plant and 自評範本, 指派簽核人 on the same plant and 年度; 題庫管理's
+  // land on 自評範本管理 (Q165).
   await page.goto(`/admin/flows/${ID.route}`)
   await expect(page).toHaveURL(new RegExp(`/admin/signoff-settings\\?plant=${FACTORY}&template=${ID.t1}$`))
   await expect(page.getByTestId('signoff-route-title')).toContainText(T1, { timeout: 20_000 })
   await page.goto(`/admin/assignment?plant=${FACTORY}&year=next`)
   await expect(page).toHaveURL(new RegExp(`/admin/signoff-settings\\?plant=${FACTORY}&year=next$`))
   await expect(page.getByTestId('signoff-year')).toContainText('下次發出')
+  await page.goto('/admin/templates/some-old-id/edit')
+  await expect(page).toHaveURL(/\/admin\/template-mgmt$/)
+  await expect(page.getByTestId('tpl-title')).toHaveText('自評範本管理')
+  await page.goto('/admin/assessing-units')
+  await expect(page).toHaveURL(/\/admin\/template-mgmt\?tab=units$/)
 
   // 4. A 廠區管理員 gets the page for their plant: they pick signers, the structure is the 稽核室's.
   await actAs(page, PEOPLE.coordinator)

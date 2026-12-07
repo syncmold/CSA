@@ -5,6 +5,7 @@ import type { RouteLink, StepGroup } from './approvalRoutes'
 import type { AssessmentStep, StepState } from './assessments'
 import { check } from './result'
 import { supabase } from './supabase'
+import { fetchPlantNextTemplates } from './templateVersions'
 
 /**
  * 分派's picker (#218, Q133 (11) ④): the people already on this plant's 自評表 (any 年度), with the names CSA keeps.
@@ -101,36 +102,37 @@ export interface AssignmentRoute {
 
 interface RouteRow {
   id: string
-  template: { code: string; name: string; layout: AssignmentRoute['template_layout']; all_plants: boolean; template_plant: { factory_code: string }[] }
+  template: { id: string }
   route_step: { id: string; position: number; name: string; step_group: StepGroup; link: RouteLink | null; signer_emp_id: string | null; branch: { name: string } | null }[]
 }
 
 const ROUTE_COLUMNS =
-  'id,template:questionnaire_template!inner(code,name,layout,all_plants,template_plant(factory_code)),' +
+  'id,template:tpl_template!inner(id),' +
   'route_step(id,position,name,step_group,link,signer_emp_id,branch:assessing_unit!route_step_branch_unit_id_fkey(name))'
 
 /**
- * The 簽核流程 the next launch would issue to this plant (啟用 templates that apply to it), in 範本編號 order. A 廠區管理員
- * reads his plants' routes with their templates and units (Q147); the database shows nothing to anyone else.
+ * The 簽核流程 the next launch would issue to this plant: those of the 自評範本 its 範本選用 gives the launch (Q165), in the
+ * 選用's order. A 廠區管理員 reads his plants' routes with their templates and units (Q147); the database shows nothing
+ * to anyone else.
  */
-export async function fetchAssignmentRoutes(plant: Pick<Plant, 'id' | 'factory_code'>): Promise<AssignmentRoute[]> {
-  const { data, error } = await supabase
-    .from('approval_route')
-    .select(ROUTE_COLUMNS)
-    .eq('plant_id', plant.id)
-    .eq('template.status', 'active')
-    .returns<RouteRow[]>()
-  if (error) throw error
-  return data
-    .filter(({ template: t }) => t.all_plants || t.template_plant.some((p) => p.factory_code === plant.factory_code))
-    .map(({ id, template: t, route_step }) => ({
-      id,
-      template_code: t.code,
-      template_name: t.name,
-      template_layout: t.layout,
-      route_step: route_step.map(({ branch, ...s }) => ({ ...s, branch_unit_name: branch?.name ?? null })),
-    }))
-    .sort((a, b) => (a.template_code < b.template_code ? -1 : a.template_code > b.template_code ? 1 : 0))
+export async function fetchAssignmentRoutes(plant: Pick<Plant, 'id'>): Promise<AssignmentRoute[]> {
+  const [chosen, routes] = await Promise.all([
+    fetchPlantNextTemplates(plant.id),
+    supabase.from('approval_route').select(ROUTE_COLUMNS).eq('plant_id', plant.id).returns<RouteRow[]>(),
+  ])
+  if (routes.error) throw routes.error
+  const routeOf = new Map(routes.data.map((r) => [r.template.id, r]))
+  return chosen.flatMap((tpl) => {
+    const route = routeOf.get(tpl.id)
+    if (!route) return []
+    return {
+      id: route.id,
+      template_code: tpl.code,
+      template_name: tpl.name,
+      template_layout: tpl.component === 'control_activities' ? ('control_activity' as const) : ('element' as const),
+      route_step: route.route_step.map(({ branch, ...s }) => ({ ...s, branch_unit_name: branch?.name ?? null })),
+    }
+  })
 }
 
 const FORM_COLUMNS =

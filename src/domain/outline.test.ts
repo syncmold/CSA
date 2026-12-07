@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardNumber, cardTitle, headsSubsections, moveWithSubsections, numberColumnWidth, outline, outlineRows, pointNumbers, sectionLabel, subsectionsEnd } from './outline'
+import { cardNumber, cardTitle, headsSubsections, numberColumnWidth, outline, outlineRows, pointNumbers, sectionLabel, subsectionsEnd } from './outline'
 
 const section = (name: string, level = 1, code: string | null = null, points: { id: string; code: string | null }[] = []) => ({
   name,
@@ -135,36 +135,5 @@ describe('headsSubsections', () => {
   it('is true for a part followed by a deeper one', () => {
     const [card] = outline([section('甲'), section('乙', 2), section('丙', 2)])
     expect(card!.parts.map((_, i) => headsSubsections(card!, i))).toEqual([true, false, false])
-  })
-})
-
-describe('moveWithSubsections (拖曳章節)', () => {
-  // 甲 [乙 丙(丁)] 戊 己
-  const sections = [
-    { id: '甲', level: 1 },
-    { id: '乙', level: 2 },
-    { id: '丙', level: 2 },
-    { id: '丁', level: 3 },
-    { id: '戊', level: 1 },
-    { id: '己', level: 1 },
-  ]
-  const drag = (moved: string, target: string) => {
-    const ids = sections.map((s) => s.id).filter((id) => id !== moved)
-    ids.splice(sections.findIndex((s) => s.id === target), 0, moved)
-    return moveWithSubsections(sections, ids)
-  }
-
-  it('takes a 第一層’s 分段 along, after the target’s own 分段 when dropped further down', () => {
-    expect(drag('甲', '戊')).toEqual(['戊', '甲', '乙', '丙', '丁', '己'])
-  })
-
-  it('puts the section and its 分段 before an earlier target', () => {
-    expect(drag('戊', '甲')).toEqual(['戊', '甲', '乙', '丙', '丁', '己'])
-    expect(drag('丙', '乙')).toEqual(['甲', '丙', '丁', '乙', '戊', '己'])
-  })
-
-  it('moves a section without 分段 as before, and does nothing when dropped into its own 分段', () => {
-    expect(drag('己', '戊')).toEqual(['甲', '乙', '丙', '丁', '己', '戊'])
-    expect(drag('丙', '丁')).toEqual(['甲', '乙', '丙', '丁', '戊', '己'])
   })
 })

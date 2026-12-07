@@ -228,15 +228,6 @@ export function subheadingNameStyle(level: number): CSSProperties {
 /** A control point's text keeps the line breaks of the paper form: a note in brackets, the items of a list (Q126). */
 export const POINT_TEXT_STYLE: CSSProperties = { whiteSpace: 'pre-line' }
 
-/** A white box of a line or a few above the cards (範本明細, 流程編輯器): what editing does, the 發起檢查. */
-export const NOTE_BOX: CSSProperties = {
-  padding: '8px 14px',
-  background: palette.surface,
-  border: `1px solid ${palette.border}`,
-  borderRadius: palette.radius,
-  fontSize: textSize(13),
-}
-
 /**
  * 追蹤總覽's own 狀態 colours (#128), which the user chose over 方向 A's pale meaning colours so the spread of states
  * reads at a glance yet stays easy on the eye over a long look: 結案 a cool fog blue; waiting warm, warmer the longer

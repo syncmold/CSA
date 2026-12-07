@@ -14,8 +14,8 @@ import { useWriteToast } from './useWriteToast'
 const UNIT_ERRORS = { '23505': 'templates.units.duplicate', '23503': 'templates.units.inUse' }
 
 /**
- * 自評單位清單 (#10): the group-wide list the control points pick from, with its add row. One list, shown on its own page
- * under 題庫管理 and in the drawer of 自評範本管理's 自評單位 tab (使用者 2026-12-03). Inside a card the add row
+ * 自評單位清單 (#10): the group-wide list the control points pick from, with its add row. Shown in the drawer of
+ * 自評範本管理's 自評單位 tab (使用者 2026-12-03; its own page under 題庫管理 went with Q165). Inside a card the add row
  * (csa-edge-row) and the table (csa-edge-table) run to the card's edges (global.css); elsewhere they keep their own width.
  */
 export function AssessingUnitList() {

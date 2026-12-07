@@ -2,7 +2,7 @@
 // these only turn its answers into words for the 流程編輯器.
 import type { TFunction } from 'i18next'
 import type { PickerRow } from '../../exchange/core'
-import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, RouteSummary, StepInput } from '../api/approvalRoutes'
+import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, StepInput } from '../api/approvalRoutes'
 import { stepLabel } from './signoff'
 import { writeErrorMessage } from './templates'
 
@@ -106,11 +106,6 @@ export function routeWriteError(t: TFunction, error: unknown): string {
 /** A 簽核人 as the 流程編輯器 shows them: 姓名（工號，廠區）; without the 廠區 when CSA does not know it. */
 export function signerLabel(row: Pick<PickerRow, 'emp_id' | 'name'> & { factory_code: string | null }): string {
   return `${row.name}（${[row.emp_id, row.factory_code].filter(Boolean).join('，')}）`
-}
-
-/** The 簽核流程 of a 範本 × 廠區 (#174), which has at most one (Q137 (6)); the template page links to it. undefined when none. */
-export function routeFor(routes: readonly RouteSummary[], templateId: string, plantId: string): RouteSummary | undefined {
-  return routes.find((r) => r.template.id === templateId && r.plant.id === plantId)
 }
 
 /** A 關卡 as its edit dialog starts from. */

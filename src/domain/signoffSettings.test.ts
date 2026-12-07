@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LaunchCheck, RouteSummary } from '../api/approvalRoutes'
-import type { TemplateSummary } from '../api/templates'
+import type { PlantTemplate } from '../api/templateVersions'
 import { countStates, routeBroken, routeProblemPlaces, settingsGroups, settingsRows, settingsState, signoffPath } from './signoffSettings'
 
 const PASSES: LaunchCheck = {
@@ -12,17 +12,13 @@ const UNASSIGNED = [
   { id: 's2', name: '廠區經理人', branch_unit_id: null, branch_unit_name: null },
 ]
 
-function template(id: string, code: string, over: Partial<TemplateSummary> = {}): TemplateSummary {
-  return {
-    id, code, name: `${code} 循環`, layout: 'control_activity', component: 'control_activities', status: 'active', all_plants: false,
-    template_plant: [{ factory_code: 'SY' }], in_use: false, control_point_count: 3, content_fingerprint: null,
-    updated_at: null, updated_by: null, updated_by_name: null, ...over,
-  } as TemplateSummary
+function template(id: string, code: string, component: PlantTemplate['component'] = 'control_activities'): PlantTemplate {
+  return { id, code, name: `${code} 循環`, component, cycle: component === 'control_activities' ? code : null, category_position: 0 }
 }
 
 function route(templateId: string, plantId: string, check: Partial<LaunchCheck> = {}): RouteSummary {
   return {
-    id: `r-${templateId}-${plantId}`, template: { id: templateId, code: '', name: '', component: null }, plant: { id: plantId, factory_code: '', name: '' },
+    id: `r-${templateId}-${plantId}`, template: { id: templateId, code: '', name: '', component: 'control_activities' }, plant: { id: plantId, factory_code: '', name: '' },
     launch_check: { ...PASSES, ...check }, step_count: 5, updated_at: '2026-11-20T08:00:00Z', updated_by: null, updated_by_name: null,
   } as RouteSummary
 }
@@ -75,32 +71,24 @@ describe('routeProblemPlaces', () => {
 })
 
 describe('settingsRows', () => {
-  const plant = { id: 'p-SY', factory_code: 'SY' }
+  const plant = 'p-SY'
 
-  it('lists the 啟用 題庫 that apply to the plant in paper order, each with its route there if any', () => {
-    const templates = [
-      template('t10', 'SY-10'),
-      template('tA', 'SY-A', { component: 'control_environment', layout: 'element' }),
-      template('t02', 'SY-02'),
-      template('t011', 'SY-01.1'),
-      template('fq', 'FQ-02', { template_plant: [{ factory_code: 'FQ' }] }),
-      template('off', 'SY-03', { status: 'inactive' }),
-      template('all', 'ALL-01', { all_plants: true, template_plant: [] }),
-    ]
-    const routes = [route('t02', 'p-SY'), route('t10', 'p-FQ')]
+  it("lists the plant's 自評範本 in the order they came, each with its route on that plant if any", () => {
+    const templates = [template('env', 'ECE_A00', 'control_environment'), template('sa', 'ESA_B00'), template('pu', 'EPU_B00')]
+    const routes = [route('sa', 'p-SY'), route('pu', 'p-FQ')]
     const rows = settingsRows(templates, routes, plant)
-    expect(rows.map((r) => r.template.code)).toEqual(['ALL-01', 'SY-01.1', 'SY-02', 'SY-10', 'SY-A'])
-    expect(rows.map((r) => r.route?.id ?? null)).toEqual([null, null, 'r-t02-p-SY', null, null])
-    expect(rows.map((r) => r.state.kind)).toEqual(['broken', 'broken', 'ready', 'broken', 'broken'])
+    expect(rows.map((r) => r.template.code)).toEqual(['ECE_A00', 'ESA_B00', 'EPU_B00'])
+    expect(rows.map((r) => r.route?.id ?? null)).toEqual([null, 'r-sa-p-SY', null])
+    expect(rows.map((r) => r.state.kind)).toEqual(['broken', 'ready', 'broken'])
   })
 
   it('counts the states and keeps only the groups with rows, in the 組成要素 order', () => {
     const rows = settingsRows(
       [
-        template('a', 'SY-A', { component: 'control_environment', layout: 'element' }),
-        template('d', 'SY-D', { component: 'monitoring', layout: 'element' }),
-        template('x', 'SY-01'),
-        template('y', 'SY-02'),
+        template('d', 'EMO_A00', 'monitoring'),
+        template('a', 'ECE_A00', 'control_environment'),
+        template('x', 'ESA_B00'),
+        template('y', 'EPU_B00'),
       ],
       [route('x', 'p-SY'), route('y', 'p-SY', { ready: false, unassigned_steps: UNASSIGNED })],
       plant,
@@ -115,7 +103,7 @@ describe('settingsRows', () => {
 })
 
 describe('signoffPath', () => {
-  it('opens 簽核設定 on a plant, on 下次發出 unless an issued 年度 is named, and on a 題庫 when one is', () => {
+  it('opens 簽核設定 on a plant, on 下次發出 unless an issued 年度 is named, and on a 自評範本 when one is', () => {
     expect(signoffPath('KH-HW')).toBe('/admin/signoff-settings?plant=KH-HW')
     expect(signoffPath('FQ', { year: 'next' })).toBe('/admin/signoff-settings?plant=FQ')
     expect(signoffPath('FQ', { year: 2026 })).toBe('/admin/signoff-settings?plant=FQ&year=2026')

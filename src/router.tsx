@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { useAuth } from './auth/AuthContext'
 import { AccessPage } from './pages/AccessPage'
-import { AssessingUnitsPage } from './pages/AssessingUnitsPage'
 import { AssessmentPage } from './pages/AssessmentPage'
 import { HomePage } from './pages/HomePage'
 import { LaunchPage } from './pages/LaunchPage'
@@ -9,8 +8,6 @@ import { LoginPage } from './pages/LoginPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { RouteToSignoffSettings, ToSignoffSettings } from './pages/OldSignoffPages'
 import { SignoffSettingsPage } from './pages/SignoffSettingsPage'
-import { TemplateDetailPage } from './pages/TemplateDetailPage'
-import { TemplateListPage } from './pages/TemplateListPage'
 import { TemplateMgmtPage } from './pages/TemplateMgmtPage'
 import { TemplateVersionPage } from './pages/TemplateVersionPage'
 import { TrackingPage } from './pages/TrackingPage'
@@ -34,18 +31,14 @@ export const router = createBrowserRouter([
       { path: '/assessments/:id', element: <AssessmentPage /> },
       // 自評表紀錄 (#164)：每個人都有，看得到哪些照自評表的讀取規則（view assessment_record），不另寫規則。
       { path: '/records', element: <RecordsPage /> },
-      // 範本管理 is not hidden behind a front-end role check on purpose: a non-admin who
-      // types the URL gets an empty list from RLS, which is the behaviour #3 asks to verify.
-      { path: '/admin/templates', element: <TemplateListPage /> },
-      // 點名稱進來只能查看；/edit 才有編輯功能 (#66)。
-      { path: '/admin/templates/:id', element: <TemplateDetailPage /> },
-      { path: '/admin/templates/:id/edit', element: <TemplateDetailPage editing /> },
-      { path: '/admin/assessing-units', element: <AssessingUnitsPage /> },
-      // 自評範本管理 (Q158)：過渡期的新頁籤；同上不在前端擋角色，讀寫都由資料庫決定（tpl_*）。
+      // 自評範本管理 (Q158; Q165 起取代題庫管理)：不在前端擋角色，沒有權限的人打網址進來，資料庫回空清單；讀寫都由資料庫決定（tpl_*，ADR-0001）。
       { path: '/admin/template-mgmt', element: <TemplateMgmtPage /> },
       { path: '/admin/template-mgmt/:id', element: <TemplateVersionPage /> },
+      // 題庫管理與它的自評單位清單已停用 (Q165)：舊網址（連結、書籤）到自評範本管理；自評單位清單在「自評單位」分頁。
+      { path: '/admin/templates/*', element: <Navigate to="/admin/template-mgmt" replace /> },
+      { path: '/admin/assessing-units', element: <Navigate to="/admin/template-mgmt?tab=units" replace /> },
       // 簽核流程管理 and 指派簽核人 are 簽核設定 since Q164: their addresses (links, bookmarks) land there, on the same plant
-      // and 年度, a route on its plant and 題庫.
+      // and 年度, a route on its plant and 自評範本.
       { path: '/admin/flows', element: <ToSignoffSettings /> },
       { path: '/admin/flows/:id', element: <RouteToSignoffSettings /> },
       { path: '/admin/flows/:id/edit', element: <RouteToSignoffSettings /> },

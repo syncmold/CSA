@@ -1,16 +1,15 @@
 // 簽核設定 (簽核流程管理 and 指派簽核人 on one page, Q159; the only one since Q164): what the page works out from the routes and
-// 題庫 it reads. Whether a route may go out is the database's 發起檢查 (launch_check); this only sorts its answer into the
-// page's three states.
+// 自評範本 it reads (Q165: no longer the 題庫). Whether a route may go out is the database's 發起檢查 (launch_check); this
+// only sorts its answer into the page's three states.
 import type { LaunchCheck, RouteSummary } from '../api/approvalRoutes'
-import type { TemplateComponent, TemplateSummary } from '../api/templates'
-import { appliesTo } from './plantChoice'
+import type { PlantTemplate } from '../api/templateVersions'
+import type { TemplateComponent } from '../api/templates'
 import { COMPONENTS } from './templates'
-import { compareTemplateCode } from './tracking'
 
 /**
  * 簽核設定 on one plant (Q164: where 簽核流程管理 and 指派簽核人 led): on 下次發出 unless `year` names an issued 年度, and on
- * one 題庫's route when `template` (its id) is given. What 自評表發起, 題庫管理, the 我的待辦 reminders and the old
- * addresses link to.
+ * one 自評範本's route when `template` (its id) is given. What 自評表發起, the 我的待辦 reminders and the old addresses
+ * link to.
  */
 export function signoffPath(factoryCode: string, { year = 'next', template }: { year?: number | 'next'; template?: string } = {}): string {
   const params = new URLSearchParams({ plant: factoryCode })
@@ -23,14 +22,14 @@ export function signoffPath(factoryCode: string, { year = 'next', template }: { 
 export const SIGNOFF_SETTINGS = '/admin/signoff-settings'
 
 /**
- * A 題庫's state on one plant: 已就緒 (the 發起檢查 passes), 待指派 (only 關卡 without a 簽核人 hold it back) or 流程異常
+ * A 自評範本's state on one plant: 已就緒 (the 發起檢查 passes), 待指派 (only 關卡 without a 簽核人 hold it back) or 流程異常
  * (no route yet, or the route itself has something to fix).
  */
 export type SettingsState = { kind: 'ready' } | { kind: 'assign'; missing: number } | { kind: 'broken'; noRoute: boolean }
 
 /**
  * Where a route's own problems are (the 發起檢查's fields, sorted once here): in its 廠區端分流, in the 關卡 after the
- * 匯流, or in the 題庫 (control points still on 待指定單位, fixed in 題庫管理). Who is on the 關卡 is not among them.
+ * 匯流, or in the 自評範本 (control points still on 待指定單位, fixed in 自評範本管理). Who is on the 關卡 is not among them.
  */
 export function routeProblemPlaces(check: LaunchCheck): { branches: boolean; merged: boolean; template: boolean } {
   return {
@@ -55,26 +54,23 @@ export function settingsState(route: Pick<RouteSummary, 'launch_check'> | undefi
   return check.ready ? { kind: 'ready' } : { kind: 'broken', noRoute: false }
 }
 
-/** A 題庫 on the page's list: the template and its route on the chosen plant, if there is one. */
+/** A 自評範本 on the page's list: the template and its route on the chosen plant, if there is one. */
 export interface SettingsRow {
-  template: TemplateSummary
+  template: PlantTemplate
   route: RouteSummary | undefined
   state: SettingsState
 }
 
 /**
- * The plant's list: every 啟用 題庫 that applies to it (what a launch there would issue), with or without a route yet,
- * in paper order (01.1 before 02, 要素類 A–D last).
+ * The plant's list: the 自評範本 its 範本選用 gives the next launch (`templates`, in the 評估類別's order), with or without
+ * a route yet.
  */
-export function settingsRows(templates: readonly TemplateSummary[], routes: readonly RouteSummary[], plant: { id: string; factory_code: string }): SettingsRow[] {
-  const routeOf = new Map(routes.filter((r) => r.plant.id === plant.id).map((r) => [r.template.id, r]))
-  return templates
-    .filter((tpl) => tpl.status === 'active' && appliesTo(tpl, plant.factory_code))
-    .sort((a, b) => compareTemplateCode(a.code, b.code))
-    .map((template) => {
-      const route = routeOf.get(template.id)
-      return { template, route, state: settingsState(route) }
-    })
+export function settingsRows(templates: readonly PlantTemplate[], routes: readonly RouteSummary[], plantId: string): SettingsRow[] {
+  const routeOf = new Map(routes.filter((r) => r.plant.id === plantId).map((r) => [r.template.id, r]))
+  return templates.map((template) => {
+    const route = routeOf.get(template.id)
+    return { template, route, state: settingsState(route) }
+  })
 }
 
 export type StateKind = SettingsState['kind']
@@ -86,8 +82,8 @@ export function countStates(rows: readonly { state: SettingsState }[]): Record<S
   return counts
 }
 
-/** The groups that have rows, in the 準則's order of the 組成要素, then 未分類. */
-export function settingsGroups(rows: readonly SettingsRow[]): { component: TemplateComponent | null; rows: SettingsRow[] }[] {
-  const groups = [...COMPONENTS, null].map((component) => ({ component, rows: rows.filter((r) => r.template.component === component) }))
+/** The groups that have rows, in the 準則's order of the 組成要素 (every 自評範本 has one: its 評估類別's). */
+export function settingsGroups(rows: readonly SettingsRow[]): { component: TemplateComponent; rows: SettingsRow[] }[] {
+  const groups = COMPONENTS.map((component) => ({ component, rows: rows.filter((r) => r.template.component === component) }))
   return groups.filter((g) => g.rows.length > 0)
 }

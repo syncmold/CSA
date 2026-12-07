@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 import readXlsxFile from 'read-excel-file/node'
 import writeXlsxFile from 'write-excel-file/node'
-import { admin, insertRow, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
+import { admin, insertRow, listPeople, loginAs, makePlantTplTemplate, makeTplRoute, ok, promoteToAuditAdmin, requirePostgrest } from '../tests/db/helpers'
 import { actAs, type Person } from './support/mainFlow'
 
 // 指派表匯入到簽核流程（Q147 (6)，#224；Q164 起在簽核設定），對真實的 Postgres＋PostgREST：廠區管理員在簽核設定的「下次發出」
@@ -39,8 +39,8 @@ test.beforeAll(async () => {
   ID.plant = (await insertRow('plant', { factory_code: FACTORY, name: `${RUN}廠`, company_id: ID.company })).id
   ID.unit = (await insertRow('assessing_unit', { name: UNIT })).id
   ok(await chief.rpc('set_plant_coordinator', { p_plant_id: ID.plant, p_emp_id: PEOPLE.coordinator.empId }))
-  ID.template = await makeTemplate(`${RUN}T`, 'control_activity', FACTORY, [['第一章', [['要點一', ID.unit]]]])
-  ID.route = await makeRoute(ID.template, ID.plant, [
+  ID.template = await makePlantTplTemplate(chief, `${RUN}T`, ID.plant, [{ name: '第一章', points: [{ text: '要點一', unit_ids: [ID.unit] }] }])
+  ID.route = await makeTplRoute(ID.template, ID.plant, [
     { name: `自行檢查人員－${UNIT}`, group: 'plant', signer: '', unitId: ID.unit },
     { name: `部門主管－${UNIT}`, group: 'plant', signer: '', unitId: null, branchUnitId: ID.unit },
     { name: '廠區經理人', group: 'plant', signer: '', unitId: null },
@@ -51,10 +51,11 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (ID.plant) await admin.from('approval_route').delete().eq('plant_id', ID.plant)
-  if (ID.template) await admin.from('questionnaire_template').delete().eq('id', ID.template)
   if (ID.plant) await admin.from('plant_coordinator').delete().eq('plant_id', ID.plant)
   for (const p of EVERYONE) await admin.from('access_allowlist').delete().eq('emp_id', p.empId)
   await admin.from('plant').delete().eq('factory_code', FACTORY)
+  // After the plant: its 範本選用 and 已發起 rows go with it, and the latter hold the template.
+  if (ID.template) await admin.from('tpl_template').delete().eq('id', ID.template)
   await admin.from('assessing_unit').delete().eq('name', UNIT)
   if (ID.company) await admin.from('company').delete().eq('id', ID.company)
 })

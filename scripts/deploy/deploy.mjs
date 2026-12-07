@@ -25,6 +25,9 @@
 //   master    廠區主檔：從 OMS 的 factories 同步廠區與公司
 //   reset     只有 test：先 backup，再清空並重建
 //   rebuild   只有 test：範本與簽核流程照定義檔重建
+//   carry-routes  自評範本管理取代題庫管理時跑一次（scripts/tpl/carry-routes.mjs）：先 backup，把題庫的簽核流程照抄到
+//             各廠選用的自評範本、題庫全部改成停用；要加 --yes。--dry-run 做完再退回、不備份，只看結果；--fit-units 另外照
+//             各廠的自評單位調整分流
 //   update    合併後更新環境：db drafts function web（日常用這個）
 //   all       第一次建環境：check db seed docs function web
 // prod 的 reset、restore 要加 --confirm-prod；rebuild 在 prod 不能執行。
@@ -37,6 +40,7 @@ import pg from 'pg'
 import { SignJWT } from 'jose'
 import { pgBin } from '../db/env.mjs'
 import { rebuildTemplates, templateDefinitions } from '../templates/rebuild.mjs'
+import { carryRoutes } from '../tpl/carry-routes.mjs'
 
 /** name: what the command prints; badge: the tag on the login card and side menu ('' shows none, as on prod); destructive: reset and rebuild are allowed. */
 const ENVIRONMENTS = {
@@ -50,7 +54,7 @@ const BUCKET = 'control-docs'
 const SYNCHUB_URL = 'https://synchub.syncmold.com.tw'
 const ALIASES = { all: ['check', 'db', 'seed', 'docs', 'function', 'web'], update: ['db', 'drafts', 'function', 'web'], 'update-pages': ['db', 'drafts', 'function', 'pages', 'publish'] }
 /** Steps that change what an environment runs; they must come from main as merged. */
-const FROM_MAIN_ONLY = new Set(['db', 'drafts', 'seed', 'docs', 'function', 'web', 'pages', 'publish', 'reset', 'restore', 'master', 'rebuild'])
+const FROM_MAIN_ONLY = new Set(['db', 'drafts', 'seed', 'docs', 'function', 'web', 'pages', 'publish', 'reset', 'restore', 'master', 'rebuild', 'carry-routes'])
 
 const [envName, ...rest] = process.argv.slice(2)
 const yes = rest.includes('--yes')
@@ -59,7 +63,8 @@ const confirmProd = rest.includes('--confirm-prod')
 const asMaintainer = rest.includes('--maintainer')
 const dryRun = rest.includes('--dry-run')
 const overwriteEdits = rest.includes('--overwrite-edits')
-const FLAGS = ['--confirm-prod', '--yes', '--allow-branch', '--maintainer', '--dry-run', '--overwrite-edits']
+const fitUnits = rest.includes('--fit-units')
+const FLAGS = ['--confirm-prod', '--yes', '--allow-branch', '--maintainer', '--dry-run', '--overwrite-edits', '--fit-units']
 const args = rest.filter((a) => !FLAGS.includes(a))
 if (asMaintainer && !args.includes('allow')) {
   console.error('--maintainer 只能和 allow 一起用：npm run deploy -- <環境> allow <工號> [...] --maintainer')
@@ -67,7 +72,7 @@ if (asMaintainer && !args.includes('allow')) {
 }
 const environment = ENVIRONMENTS[envName]
 if (!environment || args.length === 0) {
-  console.error('用法：npm run deploy -- <test|prod> <update|update-pages|all|check|db|drafts|seed|allow 工號... [--maintainer]|docs|function|web|pages|publish|reset|backup|restore 備份檔|rebuild [--dry-run] [--overwrite-edits]|master> [--yes] [--allow-branch]')
+  console.error('用法：npm run deploy -- <test|prod> <update|update-pages|all|check|db|drafts|seed|allow 工號... [--maintainer]|docs|function|web|pages|publish|reset|backup|restore 備份檔|rebuild [--dry-run] [--overwrite-edits]|master|carry-routes [--dry-run] [--fit-units]> [--yes] [--allow-branch]')
   process.exit(2)
 }
 
@@ -545,6 +550,14 @@ ${r.stderr}`
     if (!dryRun) await steps.backup()
     step(`範本與簽核流程照定義檔重建${dryRun ? '（--dry-run，最後退回）' : ''}`)
     await withDb((c) => rebuildTemplates(c, templateDefinitions(), { dryRun, overwriteEdits }))
+  },
+
+  // 題庫停用、流程帶到自評範本（Q165）：題庫的流程照抄一份到各廠選用的自評範本，題庫全部改成停用；題庫那一邊的資料不刪。
+  async 'carry-routes'() {
+    if (!dryRun && !yes) fail(`${environment.name}的題庫會全部改成停用，簽核流程照抄到自評範本；確定的話加上 --yes（先看結果用 --dry-run）`)
+    if (!dryRun) await steps.backup()
+    step(`題庫停用、簽核流程帶到自評範本${dryRun ? '（--dry-run，最後退回）' : ''}`)
+    await withDb((c) => carryRoutes(c, { dryRun, fitUnits }))
   },
 
   async restore() {

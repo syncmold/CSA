@@ -234,9 +234,73 @@ export function linkedAuditSteps(signer: string): RouteStepSpec[] {
  * 稽核主管 get their 連動標記 (#189); a route launched through the 發起檢查 needs both (see linkedAuditSteps). Its 簽核人
  * go on the 放行名單 first (listPeople, Q150); call unlistPeople(RUN) in afterAll.
  */
-export async function makeRoute(templateId: string, plantId: string, steps: RouteStepSpec[]): Promise<string> {
+export function makeRoute(templateId: string, plantId: string, steps: RouteStepSpec[]): Promise<string> {
+  return makeRouteOf({ template_id: templateId }, plantId, steps)
+}
+
+/** 評估類別的 id（migration 種好的那幾個）：控制作業給作業循環的名稱，其他四個組成要素給 null。 */
+export async function tplCategoryId(component: string, cycle: string | null): Promise<string> {
+  const q = admin.from('tpl_category').select('id').eq('component', component)
+  return ok(await (cycle ? q.eq('cycle', cycle) : q.is('cycle', null)).single<{ id: string }>()).id
+}
+
+/** 自評範本一章的內容，同 tpl_save_version 的 p_sections：要素類的控制要點不帶 unit_ids（整份一個單位）。 */
+export interface TplSection {
+  name: string
+  level?: number
+  points: { text: string; unit_ids?: (string | undefined)[]; is_reverse?: boolean }[]
+}
+
+/**
+ * A 自評範本 (Q154, Q165) named `code` in `categoryId` whose 第 1 版 holds `sections`, made by `chief` (a 稽核主管's
+ * session) through the same functions as the page; 生效 unless `effective` is false. Returns its id. Delete it by code
+ * in afterAll (`tpl_template`, which takes its versions along).
+ */
+export async function makeTplTemplate(
+  chief: SupabaseClient, code: string, categoryId: string, sections: TplSection[],
+  { name = `${code} 範本`, elementUnit = null as string | null, effective = true } = {},
+): Promise<string> {
+  const id = ok(await chief.rpc('tpl_create_template', { p_category_id: categoryId, p_code: code, p_name: name })) as string
+  const v1 = ok(await admin.from('tpl_version').select('id,updated_at').eq('template_id', id).eq('no', 1).single<{ id: string; updated_at: string }>())
+  ok(await chief.rpc('tpl_save_version', { p_version_id: v1.id, p_expected: v1.updated_at, p_element_unit_id: elementUnit, p_sections: sections }))
+  if (effective) {
+    ok(await chief.rpc('tpl_submit_version', { p_version_id: v1.id }))
+    ok(await chief.rpc('tpl_approve_version', { p_version_id: v1.id }))
+  }
+  return id
+}
+
+/**
+ * 範本選用 for 下次發起: this plant uses `templateId` for `categoryId`. Which 年度's 選用 the next launch reads moves while
+ * other test files launch and delete their own 年度 (下次發起 is the newest launched year + 1), so the choice is written
+ * in every year that has a 選用, year 1 among them: whichever year a page or a launch resolves to, it is there. Deleting
+ * the plant takes the rows along.
+ */
+export async function chooseTplTemplate(plantId: string, categoryId: string, templateId: string): Promise<void> {
+  ok(await admin.from('tpl_selection_year').upsert({ year: 1 }, { onConflict: 'year', ignoreDuplicates: true }))
+  const years = ok(await admin.from('tpl_selection_year').select('year')) as { year: number }[]
+  ok(await admin.from('tpl_selection').upsert(years.map(({ year }) => ({ year, plant_id: plantId, category_id: categoryId, template_id: templateId }))))
+}
+
+/**
+ * What most page tests need: a 控制作業 自評範本 (生效) of the 作業循環 `cycle` that `plantId` uses for 下次發起. A plant
+ * takes one template per 作業循環, so a second one for the same plant needs another `cycle`.
+ */
+export async function makePlantTplTemplate(chief: SupabaseClient, code: string, plantId: string, sections: TplSection[], cycle = '採購及付款循環'): Promise<string> {
+  const category = await tplCategoryId('control_activities', cycle)
+  const id = await makeTplTemplate(chief, code, category, sections)
+  await chooseTplTemplate(plantId, category, id)
+  return id
+}
+
+/** The same for 廠區 × 自評範本 (Q165): the route hangs on a tpl_template instead of a 題庫. */
+export function makeTplRoute(tplTemplateId: string, plantId: string, steps: RouteStepSpec[]): Promise<string> {
+  return makeRouteOf({ tpl_template_id: tplTemplateId }, plantId, steps)
+}
+
+async function makeRouteOf(source: { template_id: string } | { tpl_template_id: string }, plantId: string, steps: RouteStepSpec[]): Promise<string> {
   await listPeople(...steps.map((s) => s.signer))
-  const route = await insertRow('approval_route', { template_id: templateId, plant_id: plantId })
+  const route = await insertRow('approval_route', { ...source, plant_id: plantId })
   for (const [i, s] of steps.entries()) {
     await insertRow('route_step', {
       route_id: route.id, position: i + 1, name: s.name, step_group: s.group, signer_emp_id: s.signer || null, editable_unit_id: s.unitId,
@@ -438,6 +502,7 @@ export function loggedActions(target: string): Promise<string[]> {
 /*
  * 年度區間約定：annual_cycle.year 全庫唯一，各測試檔並行執行，afterAll 依年度刪除。每個會發起年度作業的檔
  * 各佔一個 1000 年的區間，隨機年度（含 YEAR + n 這類衍生年度）不得超出自己的區間；2000–2999 留給真實年度。
+ *   1000 tpl_launch（自評表發起讀自評範本，Q165）：也寫範本選用的年度，要比 32000 小
  *   3000 submit_race      4000 answer          5000 route_signoff   6000 route_edit
  *   7000 assessment       8000 template_edit   9000 template_delete 10000 signoff
  *  11000 pdf_export
@@ -461,7 +526,9 @@ export function loggedActions(target: string): Promise<string[]> {
  *  29000 people_lookup（用工號查人與姓名的保密規則，#218）
  *  30000 e2e/assign-before-launch（發出前分派到發出後換人的完整流程，#223）
  *  31000 reverse_question（反向題目，#233）
- *  32000 template_versions（自評範本管理的年度選用，Q158）
+ *  32000 template_versions（自評範本管理的年度選用，Q158；測「最新一個有選用的年度」，其他會寫範本選用年度的檔要用比它小的區間）、
+ *        supervisor_revision（#242；只發年度作業，兩檔不相干）
+ *  33000 section_na（整組不適用，#244）
  *  99000 records（自評表紀錄，#164）：首頁只留「最新年度」，所以要是全庫最大的年度，放在最上面
- * 新測試檔請挑一個沒人用的 1000 年區間（下一個是 33000），並補進上表。
+ * 新測試檔請挑一個沒人用的 1000 年區間（下一個是 34000），並補進上表。
  */

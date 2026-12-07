@@ -21,7 +21,7 @@
     "queue": "Longest waiting"
   },
   "kpi": {
-    "total": "Assessments ({{plants}} plants × {{templates}} question banks)",
+    "total": "Assessments ({{plants}} plants × {{templates}} templates)",
     "notLaunched": "{{count}} not launched",
     "inProgress": "In progress",
     "closed": "Closed ({{percent}}%)",
@@ -35,7 +35,7 @@
   "heat": {
     "closed": "Closed",
     "inProgress": "In progress, {{dwell}}",
-    "hint": "The number is the days at the current step, \"n/m\" is closed out of all; hover for the question bank and signer, click to open the assessment, click Control activities to show each form",
+    "hint": "The number is the days at the current step, \"n/m\" is closed out of all; hover for the template and signer, click to open the assessment, click Control activities to show each form",
     "closedCount": "{{closed}}/{{total}}",
     "closedCountNarrow": "{{closed}}/{{total}}",
     "controlsTotal": "Total"
@@ -86,8 +86,8 @@
     "company": "Company",
     "plant": "Plant",
     "factoryCode": "Plant code",
-    "templateCode": "Question bank code",
-    "templateName": "Question bank name",
+    "templateCode": "Template code",
+    "templateName": "Template name",
     "status": "Status",
     "stepPosition": "Current step",
     "stepCount": "Steps",
