@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantNextTemplates, fetchPlantUnits,
+  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchRejectionEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantNextTemplates, fetchPlantUnits,
   fetchSelection, fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setPlantElementUnit, setPlantUnits, setSelection, submitVersion,
 } from '../api/templateVersions'
 import { useWrite } from './useWrite'
@@ -23,6 +23,15 @@ export function useVersionContent(versionId: string | undefined) {
 
 export function useEvents(templateId: string | undefined) {
   return useQuery({ queryKey: [ROOT, 'events', templateId], queryFn: () => fetchEvents(templateId!), enabled: !!templateId })
+}
+
+/** The history 我的待辦 reads for 退回 versions, of the templates that have one 編修中 (none: no query). */
+export function useRejectionEvents(templateIds: readonly string[], enabled: boolean) {
+  return useQuery({
+    queryKey: [ROOT, 'rejection-events', [...templateIds].sort()],
+    queryFn: () => fetchRejectionEvents(templateIds),
+    enabled: enabled && templateIds.length > 0,
+  })
 }
 
 export function useSelectionYears() {

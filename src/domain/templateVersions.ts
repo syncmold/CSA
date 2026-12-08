@@ -1,7 +1,7 @@
 // 自評範本管理 (Q154, Q158): what the page works out from what it read. The rules (who may change what, the four
 // states, the checks before 送核定) are in the database (ADR-0001); these only arrange and compare for showing.
 import type { TFunction } from 'i18next'
-import type { Category, LaunchYearRow, PlantElementUnitRow, PlantUnitRow, SectionInput, SectionRow, SelectionRow, TemplateRow, VersionRow, VersionStatus } from '../api/templateVersions'
+import type { Category, EventRow, LaunchYearRow, PlantElementUnitRow, PlantUnitRow, SectionInput, SectionRow, SelectionRow, TemplateRow, VersionRow, VersionStatus } from '../api/templateVersions'
 import type { TemplateComponent } from '../api/templates'
 import type { Ink } from '../theme'
 import { modifiedBy } from './lastModified'
@@ -43,6 +43,20 @@ export const nextVersionNo = (t: Pick<TemplateRow, 'tpl_version'>): number => (l
 /** Versions waiting for the 稽核主管 (Q158 (2)): the 範本版本庫 tab's badge and its 待核定 filter. */
 export function pendingTemplates(templates: readonly TemplateRow[]): TemplateRow[] {
   return templates.filter((t) => t.tpl_version.some((v) => v.status === 'pending'))
+}
+
+/**
+ * A version's 退回 that still stands: since the version was made (新增 or 複製), its last 送核定 or 退回 is a 退回;
+ * with the 送核定 before it, which says who sent it. Events of an earlier version with the same number, deleted since,
+ * do not count. Any order of events.
+ */
+export function standingRejection<E extends Pick<EventRow, 'id' | 'version_no' | 'kind'>>(events: readonly E[], no: number): { rejected: E; submitted: E | undefined } | undefined {
+  const mine = events.filter((e) => e.version_no === no).sort((a, b) => a.id - b.id)
+  const made = mine.findLastIndex((e) => e.kind === 'created' || e.kind === 'copied')
+  const since = mine.slice(made + 1)
+  const last = since.findLast((e) => e.kind === 'submitted' || e.kind === 'rejected')
+  if (last?.kind !== 'rejected') return undefined
+  return { rejected: last, submitted: since.findLast((e) => e.kind === 'submitted' && e.id < last.id) }
 }
 
 /** One 範本選用 cell, plant × category: the lookups' key and the `?cell=` a link points at. */

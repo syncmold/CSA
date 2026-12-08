@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { SectionRow, TemplateRow, VersionRow } from '../api/templateVersions'
+import type { EventRow, SectionRow, TemplateRow, VersionRow } from '../api/templateVersions'
 import {
-  chineseNumber, defaultVersion, rowTints, diffVersions, launchYearsIndex, levelChoices, nextLaunchFollows, nextVersionNo, plantElementUnitIndex, plantsChoosing, plantUnitIndex, removeSection, sameUnits, selectionYearOptions, setSectionLevel, toDraft, toSectionInput, withShownLevels, type Draft, type DraftSection,
+  chineseNumber, defaultVersion, rowTints, diffVersions, launchYearsIndex, levelChoices, nextLaunchFollows, nextVersionNo, plantElementUnitIndex, plantsChoosing, plantUnitIndex, removeSection, sameUnits, selectionYearOptions, setSectionLevel, standingRejection, toDraft, toSectionInput, withShownLevels, type Draft, type DraftSection,
 } from './templateVersions'
 
 const version = (no: number, status: VersionRow['status']) => ({ no, status }) as VersionRow
@@ -186,5 +186,26 @@ describe('the years a version was launched in', () => {
     expect(at('t1', 1)).toEqual([{ year: 2027, count: 2 }])
     expect(at('t1', 2)).toEqual([{ year: 2027, count: 1 }, { year: 2028, count: 1 }])
     expect(at('t1', 3)).toEqual([])
+  })
+})
+
+describe('standingRejection', () => {
+  const ev = (id: number, version_no: number, kind: EventRow['kind'], by = 'A') => ({ id, version_no, kind, by })
+
+  it('finds a 退回 with who sent it', () => {
+    const r = standingRejection([ev(1, 2, 'copied'), ev(2, 2, 'submitted', 'S1'), ev(3, 2, 'rejected', 'BOSS')], 2)
+    expect([r?.rejected.id, r?.submitted?.by]).toEqual([3, 'S1'])
+  })
+
+  it('is gone once sent again', () => {
+    expect(standingRejection([ev(1, 2, 'copied'), ev(2, 2, 'submitted'), ev(3, 2, 'rejected'), ev(4, 2, 'submitted')], 2)).toBeUndefined()
+  })
+
+  it('ignores a deleted earlier version with the same number, in any order', () => {
+    expect(standingRejection([ev(5, 2, 'copied'), ev(3, 2, 'rejected'), ev(1, 2, 'copied'), ev(2, 2, 'submitted')], 2)).toBeUndefined()
+  })
+
+  it('looks only at its own version', () => {
+    expect(standingRejection([ev(1, 1, 'created'), ev(2, 1, 'submitted'), ev(3, 1, 'rejected')], 2)).toBeUndefined()
   })
 })

@@ -16,7 +16,7 @@ import { afterPieces, beforePieces, textDiff, type Piece } from '../domain/textD
 import { headsSubsections, numberColumnWidth, outline, pointNumbers, sectionLabel } from '../domain/outline'
 import {
   categoryLabel, defaultVersion, diffVersions, effectiveVersion, levelChoices, newPoint, newSection, nextVersionNo, openVersion, plantElementUnitIndex, plantsChoosing,
-  plantUnitIndex, removeSection, setSectionLevel,
+  plantUnitIndex, removeSection, setSectionLevel, standingRejection,
   STATUS_INK, toDraft, toSectionInput, tplErrorMessage, unitsPerPoint, type Draft, type DraftPoint, type DraftSection, type PointChange, type SectionChange,
   type VersionDiff,
 } from '../domain/templateVersions'
@@ -317,8 +317,8 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
   const [rejecting, setRejecting] = useState(false)
   const [copying, setCopying] = useState(false)
   const open = openVersion(tpl)
-  const lastReject = events.find((e) => e.version_no === version.no && (e.kind === 'rejected' || e.kind === 'submitted'))
-  const rejectedNow = editing && lastReject?.kind === 'rejected'
+  const lastReject = standingRejection(events, version.no)?.rejected
+  const rejectedNow = editing && !!lastReject
   const diff = base ? diffVersions(draft, base) : undefined
 
   const actions: ReactNode[] = []

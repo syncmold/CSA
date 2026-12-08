@@ -4,6 +4,8 @@
   "lead": "Choose the assessment template each plant uses for the next launch, and maintain the templates' content, versions and each plant's assessing units.",
   "homeReminder": "{{count}} assessment templates are waiting for your approval; a new version takes effect once approved.",
   "toApprove": "Go to approve",
+  "homeRejected": "{{template}} v{{no}}, which you sent for approval, was sent back: {{reason}}",
+  "toRevise": "Go to revise",
   "tabs": {
     "selection": "Template choice",
     "library": "Template versions",

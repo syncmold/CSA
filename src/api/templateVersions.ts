@@ -141,6 +141,20 @@ export async function fetchVersionContent(versionId: string): Promise<SectionRow
   }))
 }
 
+/** The history that says whether a version is 退回 (我的待辦): its making, its 送核定 and its 退回, for these templates. */
+export async function fetchRejectionEvents(templateIds: readonly string[]): Promise<(EventRow & { template_id: string })[]> {
+  if (templateIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('tpl_event')
+    .select('id,template_id,version_no,kind,reason,at,by,by_name')
+    .in('template_id', templateIds)
+    .in('kind', ['created', 'copied', 'submitted', 'rejected'])
+    .order('id', { ascending: true })
+    .returns<(EventRow & { template_id: string })[]>()
+  if (error) throw error
+  return data
+}
+
 export async function fetchEvents(templateId: string): Promise<EventRow[]> {
   const { data, error } = await supabase
     .from('tpl_event')
