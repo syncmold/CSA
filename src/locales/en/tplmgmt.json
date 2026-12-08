@@ -2,6 +2,8 @@
   "nav": "Assessment templates",
   "title": "Assessment templates",
   "lead": "Choose the assessment template each plant uses for the next launch, and maintain the templates' content, versions and each plant's assessing units.",
+  "homeReminder": "{{count}} assessment templates are waiting for your approval; a new version takes effect once approved.",
+  "toApprove": "Go to approve",
   "tabs": {
     "selection": "Template choice",
     "library": "Template versions",

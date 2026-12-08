@@ -6,6 +6,7 @@ import { AssignmentReminder } from '../components/AssignmentReminder'
 import { MyAssessmentsCard } from '../components/MyAssessmentsCard'
 import { PageHeader } from '../components/PageHeader'
 import { PlantProgressCard } from '../components/PlantProgressCard'
+import { ApprovalReminder } from '../components/tplmgmt/ApprovalReminder'
 import { useSeesTracking } from '../hooks/useMyAuditRole'
 
 /**
@@ -28,6 +29,7 @@ export function HomePage() {
     <AppShell>
       <PageHeader title={greeting} titleTestId="greeting" />
       <AssignmentReminder />
+      <ApprovalReminder />
       {/* Laid out once the role is known, so a 稽核管理者's card does not start full width and then shrink. */}
       {!tracking.isLoading && (
         // Each card as tall as its own rows, as the mockup draws them.
