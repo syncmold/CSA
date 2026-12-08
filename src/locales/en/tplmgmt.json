@@ -206,6 +206,8 @@
     "diff": {
       "added": "New in v{{no}}",
       "text": "Reworded in v{{no}}",
+      "before": "v{{no}} text",
+      "nameBefore": "v{{no}} name",
       "units": "Units changed in v{{no}}",
       "reverse": "Reverse changed in v{{no}}",
       "removed": "Removed in v{{no}}",

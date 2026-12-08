@@ -262,6 +262,10 @@ export interface VersionDiff {
   removedPoints: Map<string, DraftPoint[]>
   /** 要素類's one 自評單位 changed. */
   elementUnit: boolean
+  /** By 控制要點 key, for those whose text changed: the base's text, drawn under the new one (使用者 2026-12-08). */
+  textBefore: Map<string, string>
+  /** By 章節 key, for those renamed: the base's name. */
+  nameBefore: Map<string, string>
 }
 
 /**
@@ -274,12 +278,17 @@ export function diffVersions(current: Draft, base: Draft): VersionDiff {
   const currentPoints = new Set(current.sections.flatMap((s) => s.points.map((p) => p.key)))
   const sections = new Map<string, SectionChange[]>()
   const points = new Map<string, PointChange[]>()
+  const textBefore = new Map<string, string>()
+  const nameBefore = new Map<string, string>()
   for (const s of withShownLevels(current.sections)) {
     const b = baseSections.get(s.key)
     const sChanges: SectionChange[] = []
     if (!b) sChanges.push('added')
     else {
-      if (b.name !== s.name) sChanges.push('renamed')
+      if (b.name !== s.name) {
+        sChanges.push('renamed')
+        nameBefore.set(s.key, b.name)
+      }
       if (b.level !== s.level) sChanges.push('level')
       if (b.code !== s.code) sChanges.push('code')
     }
@@ -289,7 +298,10 @@ export function diffVersions(current: Draft, base: Draft): VersionDiff {
       const changes: PointChange[] = []
       if (!bp) changes.push('added')
       else {
-        if (bp.text !== p.text) changes.push('text')
+        if (bp.text !== p.text) {
+          changes.push('text')
+          textBefore.set(p.key, bp.text)
+        }
         if (bp.code !== p.code) changes.push('code')
         if (bp.unit_ids.join('|') !== p.unit_ids.join('|')) changes.push('units')
         if (bp.is_reverse !== p.is_reverse) changes.push('reverse')
@@ -305,7 +317,7 @@ export function diffVersions(current: Draft, base: Draft): VersionDiff {
     const gone = s.points.filter((p) => !currentPoints.has(p.key))
     if (gone.length) removedPoints.set(s.key, gone)
   }
-  return { sections, points, removedSections, removedPoints, elementUnit: base.elementUnitId !== current.elementUnitId }
+  return { sections, points, removedSections, removedPoints, elementUnit: base.elementUnitId !== current.elementUnitId, textBefore, nameBefore }
 }
 
 // 狀態與錯誤 ---------------------------------------------------------------------------------------------------

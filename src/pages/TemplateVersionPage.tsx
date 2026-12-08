@@ -12,6 +12,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useWho } from '../components/tplmgmt/shared'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
+import { afterPieces, beforePieces, textDiff, type Piece } from '../domain/textDiff'
 import { headsSubsections, numberColumnWidth, outline, pointNumbers, sectionLabel } from '../domain/outline'
 import {
   categoryLabel, defaultVersion, diffVersions, effectiveVersion, levelChoices, newPoint, newSection, nextVersionNo, openVersion, plantElementUnitIndex, plantsChoosing,
@@ -397,7 +398,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
         </Flex>
       )}
-      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} change={change} setPoint={setPoint} />
+      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} baseNo={baseNo} change={change} setPoint={setPoint} />
       {base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
         <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
       ) : null}
@@ -424,6 +425,32 @@ function DiffTag({ kind, no }: { kind: PointChange | SectionChange | 'removed' |
   )
 }
 
+/** Text with what changed marked: added as 綠底, taken out as 紅色刪除線 (樣式 C, 使用者 2026-12-08). */
+function Marked({ pieces }: { pieces: readonly Piece[] }) {
+  return pieces.map((p, k) =>
+    p.kind === 'added' ? (
+      <ins key={k} style={{ textDecoration: 'none', color: INK.green.color, background: INK.green.background, borderBottom: `1px solid ${INK.green.border}` }}>{p.text}</ins>
+    ) : p.kind === 'removed' ? (
+      <del key={k} style={{ color: INK.red.color, background: INK.red.background }}>{p.text}</del>
+    ) : (
+      <Fragment key={k}>{p.text}</Fragment>
+    ),
+  )
+}
+
+/** The base's text under the new one, with what was taken out struck through. */
+function BeforeLine({ label, pieces }: { label: string; pieces: readonly Piece[] }) {
+  const ink = INK.blue
+  return (
+    <span style={{ flexBasis: '100%', fontSize: textSize(13), lineHeight: 1.6, color: palette.textTertiary, fontWeight: 400 }} data-testid="tpl-before">
+      <span style={{ fontSize: textSize(11), padding: '0 6px', marginRight: 6, borderRadius: palette.radius, color: ink.color, background: ink.background, border: `1px solid ${ink.border}`, whiteSpace: 'nowrap' }}>
+        {label}
+      </span>
+      <Marked pieces={beforePieces(pieces)} />
+    </span>
+  )
+}
+
 interface ContentProps {
   draft: Draft
   editable: boolean
@@ -433,11 +460,13 @@ interface ContentProps {
   unitsLink: string
   diff: VersionDiff | undefined
   no: number
+  /** The version this one was copied from: the 原文 under a changed sentence is its. */
+  baseNo: number | undefined
   change: (update: (d: Draft) => Draft) => void
   setPoint: (sKey: string, pKey: string, patch: Partial<DraftPoint>) => void
 }
 
-function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, change, setPoint }: ContentProps) {
+function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, baseNo, change, setPoint }: ContentProps) {
   const { t } = useTranslation('tplmgmt')
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
   const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
@@ -475,7 +504,11 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
         return (
           <div key={card.parts[0]!.section.key} className="tpl-sec" style={{ '--tpl-no-w': `${numberWidth}px` } as CSSProperties} data-testid="tpl-card">
             {card.parts.map(({ section: s, level }, at) => {
-              const sChanges = diff?.sections.get(s.key) ?? []
+              const nameBefore = diff?.nameBefore.get(s.key)
+              const namePieces = nameBefore === undefined ? undefined : textDiff(nameBefore, s.name)
+              // A renamed 章節 shows its old name under it instead of a tag.
+              const sChanges = (diff?.sections.get(s.key) ?? []).filter((c) => !(c === 'renamed' && namePieces))
+              const nameLine = namePieces && <BeforeLine label={t('detail.diff.nameBefore', { no: baseNo })} pieces={namePieces} />
               return (
                 <Fragment key={s.key}>
                   <div
@@ -513,14 +546,23 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                           data-testid="tpl-section-name"
                         />
                         {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                        {nameLine}
                       </Flex>
                     ) : (
                       <Flex align="center" gap={8} wrap>
                         <span>
                           <LevelMark level={level} />
-                          {sectionLabel(s)}
+                          {namePieces ? (
+                            <>
+                              {s.code ? `${s.code} ` : ''}
+                              <Marked pieces={afterPieces(namePieces)} />
+                            </>
+                          ) : (
+                            sectionLabel(s)
+                          )}
                         </span>
                         {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                        {nameLine}
                       </Flex>
                     )}
                     {editable && (
@@ -535,7 +577,10 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                     )}
                   </div>
                   {s.points.map((p) => {
-                    const pChanges = diff?.points.get(p.key) ?? []
+                    const textBefore = diff?.textBefore.get(p.key)
+                    const textPieces = textBefore === undefined ? undefined : textDiff(textBefore, p.text)
+                    // Changed words show as the 原文 line under the text instead of a tag.
+                    const pChanges = (diff?.points.get(p.key) ?? []).filter((c) => !(c === 'text' && textPieces))
                     const number = numbers.get(p.key)!
                     const place = places.get(p.key)!
                     return (
@@ -564,8 +609,11 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                               data-testid="tpl-point-text"
                             />
                           ) : (
-                            <span className="tpl-text" style={POINT_TEXT_STYLE}>{p.text}</span>
+                            <span className="tpl-text" style={POINT_TEXT_STYLE}>
+                              {textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text}
+                            </span>
                           )}
+                          {textPieces && <BeforeLine label={t('detail.diff.before', { no: baseNo })} pieces={textPieces} />}
                           {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
                             <Flex gap={4} wrap>
                               {!editable && p.is_reverse && <InkDot ink="orange">{t('detail.reverse')}</InkDot>}

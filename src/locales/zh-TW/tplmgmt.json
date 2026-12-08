@@ -206,6 +206,8 @@
     "diff": {
       "added": "第 {{no}} 版新增",
       "text": "第 {{no}} 版改字",
+      "before": "第 {{no}} 版原文",
+      "nameBefore": "第 {{no}} 版原名",
       "units": "第 {{no}} 版改單位",
       "reverse": "第 {{no}} 版改反向題",
       "removed": "第 {{no}} 版刪除",

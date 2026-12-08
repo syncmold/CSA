@@ -111,6 +111,9 @@ describe('the diff against the version copied from', () => {
     // b moved to s3, so it is not removed from s1
     expect(diff.removedPoints).toEqual(new Map())
     expect(diff.elementUnit).toBe(true)
+    // The base's words, for the 原文 line under a reworded point and a renamed 章節 (使用者 2026-12-08)
+    expect(diff.textBefore).toEqual(new Map([['a', '甲？']]))
+    expect(diff.nameBefore).toEqual(new Map([['s1', '一、請購']]))
   })
 
   it('marks a point turned into a 反向題 (Q148)', () => {
