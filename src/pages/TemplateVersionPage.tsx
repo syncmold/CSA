@@ -332,14 +332,9 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
   const rejectedNow = editing && !!lastReject
   const diff = base ? diffVersions(draft, base) : undefined
 
-  const actions: ReactNode[] = []
-  // 空白表單 of any version (使用者 2026-12-09), for the plants that use the template.
+  // 空白表單 of any version (使用者 2026-12-09), for the plants that use the template: beside the banner, not in it.
   const noBlankForm = year === null || plants.length === 0
-  actions.push(
-    <Button key="blank" icon={<FilePdfOutlined />} disabled={noBlankForm} title={noBlankForm ? t('detail.blank.noPlants') : undefined} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
-      {t('detail.blank.button')}
-    </Button>,
-  )
+  const actions: ReactNode[] = []
   if (editable) {
     actions.push(<Button key="del" danger onClick={remove} data-testid="tpl-delete-version">{t('detail.deleteVersion')}</Button>)
     actions.push(<Button key="submit" type="primary" onClick={() => void submit()} loading={writes.submit.isPending} data-testid="tpl-submit">{t('detail.submit')}</Button>)
@@ -360,19 +355,24 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
 
   return (
     <>
-      <Flex
-        align="center"
-        justify="space-between"
-        gap={12}
-        wrap
-        style={{ padding: '10px 16px', borderRadius: palette.radiusLG, background: tone.background, border: `1px solid ${tone.border}` }}
-        data-testid="tpl-banner"
-      >
-        <Flex align="center" gap={10}>
-          <StatusTag status={version.status} />
-          <span>{t(editing && !editable ? 'detail.banner.editingReadOnly' : `detail.banner.${version.status}`, { no: version.no })}</span>
+      <Flex align="center" gap={12}>
+        <Flex
+          align="center"
+          justify="space-between"
+          gap={12}
+          wrap
+          style={{ flex: 1, padding: '10px 16px', borderRadius: palette.radiusLG, background: tone.background, border: `1px solid ${tone.border}` }}
+          data-testid="tpl-banner"
+        >
+          <Flex align="center" gap={10}>
+            <StatusTag status={version.status} />
+            <span>{t(editing && !editable ? 'detail.banner.editingReadOnly' : `detail.banner.${version.status}`, { no: version.no })}</span>
+          </Flex>
+          {actions.length > 0 && <Flex gap={8}>{actions}</Flex>}
         </Flex>
-        {actions.length > 0 && <Flex gap={8}>{actions}</Flex>}
+        <Button icon={<FilePdfOutlined />} disabled={noBlankForm} title={noBlankForm ? t('detail.blank.noPlants') : undefined} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
+          {t('detail.blank.button')}
+        </Button>
       </Flex>
       {rejectedNow && lastReject && (
         <Alert type="warning" showIcon data-testid="tpl-rejected-note" title={t('detail.rejectedNote', { reason: lastReject.reason, by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })} />
