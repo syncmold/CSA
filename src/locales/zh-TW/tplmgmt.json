@@ -141,12 +141,46 @@
         "text": "那個廠有另外指定就用它的，沒有就用預設單位。"
       }
     },
-    "wholeTemplate": "這份範本整份由一個單位作答，不分控制要點；各廠區可以另外指定。",
+    "wholeTemplate": "這份範本預設整份由一個單位作答；各廠區可以另外指定單位，也可以改成逐題指定。",
+    "mode": "作答方式",
+    "modeOf": "{{plant}} 的作答方式",
+    "modeWhole": "整份同一個單位",
+    "modePoint": "逐題指定",
+    "toPoint": "{{plant}} 已改成逐題指定，每題先照整份的單位。",
+    "toWhole": "{{plant}} 已改回整份同一個單位。",
+    "confirmWhole": {
+      "title": "改回整份同一個單位？",
+      "text": "{{plant}} 已經逐題設定的 {{count}} 題會清掉，整份回到「{{unit}}」。已經發出的自評表不受影響。",
+      "textNoUnit": "{{plant}} 已經逐題設定的 {{count}} 題會清掉。已經發出的自評表不受影響。",
+      "ok": "改回整份同一個單位"
+    },
+    "perPointCount": "{{unit}} {{count}} 題",
+    "perPointBelow": "（在下面逐題設定）",
+    "perPointShow": "逐題設定 ›",
+    "bulk": {
+      "lead": "{{plant}} 逐題指定",
+      "hint": "勾選題目後一次套用：",
+      "none": "還沒勾選題目",
+      "picked": "已勾選 {{count}} 題",
+      "pick": "要套用的自評單位",
+      "apply": "套用到勾選的題目",
+      "clear": "取消勾選",
+      "saved": "{{plant}} 的 {{count}} 題自評單位已改，範本版本不變。",
+      "checkAll": "全選",
+      "checkSection": "勾選這個章節的全部題目",
+      "checkPoint": "勾選第 {{no}} 題"
+    },
+    "routeHint": {
+      "lead": "簽核流程要跟著調整",
+      "text": "{{plant}} 這份表現在用到 {{count}} 個單位（{{names}}），「簽核設定」裡這份表的流程要有這些單位的分流；少了的，發起檢查會提醒。"
+    },
+    "legendElementPoints": "紫色＝和整份的單位不同的題目",
+    "countElementPoints": "{{plant}}：逐題指定，{{total}} 題中 {{own}} 題和整份的單位不同",
     "ofThePlant": "這個廠區的自評單位",
     "savedElement": "{{plant}} 這份範本的自評單位已改，範本版本不變。",
     "restoredElement": "{{plant}} 這份範本回到預設單位。",
     "legendElement": "紫色＝這個廠區另外指定的單位；「同預設」＝照範本的預設單位",
-    "countElement": "另外指定 {{own}} 個廠區，共 {{total}} 個",
+    "countElement": "另外指定或逐題指定 {{own}} 個廠區，共 {{total}} 個",
     "notYearly": "自評單位不分年度，改了之後每一年發起都用它",
     "ownBadge": "{{n}}改動",
     "ownTitle": "{{plant}}：{{n}} 個控制要點和預設單位不同"

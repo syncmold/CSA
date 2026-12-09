@@ -406,7 +406,7 @@ describe('空白表單（範本版本庫）', () => {
       year: 2027,
       content: sections,
       unitIds: formUnitIds({
-        content: sections, perPoint: true, elementUnitId: null, plantId: 'KS', plantElementUnits: [],
+        content: sections, perPoint: true, elementUnitId: null, plantId: 'KS', plantElementUnits: [], plantPerPoint: [],
         plantUnits: [{ plant_id: 'KS', point_key: 'k2', position: 1, assessing_unit_id: 'u-生管' }],
       }),
       unitName: (id) => `${id.slice(2)}單位`,

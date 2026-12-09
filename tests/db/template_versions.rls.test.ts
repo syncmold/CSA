@@ -3,7 +3,7 @@
 // 年度用 32000 區間（helpers.ts 的表）；每次執行建立自己的範本、廠區與年度，結束時全部清掉。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { admin, insertRow, loginAs, loginAsMaintainer, ok, pendingUnitId, promoteToAuditAdmin, requirePostgrest } from './helpers'
+import { admin, insertRow, loginAs, loginAsMaintainer, noUnitId, ok, pendingUnitId, promoteToAuditAdmin, requirePostgrest, withSuperuser } from './helpers'
 
 const RUN = `V${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`
 const EMP = { chief: `${RUN}A`, staff: `${RUN}B`, signer: `${RUN}C` }
@@ -484,5 +484,72 @@ describe('廠區自評單位（Q160 (3)）', () => {
     const cycle = await effectiveCycleTemplate('plantElementCycle')
     expect((await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: cycle, p_unit_id: ID.unitB })).error)
       .toMatchObject({ code: '23514', hint: 'not_element' })
+  })
+
+  it('要素類範本可以由廠區改成逐題指定（Q170）：開了才能逐題寫、和整份的單位相同不記、一次多題、切回整份時清掉', async () => {
+    const t = ok(await create(chief, 'perPoint', ID.environment!)) as string
+    const [v1] = await versions(t)
+    ok(await save(chief, v1!, [{ name: '一、誠信', points: [{ text: '甲' }, { text: '乙' }, { text: '丙' }] }], ID.unitA))
+    const before = (await versions(t))[0]!
+    const rows = ok(await admin.from('tpl_section').select('tpl_control_point(key,text)').eq('version_id', v1!.id)) as { tpl_control_point: { key: string; text: string }[] }[]
+    const key = (text: string) => rows[0]!.tpl_control_point.find((p) => p.text === text)!.key
+    const mode = async (plantId: string) =>
+      (ok(await chief.from('tpl_plant_per_point').select('plant_id,updated_by').eq('template_id', t).eq('plant_id', plantId)) as { plant_id: string; updated_by: string }[])
+    const set = (client: SupabaseClient, plantId: string, on: boolean) => client.rpc('tpl_set_plant_per_point', { p_plant_id: plantId, p_template_id: t, p_on: on })
+    const formUnits = async (plantId: string) =>
+      (await withSuperuser((sql) =>
+        sql.query<{ text: string; unit: string }>(
+          `select cp.text, fu.assessing_unit_id as unit from public.tpl_form_units($1, $2) fu
+           join public.tpl_control_point cp on cp.id = fu.control_point_id order by cp.position, fu.unit_position`,
+          [t, plantId],
+        ),
+      )).rows.map((r) => `${r.text}:${r.unit}`)
+
+    // 還沒開：逐題寫入被拒
+    expect((await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key('乙'), p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '23514', hint: 'not_per_point' })
+    // 稽核人員只能改自己負責的廠區；一般使用者不能改也讀不到；控制作業範本被拒
+    expect((await set(staff, ID.other!, true)).error).toMatchObject({ code: '42501', hint: 'not_unit_editor' })
+    expect((await set(signer, ID.mine!, true)).error).toMatchObject({ code: '42501' })
+    const cycle = await effectiveCycleTemplate('perPointCycle')
+    expect((await chief.rpc('tpl_set_plant_per_point', { p_plant_id: ID.mine, p_template_id: cycle, p_on: true })).error)
+      .toMatchObject({ code: '23514', hint: 'not_element' })
+
+    ok(await set(staff, ID.mine!, true))
+    ok(await set(staff, ID.mine!, true)) // 再開一次沒有事
+    expect(await mode(ID.mine!)).toEqual([{ plant_id: ID.mine, updated_by: EMP.staff }])
+    expect(await signer.from('tpl_plant_per_point').select('plant_id').eq('template_id', t)).toMatchObject({ data: [] })
+    expect((await staff.from('tpl_plant_per_point').insert({ plant_id: ID.other, template_id: t })).error).not.toBeNull()
+    // 剛開：每題還是整份的單位
+    expect(await formUnits(ID.mine!)).toEqual([`甲:${ID.unitA}`, `乙:${ID.unitA}`, `丙:${ID.unitA}`])
+
+    // 一次兩題；和整份的單位相同不記；另一題掛兩個單位
+    ok(await staff.rpc('tpl_set_plant_units_many', { p_plant_id: ID.mine, p_template_id: t, p_point_keys: [key('乙'), key('丙'), key('乙')], p_unit_ids: [ID.unitB] }))
+    ok(await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key('丙'), p_unit_ids: [ID.unitB, ID.unitA] }))
+    ok(await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key('甲'), p_unit_ids: [ID.unitA] }))
+    expect((await plantUnits(t, ID.mine!)).map((r) => r.point_key).sort()).toEqual([key('乙'), key('丙'), key('丙')].sort())
+    expect(await formUnits(ID.mine!)).toEqual([`甲:${ID.unitA}`, `乙:${ID.unitB}`, `丙:${ID.unitB}`, `丙:${ID.unitA}`])
+    // 另一個廠區不受影響；範本版本不變
+    expect(await formUnits(ID.other!)).toEqual([`甲:${ID.unitA}`, `乙:${ID.unitA}`, `丙:${ID.unitA}`])
+    expect((await versions(t))[0]).toMatchObject({ no: 1, element_unit_id: ID.unitA, updated_at: before.updated_at })
+    // 要素類不能掛無自評單位（Q166），逐題指定時也一樣
+    expect((await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key('甲'), p_unit_ids: [await noUnitId()] })).error)
+      .toMatchObject({ code: '23514', hint: 'no_unit_element' })
+    // 有一題不行（不是這份範本的題目）就整批不寫
+    expect((await staff.rpc('tpl_set_plant_units_many', { p_plant_id: ID.mine, p_template_id: t, p_point_keys: [key('甲'), ID.mine], p_unit_ids: [ID.unitB] })).error)
+      .toMatchObject({ code: '22023' })
+    expect(await formUnits(ID.mine!)).toContain(`甲:${ID.unitA}`)
+
+    // 廠區整份的單位改了：沒有逐題指定的題目跟著走
+    ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.mine, p_template_id: t, p_unit_id: ID.unitB }))
+    expect(await formUnits(ID.mine!)).toEqual([`甲:${ID.unitB}`, `乙:${ID.unitB}`, `丙:${ID.unitB}`, `丙:${ID.unitA}`])
+
+    // 切回整份同一個單位：逐題的設定清掉，之後也寫不進去
+    ok(await staff.rpc('tpl_set_plant_per_point', { p_plant_id: ID.mine, p_template_id: t, p_on: false }))
+    expect(await mode(ID.mine!)).toEqual([])
+    expect(await plantUnits(t, ID.mine!)).toEqual([])
+    expect(await formUnits(ID.mine!)).toEqual([`甲:${ID.unitB}`, `乙:${ID.unitB}`, `丙:${ID.unitB}`])
+    expect((await staff.rpc('tpl_set_plant_units', { p_plant_id: ID.mine, p_template_id: t, p_point_key: key('乙'), p_unit_ids: [ID.unitA] })).error)
+      .toMatchObject({ code: '23514', hint: 'not_per_point' })
   })
 })

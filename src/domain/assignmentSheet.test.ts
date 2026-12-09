@@ -132,6 +132,15 @@ describe('checkSheet', () => {
     expect(checkSheet(renamed, PLANT, forms()).stop).toBe(1)
   })
 
+  it('gives a 要素類 form split by 控制要點 (Q170) each 分流 under its own unit, not 「要素類」', () => {
+    const split = form('SY-B', '風險評估', [...branch(1, '管理單位', null, null), ...branch(3, '財會單位', null, null), step(5, '廠區經理人', null, 'SY0140')], 'element')
+    const sheet = assignmentSheet(PLANT, PLANT.year, [...forms(), split], NOW)
+    const unitsOf = (code: string) => sheet.layout.forms.find((f) => f.code === code)!.units
+    expect(unitsOf('SY-B')).toEqual(['管理單位', '財會單位'])
+    // SY-A, still one unit, stays under 「要素類」.
+    expect(unitsOf('SY-A')).toEqual(['要素類'])
+  })
+
   it('puts a 要素類 cell on the form’s own 分流, whatever its unit', async () => {
     const sheets = await downloaded()
     put(sheets, 'SY-A', '要素類', '自行檢查人員', 'SY2300')

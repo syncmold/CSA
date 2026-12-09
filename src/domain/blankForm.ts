@@ -2,7 +2,7 @@
 // with every answer blank, so the plant can check the 自評單位 printed beside each 控制要點 and write corrections on it.
 import type { Assessment } from '../api/assessments'
 import type { TemplateLayout } from '../api/templates'
-import type { PlantElementUnitRow, PlantUnitRow, SectionRow } from '../api/templateVersions'
+import type { PlantElementUnitRow, PlantPerPointRow, PlantUnitRow, SectionRow } from '../api/templateVersions'
 import { safeFileName } from './fileName'
 
 /** What the PDF is made from (the PdfAssessment of the 自評表 PDF), with nothing answered and no 關卡. */
@@ -20,31 +20,37 @@ export interface FormUnitsInput {
   plantId: string
   plantUnits: readonly PlantUnitRow[]
   plantElementUnits: readonly PlantElementUnitRow[]
+  /** The plants that set a 要素類 template's units per 控制要點 (Q170). */
+  plantPerPoint: readonly PlantPerPointRow[]
 }
 
 /**
  * The 自評單位 ids of each 控制要點 (by id) when this plant uses the version, in order: what the plant set for it
- * (Q160 (3)(7)), else the version's 預設單位; 要素類 one unit for every 控制要點. The same rule as the database's
+ * (Q160 (3)(7)), else the version's 預設單位; 要素類 one unit for every 控制要點, except the ones a plant that went
+ * 逐題指定 set its own way (Q170). The same rule as the database's
  * tpl_form_units, which the launch freezes into the 自評表; it is not callable from the web app, so it is repeated here,
  * a listed exception to rules in the database only (docs/前端技術選型說明.md), and tests/db/blank_form_units.test.ts
  * checks that both give the same units.
  */
 export function formUnitIds(input: FormUnitsInput): Map<string, string[]> {
   const points = input.content.flatMap((s) => s.tpl_control_point)
-  if (!input.perPoint) {
-    const unit = input.plantElementUnits.find((r) => r.plant_id === input.plantId)?.assessing_unit_id ?? input.elementUnitId
-    return new Map(points.map((p) => [p.id, unit ? [unit] : []]))
-  }
+  const whole = input.plantElementUnits.find((r) => r.plant_id === input.plantId)?.assessing_unit_id ?? input.elementUnitId
+  // The plant's own rows count on a 控制作業 template, and on a 要素類 one only while the plant is on 逐題指定.
+  const readsOwn = input.perPoint || input.plantPerPoint.some((r) => r.plant_id === input.plantId)
   const own = new Map<string, PlantUnitRow[]>()
-  for (const r of input.plantUnits) {
-    if (r.plant_id === input.plantId) own.set(r.point_key, [...(own.get(r.point_key) ?? []), r])
+  if (readsOwn) {
+    for (const r of input.plantUnits) {
+      if (r.plant_id === input.plantId) own.set(r.point_key, [...(own.get(r.point_key) ?? []), r])
+    }
   }
   return new Map(
     points.map((p) => {
       const rows = own.get(p.key)
       const ids = rows
         ? [...rows].sort((a, b) => a.position - b.position).map((r) => r.assessing_unit_id)
-        : [...p.tpl_control_point_unit].sort((a, b) => a.position - b.position).map((u) => u.assessing_unit_id)
+        : input.perPoint
+          ? [...p.tpl_control_point_unit].sort((a, b) => a.position - b.position).map((u) => u.assessing_unit_id)
+          : whole ? [whole] : []
       return [p.id, ids] as const
     }),
   )

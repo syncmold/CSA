@@ -141,7 +141,41 @@
         "text": "The plant's own units where it has them, else the default units."
       }
     },
-    "wholeTemplate": "One unit answers this whole template, not control point by control point; a plant may have its own.",
+    "wholeTemplate": "One unit answers this whole template by default; a plant may have its own, or set it question by question.",
+    "mode": "Answered by",
+    "modeOf": "How {{plant}} answers",
+    "modeWhole": "One unit for all",
+    "modePoint": "Question by question",
+    "toPoint": "{{plant}} now sets units question by question, each starting from the unit for the whole template.",
+    "toWhole": "{{plant}} is back to one unit for the whole template.",
+    "confirmWhole": {
+      "title": "Go back to one unit for the whole template?",
+      "text": "The {{count}} questions {{plant}} set one by one will be cleared, and the whole template goes back to “{{unit}}”. Forms already issued are not affected.",
+      "textNoUnit": "The {{count}} questions {{plant}} set one by one will be cleared. Forms already issued are not affected.",
+      "ok": "Back to one unit"
+    },
+    "perPointCount": "{{unit}}: {{count}}",
+    "perPointBelow": "(set below)",
+    "perPointShow": "Set question by question ›",
+    "bulk": {
+      "lead": "{{plant}}, question by question",
+      "hint": "Tick questions, then apply at once:",
+      "none": "Nothing ticked yet",
+      "picked": "{{count}} ticked",
+      "pick": "Units to apply",
+      "apply": "Apply to the ticked questions",
+      "clear": "Untick all",
+      "saved": "Units of {{count}} questions changed for {{plant}}; the template version is unchanged.",
+      "checkAll": "Tick all",
+      "checkSection": "Tick every question of this section",
+      "checkPoint": "Tick question {{no}}"
+    },
+    "routeHint": {
+      "lead": "The approval flow has to follow",
+      "text": "{{plant}}'s form now uses {{count}} units ({{names}}). Its flow in Sign-off settings needs a branch for each; the launch check points out any that is missing."
+    },
+    "legendElementPoints": "Purple = questions that differ from the unit for the whole template",
+    "countElementPoints": "{{plant}}: question by question, {{own}} of {{total}} differ from the unit for the whole template",
     "ofThePlant": "The plant's unit",
     "savedElement": "{{plant}}'s unit for this template is changed; the template version is the same.",
     "restoredElement": "{{plant}} follows the default unit for this template again.",

@@ -28,7 +28,7 @@ import { useExportBlankForms, usePreloadPdfExport, type BlankFormRequest } from 
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
 import { usePlants } from '../hooks/usePlants'
-import { useCategories, useEvents, usePlantElementUnits, usePlantUnits, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
+import { useCategories, useEvents, usePlantElementUnits, usePlantPerPoint, usePlantUnits, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { INK, palette, POINT_TEXT_STYLE, subheadingStyle, textSize } from '../theme'
 
@@ -59,6 +59,7 @@ export function TemplateVersionPage() {
   const tplCategory = tpl && categories.data?.find((c) => c.id === tpl.category_id)
   const plantUnits = usePlantUnits(tplCategory && unitsPerPoint(tplCategory) ? tpl?.id : undefined)
   const plantElementUnits = usePlantElementUnits(tplCategory && !unitsPerPoint(tplCategory) ? tpl?.id : undefined)
+  const plantPerPoint = usePlantPerPoint(tplCategory && !unitsPerPoint(tplCategory) ? tpl?.id : undefined)
   const baseContent = useVersionContent(base?.id)
   // A version's editor starts from what it read, once: wait until no save is on its way and the rows and content
   // it starts from are fresh (a save made when leaving a version refreshes them), then keep it mounted.
@@ -89,7 +90,9 @@ export function TemplateVersionPage() {
   const ownPlants = (point: DraftPoint) => using.filter((p) => ownAt(p.id, { key: point.key, unitIds: point.unit_ids })).map((p) => p.factory_code)
   const elementOwnPlants = (defaultUnitId: string | null) => {
     const at = plantElementUnitIndex(plantElementUnits.data ?? [], defaultUnitId)
-    return using.filter((p) => at(p.id)).map((p) => p.factory_code)
+    // A plant that sets its 控制要點 one by one (Q170) does not simply follow the version's unit either.
+    const perPoint = new Set((plantPerPoint.data ?? []).map((r) => r.plant_id))
+    return using.filter((p) => at(p.id) || perPoint.has(p.id)).map((p) => p.factory_code)
   }
 
   return (

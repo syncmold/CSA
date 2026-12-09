@@ -18,7 +18,7 @@ const CONTENT: SectionRow[] = [
   { id: 's2', key: 'ks2', position: 2, name: '治具', level: 2, code: '1.1', tpl_control_point: [point('p3', 1, ['資材'])] },
 ]
 
-const base = { content: CONTENT, perPoint: true, elementUnitId: null, plantId: 'KS', plantUnits: [], plantElementUnits: [] }
+const base = { content: CONTENT, perPoint: true, elementUnitId: null, plantId: 'KS', plantUnits: [], plantElementUnits: [], plantPerPoint: [] }
 
 describe('formUnitIds（各廠的自評單位，同 tpl_form_units）', () => {
   it('uses the version’s 預設單位, in order, for a plant that set none', () => {
@@ -41,6 +41,22 @@ describe('formUnitIds（各廠的自評單位，同 tpl_form_units）', () => {
     const own = formUnitIds({ ...element, plantElementUnits: [{ plant_id: 'KS', assessing_unit_id: '稽核' }, { plant_id: 'FQ', assessing_unit_id: '財務' }] })
     expect([...own.values()]).toEqual([['稽核'], ['稽核'], ['稽核']])
     expect([...formUnitIds({ ...element, elementUnitId: null }).values()]).toEqual([[], [], []])
+  })
+
+  it('on 逐題指定 (Q170), a 要素類 plant’s own 控制要點 replace the one unit, and only for that plant', () => {
+    const element = {
+      ...base, perPoint: false, elementUnitId: '管理',
+      plantElementUnits: [{ plant_id: 'KS', assessing_unit_id: '稽核' }],
+      plantUnits: [
+        { plant_id: 'KS', point_key: 'key-p2', position: 1, assessing_unit_id: '財會' },
+        { plant_id: 'KS', point_key: 'key-p2', position: 2, assessing_unit_id: '人事' },
+      ],
+    }
+    // Not switched on: the rows do not count.
+    expect([...formUnitIds(element).values()]).toEqual([['稽核'], ['稽核'], ['稽核']])
+    const on = { ...element, plantPerPoint: [{ plant_id: 'KS' }] }
+    expect([...formUnitIds(on).values()]).toEqual([['稽核'], ['財會', '人事'], ['稽核']])
+    expect([...formUnitIds({ ...on, plantId: 'FQ' }).values()]).toEqual([['管理'], ['管理'], ['管理']])
   })
 })
 

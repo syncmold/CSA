@@ -94,8 +94,15 @@ const isElement = (entry: Pick<SheetEntry, 'template_layout'>) => entry.template
 const plantSteps = (entry: Pick<SheetEntry, 'steps'>) =>
   entry.steps.filter((s) => s.step_group === 'plant' || !s.link).sort((a, b) => a.position - b.position)
 
+/**
+ * A 要素類 form answered by one unit goes under 「要素類」 whatever that unit is. One a plant split by 控制要點 (Q170) has
+ * several 分流, so each goes under its own unit, as on a 控制活動類 form.
+ */
+const sharesElementGroup = (entry: SheetEntry) =>
+  isElement(entry) && new Set(plantSteps(entry).flatMap((s) => s.branch_unit_name ?? [])).size <= 1
+
 function stepColumn(entry: SheetEntry, step: AssignableStep): SheetColumn {
-  const unit = step.branch_unit_name === null ? null : isElement(entry) ? ELEMENT_GROUP : step.branch_unit_name
+  const unit = step.branch_unit_name === null ? null : sharesElementGroup(entry) ? ELEMENT_GROUP : step.branch_unit_name
   return { unit, step: nameInBranch(step) }
 }
 

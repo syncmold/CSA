@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
-  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchRejectionEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantNextTemplates, fetchPlantUnits,
-  fetchSelection, fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setPlantElementUnit, setPlantUnits, setSelection, submitVersion,
+  approveVersion, copyVersion, createTemplate, deleteVersion, fetchCategories, fetchEvents, fetchRejectionEvents, fetchLaunches, fetchLaunchYears, fetchPlantElementUnits, fetchPlantNextTemplates, fetchPlantPerPoint, fetchPlantUnits,
+  fetchSelection, fetchSelectionYears, fetchTemplateRows, fetchVersionContent, rejectVersion, saveVersion, setPlantElementUnit, setPlantPerPoint, setPlantUnits, setPlantUnitsMany, setSelection, submitVersion,
 } from '../api/templateVersions'
 import { useWrite } from './useWrite'
 
@@ -66,6 +66,11 @@ export function usePlantElementUnits(templateId: string | undefined) {
   return useQuery({ queryKey: [ROOT, 'plant-units', 'element', templateId], queryFn: () => fetchPlantElementUnits(templateId!), enabled: !!templateId })
 }
 
+/** The plants that set this 要素類 template's units per 控制要點 (Q170). */
+export function usePlantPerPoint(templateId: string | undefined) {
+  return useQuery({ queryKey: [ROOT, 'plant-units', 'per-point', templateId], queryFn: () => fetchPlantPerPoint(templateId!), enabled: !!templateId })
+}
+
 /**
  * The writes. A save of content refreshes the template rows (their updated_at) and the content in the background: the
  * open editor keeps its own draft and the updated_at it got back, and a version opened again starts from what was saved.
@@ -83,5 +88,7 @@ export function useTemplateVersionWrites() {
     select: useWrite(setSelection, [ALL]),
     plantUnits: useWrite(setPlantUnits, [[ROOT, 'plant-units']]),
     plantElementUnit: useWrite(setPlantElementUnit, [[ROOT, 'plant-units']]),
+    plantPerPoint: useWrite(setPlantPerPoint, [[ROOT, 'plant-units']]),
+    plantUnitsMany: useWrite(setPlantUnitsMany, [[ROOT, 'plant-units']]),
   }
 }

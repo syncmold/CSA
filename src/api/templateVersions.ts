@@ -271,6 +271,27 @@ export async function fetchPlantElementUnits(templateId: string): Promise<PlantE
 export const setPlantElementUnit = (input: { plantId: string; templateId: string; unitId: string | null }) =>
   check(supabase.rpc('tpl_set_plant_element_unit', { p_plant_id: input.plantId, p_template_id: input.templateId, p_unit_id: input.unitId }))
 
+/** A plant that sets a 要素類 template's 自評單位 per 控制要點 instead of one for the whole template (Q170). */
+export interface PlantPerPointRow {
+  plant_id: string
+}
+
+export async function fetchPlantPerPoint(templateId: string): Promise<PlantPerPointRow[]> {
+  const { data, error } = await supabase.from('tpl_plant_per_point').select('plant_id').eq('template_id', templateId).returns<PlantPerPointRow[]>()
+  if (error) throw error
+  return data
+}
+
+/** Turns 逐題指定 on or off for one plant's 要素類 template; off also drops what the plant set per 控制要點. No new version. */
+export const setPlantPerPoint = (input: { plantId: string; templateId: string; on: boolean }) =>
+  check(supabase.rpc('tpl_set_plant_per_point', { p_plant_id: input.plantId, p_template_id: input.templateId, p_on: input.on }))
+
+/** The same set of 自評單位 for several 控制要點 of one plant at once (the ticked ones); all of them or none. */
+export const setPlantUnitsMany = (input: { plantId: string; templateId: string; pointKeys: string[]; unitIds: string[] }) =>
+  check(supabase.rpc('tpl_set_plant_units_many', {
+    p_plant_id: input.plantId, p_template_id: input.templateId, p_point_keys: input.pointKeys, p_unit_ids: input.unitIds,
+  }))
+
 /** A year a version was launched in, and how many 自評表 went out with it (tpl_launch_years: summed in the database). */
 export interface LaunchYearRow {
   template_id: string

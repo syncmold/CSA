@@ -3,7 +3,7 @@
 // 以稽核主管的 CSA session 走 PostgREST 讀頁面讀的那些表；tpl_form_units 不開放給網頁，以超級使用者呼叫。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import type { PlantElementUnitRow, PlantUnitRow, SectionRow } from '../../src/api/templateVersions'
+import type { PlantElementUnitRow, PlantPerPointRow, PlantUnitRow, SectionRow } from '../../src/api/templateVersions'
 import { formUnitIds } from '../../src/domain/blankForm'
 import { admin, insertRow, loginAs, makeTplTemplate, noUnitId, ok, promoteToAuditAdmin, requirePostgrest, tplCategoryId, unlistPeople, withSuperuser } from './helpers'
 
@@ -28,8 +28,9 @@ async function pageRead(templateId: string) {
   ) as SectionRow[]
   const plantUnits = ok(await chief.from('tpl_plant_unit').select('plant_id,point_key,position,assessing_unit_id').eq('template_id', templateId)) as PlantUnitRow[]
   const plantElementUnits = ok(await chief.from('tpl_plant_element_unit').select('plant_id,assessing_unit_id').eq('template_id', templateId)) as PlantElementUnitRow[]
+  const plantPerPoint = ok(await chief.from('tpl_plant_per_point').select('plant_id').eq('template_id', templateId)) as PlantPerPointRow[]
   const elementUnitId = (ok(await chief.from('tpl_version').select('element_unit_id').eq('id', version).single()) as { element_unit_id: string | null }).element_unit_id
-  return { version, content, plantUnits, plantElementUnits, elementUnitId }
+  return { version, content, plantUnits, plantElementUnits, plantPerPoint, elementUnitId }
 }
 
 /** tpl_form_units for this plant and version: each 控制要點's units in order (none listed: an empty list). */
@@ -81,6 +82,18 @@ beforeAll(async () => {
   ], { elementUnit: ID.a! })
   ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.own, p_template_id: ID.env, p_unit_id: ID.c }))
 
+  // 逐題指定 (Q170): the plant has its own unit for the whole template, and sets two 控制要點 another way.
+  ID.split = await makeTplTemplate(chief, `${RUN}split`, await tplCategoryId('information_communication', null), [
+    { name: '溝通', points: [{ text: '溝通一' }, { text: '溝通二' }, { text: '溝通三' }] },
+  ], { elementUnit: ID.a! })
+  ok(await chief.rpc('tpl_set_plant_element_unit', { p_plant_id: ID.own, p_template_id: ID.split, p_unit_id: ID.c }))
+  ok(await chief.rpc('tpl_set_plant_per_point', { p_plant_id: ID.own, p_template_id: ID.split, p_on: true }))
+  const splitKeys = ok(await admin.from('tpl_control_point').select('key,text,tpl_section!inner(version_id)').eq('tpl_section.version_id', await versionId(ID.split))) as { key: string; text: string }[]
+  ok(await chief.rpc('tpl_set_plant_units_many', {
+    p_plant_id: ID.own, p_template_id: ID.split, p_point_keys: splitKeys.filter((k) => k.text !== '溝通一').map((k) => k.key), p_unit_ids: [ID.b, ID.a],
+  }))
+  ok(await chief.rpc('tpl_set_plant_units', { p_plant_id: ID.own, p_template_id: ID.split, p_point_key: splitKeys.find((k) => k.text === '溝通三')!.key, p_unit_ids: [ID.b] }))
+
   ID.bare = await makeTplTemplate(chief, `${RUN}bare`, await tplCategoryId('risk_assessment', null), [
     { name: '風險', points: [{ text: '風險一' }] },
   ], { effective: false })
@@ -101,6 +114,14 @@ describe('formUnitIds agrees with tpl_form_units', () => {
 
   it('要素類: the plant’s one unit for the whole template, else the version’s', async () => {
     await compare(ID.env!, false)
+  })
+
+  it('要素類 on 逐題指定: the plant’s own 控制要點, the rest on its one unit; the other plant on the version’s', async () => {
+    await compare(ID.split!, false)
+    const read = await pageRead(ID.split!)
+    const ids = formUnitIds({ ...read, perPoint: false, plantId: ID.own! })
+    const byText = new Map(read.content.flatMap((s) => s.tpl_control_point.map((p) => [p.text, ids.get(p.id)] as const)))
+    expect([byText.get('溝通一'), byText.get('溝通二'), byText.get('溝通三')]).toEqual([[ID.c], [ID.b, ID.a], [ID.b]])
   })
 
   it('要素類 without a unit yet: no units on either side', async () => {

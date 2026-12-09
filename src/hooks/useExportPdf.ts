@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { fetchAssessmentPdfSource } from '../api/assessmentPdf'
 import { fetchAssessingUnits } from '../api/assessingUnits'
 import { fetchPlantCompanies, type Plant } from '../api/plants'
-import { fetchPlantElementUnits, fetchPlantUnits, fetchVersionContent, type Category } from '../api/templateVersions'
+import { fetchPlantElementUnits, fetchPlantPerPoint, fetchPlantUnits, fetchVersionContent, type Category } from '../api/templateVersions'
 import { blankAssessment, blankFormFileName, formUnitIds } from '../domain/blankForm'
 import { layoutOf, unitsPerPoint } from '../domain/templateVersions'
 import { loadChunk } from '../loadChunk'
@@ -53,17 +53,19 @@ export function useExportBlankForms() {
   return useMutation({
     mutationFn: async (r: BlankFormRequest) => {
       const perPoint = unitsPerPoint(r.category)
-      const [content, plantUnits, plantElementUnits, units, companies] = await Promise.all([
+      const [content, plantUnits, plantElementUnits, plantPerPoint, units, companies] = await Promise.all([
         fetchVersionContent(r.versionId),
-        perPoint ? fetchPlantUnits(r.template.id) : [],
+        // A 要素類 template has them too, for the plants on 逐題指定 (Q170).
+        fetchPlantUnits(r.template.id),
         perPoint ? [] : fetchPlantElementUnits(r.template.id),
+        perPoint ? [] : fetchPlantPerPoint(r.template.id),
         fetchAssessingUnits(),
         fetchPlantCompanies(r.plants.map((p) => p.id)),
       ])
       const names = new Map(units.map((u) => [u.id, u.name]))
       const unitName = (id: string) => names.get(id) ?? '—'
       const files = r.plants.map((plant) => {
-        const unitIds = formUnitIds({ content, perPoint, elementUnitId: r.elementUnitId, plantId: plant.id, plantUnits, plantElementUnits })
+        const unitIds = formUnitIds({ content, perPoint, elementUnitId: r.elementUnitId, plantId: plant.id, plantUnits, plantElementUnits, plantPerPoint })
         return {
           assessment: blankAssessment({ templateName: r.template.name, layout: layoutOf(r.category), year: r.year, content, unitIds, unitName }),
           company: companies.get(plant.id) ?? { name: '', logo_path: null },

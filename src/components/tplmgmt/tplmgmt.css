@@ -650,6 +650,36 @@ button.tpl-cell:hover {
 .tpl-udot {
   color: var(--tpl-control);
 }
+/* 要素類 on 逐題指定 (Q170): the plants above keep to their own height, the ticked 控制要點 are tinted. */
+.tpl-scroll.tpl-scroll-fit {
+  flex: none;
+  max-height: 30%;
+}
+
+.tpl-utable .tpl-ucheck {
+  width: 38px;
+  padding-right: 0;
+}
+.tpl-utable tr.tpl-upicked td {
+  background: var(--tpl-sel-faint);
+}
+/* What a plant on 逐題指定 has to mind: its 簽核流程 needs a 分流 for every unit used. As high as the rows around it. */
+.tpl-route-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 32px;
+  padding: 3px 12px;
+  border: 1px solid var(--tpl-orange-line);
+  border-radius: var(--tpl-radius-lg);
+  background: var(--tpl-orange-bg);
+  color: var(--tpl-ink2);
+}
+.tpl-route-hint b {
+  color: var(--tpl-orange);
+  white-space: nowrap;
+}
 /* 範本明細: the plants that use other units for a 控制要點, under its 預設單位. */
 .tpl-cp .tpl-units .tpl-own-note {
   flex-basis: 100%;
