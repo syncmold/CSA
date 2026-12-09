@@ -370,7 +370,8 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           </Flex>
           {actions.length > 0 && <Flex gap={8}>{actions}</Flex>}
         </Flex>
-        <Button icon={<FilePdfOutlined />} disabled={noBlankForm} title={noBlankForm ? t('detail.blank.noPlants') : undefined} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
+        {/* Coloured so it is not missed beside the banner (使用者 2026-12-09). */}
+        <Button type="primary" icon={<FilePdfOutlined />} disabled={noBlankForm} title={noBlankForm ? t('detail.blank.noPlants') : undefined} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
           {t('detail.blank.button')}
         </Button>
       </Flex>
