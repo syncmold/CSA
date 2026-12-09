@@ -689,6 +689,36 @@ describe('答案修改紀錄（Q155）', () => {
   }, 30_000)
 })
 
+describe('無自評單位（Q166）', () => {
+  const noUnit = () => {
+    const input = pdfInput()
+    // 第 2 題改由無自評單位：本年度沒有這項作業，沒有人答（存著的答案也不印）。
+    input.assessment.assessment_section[0]!.assessment_control_point[1] = snapshotPoint('p2', 2, '供應商之評估作業是否切實依規定辦理？', [
+      ['無自評單位', { design: 'no_rule', execution: 'no', satisfaction: 'needs_improvement', improvement: '不該印出來' }],
+    ])
+    input.assessment.assessment_conclusion = input.assessment.assessment_conclusion.filter((c) => c.assessing_unit_name === '資材單位')
+    return input
+  }
+
+  it('prints its row with no tick and 「本年度無該項作業」 where 改善措施 goes', async () => {
+    const [page] = await render(noUnit())
+    expect(checkedColumns(page!, '2. 供應商之評估')).toEqual([])
+    const row = page!.lines.find((l) => l.startsWith('2. 供應商之評估'))!
+    expect(row).toContain('無自評單位')
+    expect(row).toContain('本年度無該項作業')
+    expect(allText([page!])).not.toContain('不該印出來')
+    // 其他題照舊
+    expect(checkedColumns(page!, '1. 原物料')).toEqual(['有內控規範', '是', '滿意'])
+  }, 30_000)
+
+  it('gives it no 整體結論 line', async () => {
+    const pages = await render(noUnit())
+    const box = allText(pages).split('整體結論／需採行之改善措施')[1]!.split('簽核')[0]!
+    expect(box).toContain('資材單位')
+    expect(box).not.toContain('無自評單位')
+  }, 30_000)
+})
+
 describe('整組不適用（Q157）', () => {
   const ticked = (note: string | null) => {
     const input = pdfInput()

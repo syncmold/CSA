@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { LaunchCandidate } from '../../src/api/launch'
 import {
-  admin, insertRow, listPeople, loginAs, makeTplRoute, makeTplTemplate, ok, promoteToAuditAdmin, requirePostgrest, tplCategoryId as category, unlistPeople, withCoordinators,
+  admin, insertRow, listPeople, loginAs, makeTplRoute, makeTplTemplate, noUnitId, ok, promoteToAuditAdmin, requirePostgrest, tplCategoryId as category, unlistPeople, withCoordinators,
   type TplSection,
 } from './helpers'
 
@@ -325,5 +325,29 @@ describe('新舊自評表並列', () => {
     expect((await chief.rpc('delete_route', { p_route_id: ID.envRoute, p_code: 'wrong' })).error).not.toBeNull()
     ok(await chief.rpc('delete_route', { p_route_id: ID.envRoute, p_code: code('env') }))
     expect(ok(await admin.from('approval_route').select('id').eq('id', ID.envRoute))).toEqual([])
+  })
+})
+
+describe('無自評單位（Q166）', () => {
+  it('不產生分流、發起檢查不要求它的關卡；發出後照樣凍結它的列，沒有關卡寫它', async () => {
+    const none = await noUnitId()
+    ID.wage = await category('control_activities', '薪工循環')
+    ID.nu = await template('nu', ID.wage, [{ name: '一、計薪', points: [{ text: '計薪一', unit_ids: [ID.a] }, { text: '計薪二', unit_ids: [none] }] }])
+    ok(await select(YEAR, 'ready', 'wage', 'nu'))
+    const route = await makeTplRoute(ID.nu, ID.ready!, [
+      { name: '自行檢查人員－資材', group: 'plant', signer: EMP.first, unitId: ID.a! },
+      { name: '台北稽核人員', group: 'audit_review', signer: EMP.chief, unitId: null },
+      { name: '稽核主管', group: 'audit_review', signer: EMP.chief, unitId: null },
+    ])
+    const r = ok(await chief.from('approval_route').select('branch_units,launch_check').eq('id', route).single()) as {
+      branch_units: { name: string }[]; launch_check: Record<string, unknown>
+    }
+    expect(r.branch_units.map((u) => u.name)).toEqual([UNIT.a])
+    expect(r.launch_check).toMatchObject({ ready: true, missing_units: [], unused_units: [], pending_unit_points: 0 })
+
+    expect(ok(await launch(YEAR, [combo('nu', 'ready')]))).toMatchObject({ ok: true, assessments: 1 })
+    const form = await issued(YEAR, 'nu', 'ready')
+    expect(content(form)).toEqual([['一、計薪', 1, [['計薪一', false, [UNIT.a]], ['計薪二', false, ['無自評單位']]]]])
+    expect(form.assessment_step.map((s) => s.editable_unit_name)).not.toContain('無自評單位')
   })
 })

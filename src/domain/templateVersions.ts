@@ -356,6 +356,7 @@ const HINTS = new Set([
   'category_required', 'code_taken', 'not_editing', 'stale', 'not_copyable', 'open_version_exists', 'note_required', 'no_points',
   'blank_section', 'blank_point', 'unit_missing', 'element_unit_missing', 'unit_pending', 'not_pending', 'reason_required', 'not_template_editor',
   'not_approver', 'not_selector', 'wrong_category', 'launched', 'not_per_point', 'not_unit_editor', 'not_element', 'section_level',
+  'no_unit_alone', 'no_unit_element',
 ])
 
 /** What to tell the person when a write is refused: the hint's own sentence, else the shared 範本管理 one by code. */

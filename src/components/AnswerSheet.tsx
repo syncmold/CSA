@@ -28,6 +28,7 @@ import {
   matrixHeader,
   nextUnanswered,
   notApplicableRows,
+  isNoUnitRow,
   NOT_APPLICABLE_ANSWER,
   savedSectionNa,
   sectionNaKey,
@@ -55,6 +56,12 @@ const VIOLATION_STYLE = { background: INK.red.background } as const
 const EDITABLE_STYLE = { background: SHEET.editableRow } as const
 /** Rows of a card ticked 整組不適用 (Q157): greyed out, nothing to answer on them. */
 const NOT_APPLICABLE_STYLE = { background: INK.grey.background, color: INK.grey.color } as const
+/**
+ * A row nobody answers (Q166, 無自評單位): every word pale grey and the cursor says no; the tick boxes give way to one
+ * thin grey line across them (NO_UNIT_BAR).
+ */
+const NO_UNIT_STYLE = { color: SHEET.noUnitText, cursor: 'not-allowed' } as const
+const NO_UNIT_BAR: CSSProperties = { display: 'block', height: 1.5, borderRadius: 1, background: SHEET.noUnitBar, marginInline: 6 }
 /** The 不適用說明 box under a card's title (Q157), in the editable rows' purple. */
 const SECTION_NA_STYLE: CSSProperties = {
   padding: '8px var(--csa-card-pad)',
@@ -467,8 +474,23 @@ export function AnswerSheet({
   const answerOf = (r: AnswerRow) => (isNotApplicable(r) ? NOT_APPLICABLE_ANSWER : (isEditable(r) ? answers : savedAnswers)[r.key])
   const brokenRules = (r: AnswerRow) => (isEditable(r) ? index.points.get(r.point.id) : undefined)
   const rowStyle = (r: AnswerRow): CSSProperties | undefined =>
-    brokenRules(r) ? VIOLATION_STYLE : isNotApplicable(r) ? NOT_APPLICABLE_STYLE : isEditable(r) ? EDITABLE_STYLE : undefined
+    isNoUnitRow(r)
+      ? NO_UNIT_STYLE
+      : brokenRules(r)
+        ? VIOLATION_STYLE
+        : isNotApplicable(r)
+          ? NOT_APPLICABLE_STYLE
+          : isEditable(r)
+            ? EDITABLE_STYLE
+            : undefined
   const fields = useMemo(() => choiceFields(a.template_layout), [a.template_layout])
+  /**
+   * How many option columns a 無自評單位 row's grey line spans from this one (Q166), 0 where it is covered: on 控制活動類
+   * one line over every option; on 要素類, where 補充說明 sits inside 評估結果, one per group (無自評單位 is not offered
+   * there, so only old or hand-made data gets this far).
+   */
+  const noUnitSpan = (f: ChoiceField, i: number) =>
+    i !== 0 ? 0 : isControlActivity ? (f === fields[0] ? fields.reduce((n, g) => n + g.options.length, 0) : 0) : f.options.length
   const withUnitColumn = showsUnitColumn(a.template_layout, a)
 
   /**
@@ -557,7 +579,8 @@ export function AnswerSheet({
   const columnsFor = (card: { label: string; numbers: ReadonlyMap<string, string>; headingCodes: (string | null)[] }): ColumnsType<AnswerRow> => {
     const numberOf = (r: AnswerRow) => card.numbers.get(r.point.id)
     /** The merged cells of a control point: the first of its rows spans the others, which render nothing. */
-    const merged = { onCell: (r: AnswerRow) => ({ rowSpan: r.span }) }
+    // 無自評單位 stands alone on its control point (Q166), so its row owns the merged cells and greys them too.
+    const merged = { onCell: (r: AnswerRow) => ({ rowSpan: r.span, style: isNoUnitRow(r) ? NO_UNIT_STYLE : undefined }) }
     const unitCell = { onCell: (r: AnswerRow) => ({ style: rowStyle(r) }) }
     /**
      * A column with BLOCK_EDGE on its left (#140): its header, and its cells unless it is a group (a group has no cells
@@ -586,6 +609,8 @@ export function AnswerSheet({
               onCommit={commitImprovement}
               testId="answer-improvement"
             />
+          ) : isNoUnitRow(r) ? (
+            <span data-testid="answer-no-unit">{t('noUnit.remark')}</span>
           ) : isNotApplicable(r) ? (
             <Typography.Text type="secondary" data-testid="answer-not-applicable">
               {t('sectionNa.rowText')}
@@ -619,10 +644,13 @@ export function AnswerSheet({
               // The paper prints these headers small and wrapped (有內控／規範); keep the column narrow the same way.
               onHeaderCell: () => ({ style: { ...HEADER_STYLE, fontSize: textSize(11), fontWeight: 500, lineHeight: 1.3, paddingInline: 4 } }),
               // On the row being answered, the option's label fills the cell (#133).
-              onCell: (r) => ({ ...unitCell.onCell(r), className: 'csa-choice-cell' }),
+              onCell: (r) =>
+                isNoUnitRow(r) ? { ...unitCell.onCell(r), colSpan: noUnitSpan(f, i) } : { ...unitCell.onCell(r), className: 'csa-choice-cell' },
               // A card ticked 整組不適用 (Q157) leaves 內控設計 and 滿意度 empty: a dash, not a choice.
               render: (_, r) =>
-                isNotApplicable(r) && f.field !== 'execution' ? (
+                isNoUnitRow(r) ? (
+                  <span style={NO_UNIT_BAR} aria-label={t('noUnit.choices')} data-testid="answer-no-unit-bar" />
+                ) : isNotApplicable(r) && f.field !== 'execution' ? (
                   <span aria-label={t('sectionNa.noChoice', { field: title })}>—</span>
                 ) : (
                 <ChoiceRadio
@@ -657,7 +685,7 @@ export function AnswerSheet({
         align: 'right',
         fixed: 'left',
         onHeaderCell: () => ({ style: CARD_START }),
-        onCell: (r) => ({ rowSpan: r.span, style: CARD_START }),
+        onCell: (r) => ({ rowSpan: r.span, style: isNoUnitRow(r) ? { ...CARD_START, ...NO_UNIT_STYLE } : CARD_START }),
         render: (_, r) => numberOf(r),
       },
       {
@@ -669,7 +697,17 @@ export function AnswerSheet({
       },
       // A line before 自評單位 too, so a long control point's text does not run into the unit name (2026-11-11).
       ...(withUnitColumn
-        ? [edgeBefore({ title: tc('assessments.assessingUnit'), key: 'unit', width: 88, ...unitCell, render: (_: unknown, r: AnswerRow) => r.unit ?? '—' })]
+        ? [
+            edgeBefore({
+              title: tc('assessments.assessingUnit'),
+              key: 'unit',
+              width: 88,
+              // 「無自評單位」 is one character longer than the usual unit name: kept on one line, as the mockup shows it, in
+              // a little less side padding (Q166).
+              onCell: (r: AnswerRow) => ({ style: isNoUnitRow(r) ? { ...rowStyle(r), paddingInline: 4 } : rowStyle(r) }),
+              render: (_: unknown, r: AnswerRow) => (isNoUnitRow(r) ? <span style={{ whiteSpace: 'nowrap' }}>{r.unit}</span> : (r.unit ?? '—')),
+            }),
+          ]
         : []),
       ...fields.map(choiceGroup),
       // 改善措施 closes the last block; 要素類's 補充說明 sits inside 評估結果, so its matrix ends at the card's edge.

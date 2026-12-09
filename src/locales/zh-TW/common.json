@@ -128,7 +128,8 @@
       "empty": "尚無自評單位",
       "deleteConfirm": "刪除「{{name}}」？",
       "duplicate": "已有同名的自評單位",
-      "inUse": "這個自評單位仍被控制要點或簽核流程使用，不能刪除"
+      "inUse": "這個自評單位仍被控制要點或簽核流程使用，不能刪除",
+      "reserved": "系統保留"
     },
     "errors": {
       "duplicate": "已有相同的資料",

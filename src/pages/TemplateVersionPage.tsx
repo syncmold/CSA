@@ -12,6 +12,7 @@ import { PageHeader } from '../components/PageHeader'
 import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useWho } from '../components/tplmgmt/shared'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
+import { elementUnitOptions, noUnitId, pickUnits } from '../domain/reservedUnits'
 import { afterPieces, beforePieces, textDiff, type Piece } from '../domain/textDiff'
 import { headsSubsections, numberColumnWidth, outline, pointNumbers, sectionLabel } from '../domain/outline'
 import {
@@ -381,7 +382,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
               status={draft.elementUnitId ? undefined : 'warning'}
               style={{ minWidth: 180 }}
               onChange={(value) => change((d) => ({ ...d, elementUnitId: value }))}
-              options={units.map((u) => ({ value: u.id, label: u.name }))}
+              options={elementUnitOptions(units)}
               data-testid="tpl-element-unit-select"
             />
           ) : draft.elementUnitId ? (
@@ -632,7 +633,8 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                                   placeholder={t('detail.addUnit')}
                                   status={p.unit_ids.length ? undefined : 'warning'}
                                   style={{ minWidth: 180, flex: 1 }}
-                                  onChange={(ids) => setPoint(s.key, p.key, { unit_ids: ids })}
+                                  // 無自評單位 stands alone (Q166): picking it, or another unit beside it, keeps only the newer.
+                                  onChange={(ids) => setPoint(s.key, p.key, { unit_ids: pickUnits(p.unit_ids, ids, noUnitId(units)) })}
                                   options={units.map((u) => ({ value: u.id, label: u.name }))}
                                   optionFilterProp="label"
                                   aria-label={t('detail.addUnit')}

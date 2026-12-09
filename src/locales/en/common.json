@@ -128,7 +128,8 @@
       "empty": "No assessing units yet",
       "deleteConfirm": "Delete \"{{name}}\"?",
       "duplicate": "An assessing unit with this name already exists",
-      "inUse": "This assessing unit is still used by control points or approval routes and cannot be deleted"
+      "inUse": "This assessing unit is still used by control points or approval routes and cannot be deleted",
+      "reserved": "Reserved"
     },
     "errors": {
       "duplicate": "This already exists",

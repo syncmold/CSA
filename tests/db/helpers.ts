@@ -147,6 +147,11 @@ export async function pendingUnitId(): Promise<string> {
   return (ok(await admin.from('assessing_unit').select('id').eq('name', '待指定單位').single()) as { id: string }).id
 }
 
+/** 「無自評單位」的 id（Q166 的 migration 建好的保留單位）。 */
+export async function noUnitId(): Promise<string> {
+  return (ok(await admin.from('assessing_unit').select('id').eq('name', '無自評單位').single()) as { id: string }).id
+}
+
 /** 範本內容：[章名, [[控制要點, 自評單位 id（多單位給依序的清單；要素類可以是 null）]]]，依紙本順序。 */
 export type TemplateSections = [string, [string, UnitIds][]][]
 type UnitIds = string | string[] | null

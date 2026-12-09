@@ -1,9 +1,10 @@
-import { Alert, Button, Flex, Form, Input, Popconfirm, Table, Typography } from 'antd'
+import { Alert, Button, Flex, Form, Input, Popconfirm, Table, Tag, Typography } from 'antd'
 import type { ColumnType } from 'antd/es/table'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AssessingUnit } from '../api/assessingUnits'
 import { errorText } from '../domain/errors'
+import { isReservedUnit, reservedFirst } from '../domain/reservedUnits'
 import { listLoading } from '../domain/lists'
 import { useAssessingUnitEditing, useAssessingUnits } from '../hooks/useAssessingUnits'
 import { useSettingsRights } from '../hooks/useMyAuditRole'
@@ -37,18 +38,24 @@ export function AssessingUnitList() {
     key: 'actions',
     title: t('templates.units.actions'),
     width: 110,
-    render: (_, row) => (
-      <Flex gap={12}>
-        <Button type="link" size="small" style={{ padding: 0 }} data-rename={row.id} onClick={() => setRenaming(row.id)}>
-          {t('templates.edit')}
-        </Button>
-        <Popconfirm title={t('templates.units.deleteConfirm', { name: row.name })} onConfirm={() => withToast(edit.remove.run(row.id))}>
-          <Button type="link" size="small" danger style={{ padding: 0 }}>
-            {t('templates.delete')}
+    // 待指定單位 and 無自評單位 are known by name, so the database refuses renaming or deleting them (Q166).
+    render: (_, row) =>
+      isReservedUnit(row.name) ? (
+        <Tag style={{ marginInlineEnd: 0 }} data-testid="unit-reserved">
+          {t('templates.units.reserved')}
+        </Tag>
+      ) : (
+        <Flex gap={12}>
+          <Button type="link" size="small" style={{ padding: 0 }} data-rename={row.id} onClick={() => setRenaming(row.id)}>
+            {t('templates.edit')}
           </Button>
-        </Popconfirm>
-      </Flex>
-    ),
+          <Popconfirm title={t('templates.units.deleteConfirm', { name: row.name })} onConfirm={() => withToast(edit.remove.run(row.id))}>
+            <Button type="link" size="small" danger style={{ padding: 0 }}>
+              {t('templates.delete')}
+            </Button>
+          </Popconfirm>
+        </Flex>
+      ),
   }
 
   return (
@@ -85,7 +92,8 @@ export function AssessingUnitList() {
           size="small"
           pagination={false}
           loading={loading}
-          dataSource={units.data ?? []}
+          // The two reserved units on top, the rest by name (Q166).
+          dataSource={reservedFirst(units.data ?? [])}
           // antd draws the empty hint under the spinner too; while loading there is nothing to say yet.
           locale={{ emptyText: loading ? null : t('templates.units.empty') }}
           columns={[

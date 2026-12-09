@@ -2,6 +2,7 @@
 import type { Content, TableCell } from 'pdfmake/interfaces'
 import type { AssessmentStep, StepGroup } from '../api/assessments'
 import type { Signoff } from '../api/signoffModel'
+import { NO_UNIT } from '../domain/reservedUnits'
 import { completingSignoffs, nameInBranch } from '../domain/signoff'
 import type { PdfAssessment } from './assessmentPdf'
 import { checkbox } from './columns'
@@ -20,7 +21,7 @@ export const SIGNED_CELL_FONT_SIZE = 8
 /** The name alone (Q109) prints larger: a three-character name stays on one line up to 17 cells a row. */
 export const NAME_ONLY_FONT_SIZE = 12
 
-/** 自評單位 in the order the paper lists them: first appearance among the control points. */
+/** 自評單位 in the order the paper lists them: first appearance among the control points; 無自評單位 is not one. */
 function unitsInPaperOrder(a: PdfAssessment): string[] {
   const units = new Set<string>()
   for (const section of byPosition(a.assessment_section)) {
@@ -29,6 +30,8 @@ function unitsInPaperOrder(a: PdfAssessment): string[] {
     }
   }
   for (const c of a.assessment_conclusion) units.add(c.assessing_unit_name)
+  // Nobody answers 無自評單位's rows, so it has no 整體結論 (Q166).
+  units.delete(NO_UNIT)
   return [...units]
 }
 

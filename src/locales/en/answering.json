@@ -97,5 +97,9 @@
     "note": "Why it does not apply",
     "ticked": "ticked",
     "unticked": "not ticked"
+  },
+  "noUnit": {
+    "remark": "No such activity this year",
+    "choices": "No such activity this year; nothing to answer"
   }
 }

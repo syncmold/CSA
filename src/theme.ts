@@ -277,4 +277,11 @@ export const STAGE_FILL = { filling: '#e0b252', signing: '#4f86c6', closed: '#2f
  * ticked options stay the strongest purple on the row; the note above them in the selected item's pale purple with a
  * darker purple text.
  */
-export const SHEET = { editableRow: '#faf8fe', noteBorder: '#dcd3f3', noteText: '#3b2a78' } as const
+export const SHEET = {
+  editableRow: '#faf8fe',
+  noteBorder: '#dcd3f3',
+  noteText: '#3b2a78',
+  /** A 無自評單位 row nobody answers (Q166): its pale text, and the thin line across its choices. */
+  noUnitText: '#a3abb4',
+  noUnitBar: '#c8ced4',
+} as const

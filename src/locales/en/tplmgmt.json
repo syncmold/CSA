@@ -283,6 +283,8 @@
     "launched": "This plant already launched this form for the year; its template cannot change.",
     "not_per_point": "This template has one unit for the whole of it, not control point by control point.",
     "not_unit_editor": "You may change the units of your own plants only.",
-    "not_element": "A control-activity template takes units control point by control point."
+    "not_element": "A control-activity template takes units control point by control point.",
+    "no_unit_alone": "無自評單位 stands alone: a control point with it cannot have other units.",
+    "no_unit_element": "A whole-template unit cannot be 無自評單位; if nothing in the template is answered, leave it out of the selection."
   }
 }

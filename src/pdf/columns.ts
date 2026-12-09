@@ -5,6 +5,7 @@ import type { Content } from 'pdfmake/interfaces'
 import type { Answer, DesignStatus, ExecutionStatus, SatisfactionLevel } from '../api/answerModel'
 import type { AssessmentControlPoint } from '../api/assessments'
 import type { TemplateLayout } from '../api/templates'
+import { NO_UNIT_REMARK } from '../domain/reservedUnits'
 
 /**
  * One printed row: a control point × one of its 自評單位 (#46). A multi-unit control point prints its number and text
@@ -25,6 +26,8 @@ export interface PdfRow {
   last: boolean
   /** The control point's answer changed after its 送出 (Q155): the text ends in 「※」 and its changes print below it. */
   changed?: boolean
+  /** Its 自評單位 is 無自評單位 (Q166): nobody answers it, every box is crossed out and 改善措施 says why. */
+  crossed?: boolean
 }
 
 export interface PdfColumn {
@@ -44,10 +47,24 @@ export interface PdfColumn {
 /** The paper's tick boxes are about the height of its 10pt text. */
 const BOX = 9
 
-/** A paper checkbox centered in a cell `width` points wide: a drawn box, with ✓ printed over it when ticked. */
-export function checkbox(ticked: boolean, width: number): Content {
-  const box: Content = { canvas: [{ type: 'rect', x: (width - BOX) / 2, y: 2, w: BOX, h: BOX, lineWidth: 0.5 }] }
-  const check: Content[] = ticked ? [{ text: '✓', alignment: 'center', fontSize: 12, relativePosition: { x: 1, y: -14 } }] : []
+/**
+ * A paper checkbox centered in a cell `width` points wide: a drawn box, with ✓ printed over it when ticked, or its two
+ * diagonals drawn when crossed out (a row nobody answers, Q166).
+ */
+export function checkbox(ticked: boolean, width: number, crossed = false): Content {
+  const x = (width - BOX) / 2
+  const box: Content = {
+    canvas: [
+      { type: 'rect', x, y: 2, w: BOX, h: BOX, lineWidth: 0.5 },
+      ...(crossed
+        ? [
+            { type: 'line' as const, x1: x, y1: 2, x2: x + BOX, y2: 2 + BOX, lineWidth: 0.5 },
+            { type: 'line' as const, x1: x + BOX, y1: 2, x2: x, y2: 2 + BOX, lineWidth: 0.5 },
+          ]
+        : []),
+    ],
+  }
+  const check: Content[] = ticked && !crossed ? [{ text: '✓', alignment: 'center', fontSize: 12, relativePosition: { x: 1, y: -14 } }] : []
   return { stack: [box, ...check], verticalAlignment: 'middle' } as Content
 }
 
@@ -57,7 +74,7 @@ const choice =
     group,
     header,
     width,
-    cell: (r) => checkbox(r.answer?.[field] === value, width),
+    cell: (r) => checkbox(r.answer?.[field] === value, width, r.crossed),
   })
 
 const DESIGN = '內部控制制度設計'
@@ -67,7 +84,7 @@ const REMARK = '備註說明'
 // Headers carry the paper's own line breaks (有內控／規範, 所需採行之改善措施/／其他考量) instead of wrapping mid-word.
 const IMPROVEMENT_HEADER = '所需採行之改善措施/\n其他考量'
 
-const improvement = (r: PdfRow) => r.answer?.improvement ?? ''
+const improvement = (r: PdfRow) => (r.crossed ? NO_UNIT_REMARK : (r.answer?.improvement ?? ''))
 
 /** What the control-point column prints on a control point's first row: number, text and 「※」 when it changed (Q155). */
 export const pointLine = (r: Pick<PdfRow, 'number' | 'point' | 'changed'>) => `${r.number} ${r.point.text}${r.changed ? ' ※' : ''}`

@@ -20,6 +20,7 @@ import type { TFunction } from 'i18next'
 import type { AssessmentControlPoint, AssessmentSection, AssessmentView } from '../api/assessments'
 import type { TemplateLayout } from '../api/templates'
 import { outline } from './outline'
+import { NO_UNIT } from './reservedUnits'
 
 /** A tick-box column of the paper form: which answer field, its options, and its i18n group in `answering`. */
 export interface ChoiceField {
@@ -51,13 +52,19 @@ export function matrixHeader(t: TFunction, language: string, key: string, label:
   return t(`headers.${key}`, { lngs: [language], defaultValue: label })
 }
 
-/** The 自評單位 that answer this 自評表, in the order they first appear on paper (one 整體結論 each). */
+/**
+ * The 自評單位 that answer this 自評表, in the order they first appear on paper (one 整體結論 each). 無自評單位 is
+ * not one: nobody answers its rows (Q166).
+ */
 export function assessingUnits(assessment: Pick<AssessmentView, 'assessment_section'>): string[] {
   const units = assessment.assessment_section.flatMap((s) =>
     s.assessment_control_point.flatMap((p) => p.assessment_control_point_unit.map((u) => u.assessing_unit_name)),
   )
-  return [...new Set(units)]
+  return [...new Set(units)].filter((u) => u !== NO_UNIT)
 }
+
+/** A row nobody answers (Q166): its 自評單位 is 無自評單位, so it shows greyed out and prints crossed out. */
+export const isNoUnitRow = (row: { unit: string | null }) => row.unit === NO_UNIT
 
 /** Identifies one answer: a control point × one of its 自評單位 (a control point id never contains ':'). */
 export function answerKey(controlPointId: string, unit: string): string {
@@ -104,11 +111,12 @@ export function answerRows(points: readonly AssessmentControlPoint[]): AnswerRow
 
 /**
  * 只看我的題目 (#134): the rows of `unit` alone, each control point on a row of its own (nothing left to merge over).
- * `otherUnits` is how many rows of other 自評單位 are left out; rows nobody answers are left out without being counted.
+ * `otherUnits` is how many rows of other 自評單位 are left out; rows nobody answers (none at all, or 無自評單位) are left
+ * out without being counted.
  */
 export function unitOnlyRows(points: readonly AssessmentControlPoint[], unit: string): { rows: AnswerRow[]; otherUnits: number } {
   const mine = points.filter((p) => p.assessment_control_point_unit.some((u) => u.assessing_unit_name === unit))
-  const otherUnits = points.flatMap((p) => p.assessment_control_point_unit).filter((u) => u.assessing_unit_name !== unit).length
+  const otherUnits = points.flatMap((p) => p.assessment_control_point_unit).filter((u) => u.assessing_unit_name !== unit && u.assessing_unit_name !== NO_UNIT).length
   return { rows: unitRows(mine, () => [unit]), otherUnits }
 }
 

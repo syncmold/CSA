@@ -64,6 +64,11 @@ describe('assessingUnits', () => {
     ]
     expect(assessingUnits({ assessment_section: sections })).toEqual(['資材單位', '品保單位', '生產單位', '財務單位'])
   })
+
+  it('leaves out 無自評單位: nobody answers its rows, so it has no 整體結論 (Q166)', () => {
+    const sections = [section(1, [point('p1', 1, ['無自評單位']), point('p2', 2, ['資材單位'])])]
+    expect(assessingUnits({ assessment_section: sections })).toEqual(['資材單位'])
+  })
 })
 
 describe('answerRows', () => {
@@ -264,6 +269,10 @@ describe('unitOnlyRows (只看我的題目, #134)', () => {
 
   it('hides a whole section without the unit', () => {
     expect(unitOnlyRows(points.slice(1, 2), '品保單位')).toEqual({ rows: [], otherUnits: 1 })
+  })
+
+  it("does not count 無自評單位's rows as another unit's (Q166)", () => {
+    expect(unitOnlyRows([...points, point('n1', 5, ['無自評單位'])], '品保單位').otherUnits).toBe(2)
   })
 })
 

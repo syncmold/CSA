@@ -8,6 +8,7 @@ import type { Plant } from '../../api/plants'
 import type { Category, SectionRow, SelectionRow, TemplateRow } from '../../api/templateVersions'
 import { errorText } from '../../domain/errors'
 import { outline, pointNumbers, sectionLabel } from '../../domain/outline'
+import { elementUnitOptions, noUnitId, pickUnits } from '../../domain/reservedUnits'
 import {
   effectiveVersion, latestVersion, plantElementUnitIndex, plantsChoosing, plantUnitIndex, sameUnits, tplErrorMessage, type UnitPoint,
 } from '../../domain/templateVersions'
@@ -324,7 +325,8 @@ function OnePlant({ templateId, plant, sections, units, own, editable }: OneProp
                         size="small"
                         aria-label={t('units.ofPlant', { plant: plant.factory_code })}
                         value={editing.ids}
-                        onChange={(ids) => setEditing({ key: cp.key, ids })}
+                        // 無自評單位 stands alone (Q166): picking it, or another unit beside it, keeps only the newer.
+                        onChange={(ids) => setEditing({ key: cp.key, ids: pickUnits(editing.ids, ids, noUnitId(units)) })}
                         optionFilterProp="label"
                         style={{ width: '100%' }}
                         options={units.map((u) => ({ value: u.id, label: u.name }))}
@@ -505,7 +507,7 @@ function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, ca
                       onChange={(unitId) => setEditing({ plantId: p.id, unitId })}
                       optionFilterProp="label"
                       style={{ minWidth: 200 }}
-                      options={units.map((u) => ({ value: u.id, label: u.name }))}
+                      options={elementUnitOptions(units)}
                       data-testid="tpl-units-pick"
                     />
                     <Button

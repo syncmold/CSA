@@ -15,6 +15,7 @@ import {
   tickedUnits,
 } from '../domain/answering'
 import { cardNumber, outline, pointNumbers } from '../domain/outline'
+import { NO_UNIT } from '../domain/reservedUnits'
 import { changedBy, changeRecordPage, whatChanged } from './changes'
 import { columnsFor, pointLine, sectionTitle, unitColumn, type PdfColumn, type PdfRow } from './columns'
 import { PDF_FONT, type PdfEngine } from './engine'
@@ -101,15 +102,16 @@ function pdfRows(
     // A control point all of whose rows a 整組不適用 covers prints none of its answers, so none of their changes either:
     // they stay on the 答案修改紀錄 page.
     const covered = units.every((u) => notApplicable.has(answerKey(point.id, u.assessing_unit_name)))
-    return units.map((u, i) => ({
-      point,
-      unit: u.assessing_unit_name,
-      answer: notApplicable.has(answerKey(point.id, u.assessing_unit_name)) ? NOT_APPLICABLE_ROW : u.assessment_answer,
-      number,
-      first: i === 0,
-      last: i === units.length - 1,
-      changed: changed.has(point.id) && !covered,
-    }))
+    return units.map((u, i) => {
+      const row = { point, unit: u.assessing_unit_name, number, first: i === 0, last: i === units.length - 1 }
+      // Nobody answers 無自評單位's row (Q166): it prints crossed out, whatever might be stored for it.
+      if (u.assessing_unit_name === NO_UNIT) return { ...row, answer: null, crossed: true }
+      return {
+        ...row,
+        answer: notApplicable.has(answerKey(point.id, u.assessing_unit_name)) ? NOT_APPLICABLE_ROW : u.assessment_answer,
+        changed: changed.has(point.id) && !covered,
+      }
+    })
   })
 }
 
