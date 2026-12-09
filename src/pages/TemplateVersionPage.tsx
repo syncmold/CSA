@@ -355,13 +355,13 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
 
   return (
     <>
-      <Flex align="center" gap={12}>
+      <Flex align="center" justify="space-between" gap={12}>
+        {/* As wide as what it says, not the page (使用者 2026-12-09). */}
         <Flex
           align="center"
-          justify="space-between"
-          gap={12}
+          gap={24}
           wrap
-          style={{ flex: 1, padding: '10px 16px', borderRadius: palette.radiusLG, background: tone.background, border: `1px solid ${tone.border}` }}
+          style={{ flex: '0 1 auto', minWidth: 0, padding: '10px 16px', borderRadius: palette.radiusLG, background: tone.background, border: `1px solid ${tone.border}` }}
           data-testid="tpl-banner"
         >
           <Flex align="center" gap={10}>
