@@ -214,29 +214,16 @@ export function planAdd(empIds: string[], people: LookedUpPerson[], members: Pic
 export interface MemberFilter {
   query: string
   identity: Identity | null
-  /** Only those who see this plant's 自評表: whoever has it among their 檢視廠區, its 廠區管理員 and every 稽核主管 and 系統維護員. */
-  plantId: string | null
+  /** Only the people of this plant: their 廠區 (from OMS, the list's 廠區 column) is this 廠區代碼. */
+  plantCode: string | null
 }
 
-/** Which 自評表 someone sees beyond their own 關卡: every plant, or the plants they view and the plants they run. */
-export type Reach = { all: true } | { all: false; view: string[]; run: string[] }
-
-export function reachOf(m: Pick<AccessMember, 'audit_role' | 'viewer_plant_ids' | 'coordinator_plant_ids'>): Reach {
-  if (readsAll(m.audit_role)) return { all: true }
-  return { all: false, view: viewedPlants(m), run: m.coordinator_plant_ids }
-}
-
-const seesPlant = (m: AccessMember, plantId: string) => {
-  const reach = reachOf(m)
-  return reach.all || reach.view.includes(plantId) || reach.run.includes(plantId)
-}
-
-export function filterMembers(members: AccessMember[], { query, identity, plantId }: MemberFilter): AccessMember[] {
+export function filterMembers(members: AccessMember[], { query, identity, plantCode }: MemberFilter): AccessMember[] {
   const q = query.trim().toLowerCase()
   return members.filter(
     (m) =>
       (!identity || identitiesOf(m).includes(identity)) &&
-      (!plantId || seesPlant(m, plantId)) &&
+      (!plantCode || m.factory_code === plantCode) &&
       (!q || m.emp_id.toLowerCase().includes(q) || (m.name ?? '').toLowerCase().includes(q)),
   )
 }

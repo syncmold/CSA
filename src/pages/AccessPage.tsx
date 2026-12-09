@@ -106,8 +106,8 @@ function MembersTab({ master }: { master: Plant[] | undefined }) {
   const roles = assignableRoles(myRole)
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<AuditRole | null>(null)
-  /** Only those who see this plant's 自評表: whoever has it among their 檢視廠區, its 廠區管理員, every 稽核主管 and 系統維護員. */
-  const [plantId, setPlantId] = useState<string | null>(null)
+  /** Only the people of this plant (their 廠區 column), by 廠區代碼. */
+  const [plantCode, setPlantCode] = useState<string | null>(null)
   /** The person whose plants alone the right-hand card shows: picked by name here or in its 管理員 filter. */
   const [focus, setFocus] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -115,7 +115,7 @@ function MembersTab({ master }: { master: Plant[] | undefined }) {
   const fill = useFillToBottom<HTMLDivElement>()
   const height = sideBySide ? Math.max(MIN_CARDS_HEIGHT, fill.style.minHeight ?? 0) : undefined
   const all = useMemo(() => members.data ?? [], [members.data])
-  const shown = useMemo(() => filterMembers(all, { query, identity: role, plantId }), [all, query, role, plantId])
+  const shown = useMemo(() => filterMembers(all, { query, identity: role, plantCode }), [all, query, role, plantCode])
   const saveSettings = async (member: AccessMember, settings: AccessSettings) => {
     await edit.update.run(member.emp_id, settings)
     messageApi.success(t('saved'))
@@ -145,14 +145,14 @@ function MembersTab({ master }: { master: Plant[] | undefined }) {
           options={[{ value: null, label: t('allRoles') }, ...AUDIT_ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))]}
         />
         <Select<string | null>
-          value={plantId}
-          onChange={setPlantId}
+          value={plantCode}
+          onChange={setPlantCode}
           style={{ width: 170 }}
           showSearch
           optionFilterProp="label"
           popupMatchSelectWidth={false}
           data-testid="access-plant-filter"
-          options={[{ value: null, label: t('allPlants') }, ...plants.map((p) => ({ value: p.id, label: plantText(p) }))]}
+          options={[{ value: null, label: t('allPlants') }, ...plants.map((p) => ({ value: p.factory_code, label: plantText(p) }))]}
         />
         {/* Only a 系統維護員 lets people in (Q150); waits for the role, which decides the roles the dialog offers. */}
         {admitsPeople(myRole) && (

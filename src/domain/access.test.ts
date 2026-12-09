@@ -5,7 +5,7 @@ import type { AccessMember, ChangeLogRow, RemovalImpactRow } from '../api/access
 import type { AuditRole } from '../api/employee'
 import {
   accessWriteError, actsAsAuditAdmin, admitsPeople, assignableRoles, AUDIT_ROLES, canEditRoute, canEditTemplate, mayAddSettings, readsSettings, linksTaipeiAudit, changeText, exportablePlants, filterLog, filterMembers, groupImpact, identitiesOf,
-  IDENTITIES, managesAccess, mayEditPlantRights, mayEditViewerPlants, mayRunPlant, mayViewPlants, parseEmpIds, personLabel, planAdd, plantChanges, plantRightsSettings, plantRoster, reachOf,
+  IDENTITIES, managesAccess, mayEditPlantRights, mayEditViewerPlants, mayRunPlant, mayViewPlants, parseEmpIds, personLabel, planAdd, plantChanges, plantRightsSettings, plantRoster,
   readsAll,
   seesTracking, takeovers, viewedPlants,
 } from './access'
@@ -99,10 +99,10 @@ describe('identitiesOf', () => {
 describe('filterMembers', () => {
   const members = [
     member('FQ0123', { name: '王小明', coordinator_plant_ids: ['p-FQ'] }),
-    member('SS140', { name: '李大華', viewer_plant_ids: ['p-SY'] }),
-    member('SSA78', { audit_role: 'audit_admin' }),
+    member('SS140', { name: '李大華', factory_code: 'SY', viewer_plant_ids: ['p-FQ'] }),
+    member('SSA78', { factory_code: 'SY', audit_role: 'audit_admin' }),
   ]
-  const all = { query: '', identity: null, plantId: null }
+  const all = { query: '', identity: null, plantCode: null }
 
   it('searches 工號 or 姓名, ignoring case, and narrows by 身分', () => {
     expect(filterMembers(members, { ...all, query: 'ss' }).map((m) => m.emp_id)).toEqual(['SS140', 'SSA78'])
@@ -111,9 +111,10 @@ describe('filterMembers', () => {
     expect(filterMembers(members, { ...all, identity: 'coordinator' }).map((m) => m.emp_id)).toEqual(['FQ0123'])
   })
 
-  it('narrows by 廠區 to whoever sees it: whoever has it among their 檢視廠區, its 廠區管理員 and every 稽核主管', () => {
-    expect(filterMembers(members, { ...all, plantId: 'p-FQ' }).map((m) => m.emp_id)).toEqual(['FQ0123', 'SSA78'])
-    expect(filterMembers(members, { ...all, plantId: 'p-SY' }).map((m) => m.emp_id)).toEqual(['SS140', 'SSA78'])
+  it('narrows by 廠區 to the people of that plant, not to whoever views or runs it', () => {
+    expect(filterMembers(members, { ...all, plantCode: 'FQ' }).map((m) => m.emp_id)).toEqual(['FQ0123'])
+    expect(filterMembers(members, { ...all, plantCode: 'SY' }).map((m) => m.emp_id)).toEqual(['SS140', 'SSA78'])
+    expect(filterMembers(members, { ...all, plantCode: 'JS' })).toEqual([])
   })
 })
 
@@ -242,17 +243,6 @@ describe('exportablePlants', () => {
   it('is the plants a 稽核人員 runs as 廠區管理員, none while they run none (#187)', () => {
     expect(exportablePlants('audit_staff', [], ['p-FQ', 'p-SZ'])).toEqual(['p-FQ', 'p-SZ'])
     expect(exportablePlants('audit_staff', [], [])).toEqual([])
-  })
-})
-
-describe('reachOf', () => {
-  it('is everything for a 稽核主管; otherwise the plants viewed (a 一般使用者 only, Q153) and the plants run', () => {
-    expect(reachOf(member('A', { audit_role: 'audit_admin', coordinator_plant_ids: ['p-FQ'] }))).toEqual({ all: true })
-    expect(reachOf(member('B', { viewer_plant_ids: ['p-SY'], coordinator_plant_ids: ['p-FQ'] })))
-      .toEqual({ all: false, view: ['p-SY'], run: ['p-FQ'] })
-    expect(reachOf(member('C'))).toEqual({ all: false, view: [], run: [] })
-    expect(reachOf(member('E', { audit_role: 'audit_staff', coordinator_plant_ids: ['p-FQ'] }))).toEqual({ all: false, view: [], run: ['p-FQ'] })
-    expect(reachOf(member('D', { audit_role: 'system_maintainer' }))).toEqual({ all: true })
   })
 })
 
