@@ -1,6 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { fetchAssessmentPdfSource } from '../api/assessmentPdf'
+import { fetchAssessingUnits } from '../api/assessingUnits'
+import { fetchPlantCompanies, type Plant } from '../api/plants'
+import { fetchPlantElementUnits, fetchPlantUnits, fetchVersionContent, type Category } from '../api/templateVersions'
+import { blankAssessment, blankFormFileName, formUnitIds } from '../domain/blankForm'
+import { layoutOf, unitsPerPoint } from '../domain/templateVersions'
 import { loadChunk } from '../loadChunk'
 
 let exporter: Promise<typeof import('../pdf/browserExport')> | null = null
@@ -25,6 +30,48 @@ export function useExportPdf(assessmentId: string) {
       const { exportAssessmentPdf } = await loadChunk(loadExporter)
       await exportAssessmentPdf(source, withSignedAt)
       return true
+    },
+  })
+}
+
+export interface BlankFormRequest {
+  template: { id: string; code: string; name: string }
+  category: Pick<Category, 'component'>
+  versionId: string
+  /** The version's unit for the whole of a 要素類 template. */
+  elementUnitId: string | null
+  year: number
+  /** One file each, in this order. */
+  plants: readonly Plant[]
+}
+
+/**
+ * 匯出空白表單 (範本版本庫, 使用者 2026-12-09): reads the version's content, the plants' own 自評單位, the unit names
+ * and the companies fresh, then downloads one blank PDF per plant.
+ */
+export function useExportBlankForms() {
+  return useMutation({
+    mutationFn: async (r: BlankFormRequest) => {
+      const perPoint = unitsPerPoint(r.category)
+      const [content, plantUnits, plantElementUnits, units, companies] = await Promise.all([
+        fetchVersionContent(r.versionId),
+        perPoint ? fetchPlantUnits(r.template.id) : [],
+        perPoint ? [] : fetchPlantElementUnits(r.template.id),
+        fetchAssessingUnits(),
+        fetchPlantCompanies(r.plants.map((p) => p.id)),
+      ])
+      const names = new Map(units.map((u) => [u.id, u.name]))
+      const unitName = (id: string) => names.get(id) ?? '—'
+      const files = r.plants.map((plant) => {
+        const unitIds = formUnitIds({ content, perPoint, elementUnitId: r.elementUnitId, plantId: plant.id, plantUnits, plantElementUnits })
+        return {
+          assessment: blankAssessment({ templateName: r.template.name, layout: layoutOf(r.category), year: r.year, content, unitIds, unitName }),
+          company: companies.get(plant.id) ?? { name: '', logo_path: null },
+          fileName: blankFormFileName(r.year, plant, r.template),
+        }
+      })
+      const { exportBlankForms } = await loadChunk(loadExporter)
+      await exportBlankForms(files)
     },
   })
 }

@@ -59,6 +59,11 @@ export interface AssessmentPdfInput {
   withSignedAt: boolean
   /** Image data URLs for the header: the group logo (left) and the company's (right); a missing one leaves space. */
   logos?: { group?: string; company?: string }
+  /**
+   * 空白表單 (範本版本庫, 使用者 2026-12-09): a plant checks the 自評單位 beside each 控制要點 on it, so the 自評單位
+   * column prints whatever the 版型 (a 要素類 one too), and the last page has the 整體結論 box but no 簽核欄.
+   */
+  blank?: boolean
 }
 
 /** Two header rows: grouped columns share a group cell above their own headers; the others span both rows. */
@@ -207,8 +212,8 @@ const SECTION_TITLE_COLOR = '#ff0000'
 /** How far each 分段 level sits in from the one above it (Q125). */
 const SUBSECTION_INDENT = 12
 
-function controlPointTable(a: PdfAssessment, changes: TableChanges | null): Content {
-  const columns = columnsFor(a.template_layout, showsUnitColumn(a.template_layout, a))
+function controlPointTable(a: PdfAssessment, changes: TableChanges | null, withUnitColumn: boolean): Content {
+  const columns = columnsFor(a.template_layout, withUnitColumn)
   const unitAt = columns.indexOf(unitColumn)
   const textWidth = pointTextWidth(columns)
   const withUnits = unitAt >= 0
@@ -404,7 +409,9 @@ function header(input: AssessmentPdfInput): Content {
 
 export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefinitions {
   const a = input.assessment
-  const changes = input.withSignedAt ? inChangedOrder(input.changes) : []
+  // A 空白表單 has nothing signed or changed: no times, no 簽核歷程, no 答案修改紀錄, whatever it is given.
+  const withSignedAt = input.withSignedAt && !input.blank
+  const changes = withSignedAt ? inChangedOrder(input.changes) : []
   const labels = pointLabels(a)
   const label = (id: string) => labels.get(id) ?? '?'
   // A change of a card's 整組不適用 (Q157) is named by the card: 「第 1 章」.
@@ -414,7 +421,7 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
   const changeLabel = (c: AnswerChange) => (c.control_point_id !== null ? label(c.control_point_id) : cardRef(c.section_id))
   /** The same in a sentence of the 簽核歷程: 「第 1-4 題」 or 「第 1 章」. */
   const changeRef = (c: AnswerChange) => (c.control_point_id !== null ? `第 ${changeLabel(c)} 題` : changeLabel(c))
-  const withUnits = showsUnitColumn(a.template_layout, a)
+  const withUnits = !!input.blank || showsUnitColumn(a.template_layout, a)
   const tableChanges: TableChanges | null = changes.length
     ? { byPoint: changesByPoint(changes), bySection: changesBySection(changes), label, withUnits, layout: a.template_layout, timeZone: input.timeZone }
     : null
@@ -434,13 +441,16 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
     // pdfmake 0.3 passes the node and a helper object; @types/pdfmake still describes the older argument list.
     pageBreakBefore: keepSectionsWithFirstPoint as unknown as TDocumentDefinitions['pageBreakBefore'],
     content: [
-      controlPointTable(a, tableChanges),
+      controlPointTable(a, tableChanges, withUnits),
       {
         // The 整體結論 may run onto the next page; the 簽核欄 rows (廠區端, 稽核室覆核) move together, never split.
-        stack: [conclusionBox(a), { stack: signatureSection(a, input.signoffs, input.timeZone, input.withSignedAt), unbreakable: true }],
+        stack: [
+          conclusionBox(a),
+          ...(input.blank ? [] : [{ stack: signatureSection(a, input.signoffs, input.timeZone, input.withSignedAt), unbreakable: true }]),
+        ],
         pageBreak: 'before',
       },
-      ...(input.withSignedAt
+      ...(withSignedAt
         ? [{ stack: historyPage(input.signoffs, a.assessment_step, input.timeZone, changedBefore), pageBreak: 'before' as const }]
         : []),
       ...(changes.length

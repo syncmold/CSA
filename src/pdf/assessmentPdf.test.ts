@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { AnswerChange } from '../api/answerModel'
 import type { AssessmentControlPoint } from '../api/assessments'
+import { blankAssessment, formUnitIds } from '../domain/blankForm'
 import { renderAssessmentPdf } from './assessmentPdf'
 import { NAME_ONLY_FONT_SIZE, SIGNED_CELL_FONT_SIZE, SIGNED_CELL_HEIGHT } from './signatures'
 import { LONG_POINT, pdfInput, point as snapshotPoint, signoff } from './testing/fixtures'
@@ -377,6 +378,60 @@ describe('要素類', () => {
   it('has a single 整體結論 without unit names', async () => {
     const page = signaturePage(await render(element()))
     expect(page.lines.join('\n')).toMatch(/尚屬滿意\n✓ 除下列事項外，尚屬滿意\n說明：行為準則待發布/)
+  }, 30_000)
+
+  it('prints the 自評單位 column on a 空白表單, so the plant sees the unit beside each 控制要點', async () => {
+    const input = element()
+    const [page] = await render({ ...input, blank: true })
+    const text = page!.lines.join('\n')
+    expect(text).toContain('自評單位')
+    expect(page!.lines.find((l) => l.startsWith('1. 是否建立'))).toContain('稽核室')
+  }, 30_000)
+})
+
+describe('空白表單（範本版本庫）', () => {
+  const blank = () => {
+    const sections = [
+      {
+        id: 's1', key: 'ks1', position: 1, name: '模具管理', level: 1, code: null,
+        tpl_control_point: [
+          { id: 'p1', key: 'k1', position: 1, text: '模具的保管是否依規定簽訂合約書？', code: null, is_reverse: false, tpl_control_point_unit: [{ position: 1, assessing_unit_id: 'u-資材' }] },
+          { id: 'p2', key: 'k2', position: 2, text: '模具盤點是否依規定定期辦理？', code: null, is_reverse: false, tpl_control_point_unit: [{ position: 1, assessing_unit_id: 'u-資材' }] },
+        ],
+      },
+    ]
+    const assessment = blankAssessment({
+      templateName: '研發循環',
+      layout: 'control_activity',
+      year: 2027,
+      content: sections,
+      unitIds: formUnitIds({
+        content: sections, perPoint: true, elementUnitId: null, plantId: 'KS', plantElementUnits: [],
+        plantUnits: [{ plant_id: 'KS', point_key: 'k2', position: 1, assessing_unit_id: 'u-生管' }],
+      }),
+      unitName: (id) => `${id.slice(2)}單位`,
+    })
+    return pdfInput({ assessment, companyName: '昆山富鴻電子有限公司', signoffs: [], withSignedAt: false, blank: true })
+  }
+
+  it('prints the plant’s 自評單位 beside each 控制要點 and nothing ticked', async () => {
+    const [page] = await render(blank())
+    expect(page!.lines[1]).toBe('2027 年度內部控制制度自行評估問卷表~研發循環')
+    expect(page!.lines.find((l) => l.startsWith('1. 模具的保管'))).toContain('資材單位')
+    expect(page!.lines.find((l) => l.startsWith('2. 模具盤點'))).toContain('生管單位')
+    expect(checkedColumns(page!, '1. 模具的保管')).toEqual([])
+    expect(checkedColumns(page!, '2. 模具盤點')).toEqual([])
+  }, 30_000)
+
+  it('ends with the 整體結論 box listing the plant’s units, without a 簽核欄 or 簽核歷程', async () => {
+    const pages = await render(blank())
+    expect(pages).toHaveLength(2)
+    const last = pages[1]!.lines.join('\n')
+    expect(last).toContain('整體結論')
+    expect(last).toContain('資材單位')
+    expect(last).toContain('生管單位')
+    expect(last).not.toContain('稽核室覆核')
+    expect(last).not.toContain('簽核歷程')
   }, 30_000)
 })
 

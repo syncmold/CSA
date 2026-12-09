@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ANSWER_CHANGE_COLUMNS, type AnswerChange } from './answerModel'
 import type { Assessment } from './assessments'
+import type { PdfCompany } from './plants'
 import { ASSESSMENT_COMPANY, ASSESSMENT_TREE, SIGNOFF_COLUMNS } from './assessmentQuery'
 import type { Signoff } from './signoffModel'
 
@@ -14,7 +15,7 @@ export interface AssessmentPdfSource {
   signoffs: Signoff[]
   /** The 答案修改紀錄 the exporter may see (RLS, as for the answers; Q155). */
   changes: AnswerChange[]
-  company: { name: string; logo_path: string | null }
+  company: PdfCompany
 }
 
 type Company = AssessmentPdfSource['company']

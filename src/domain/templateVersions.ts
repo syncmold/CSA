@@ -2,7 +2,7 @@
 // states, the checks before 送核定) are in the database (ADR-0001); these only arrange and compare for showing.
 import type { TFunction } from 'i18next'
 import type { Category, EventRow, LaunchYearRow, PlantElementUnitRow, PlantUnitRow, SectionInput, SectionRow, SelectionRow, TemplateRow, VersionRow, VersionStatus } from '../api/templateVersions'
-import type { TemplateComponent } from '../api/templates'
+import type { TemplateComponent, TemplateLayout } from '../api/templates'
 import type { Ink } from '../theme'
 import { modifiedBy } from './lastModified'
 import { deepestLevelAfter, outline, subsectionsEnd } from './outline'
@@ -21,6 +21,9 @@ export function categoryShort(t: TFunction, category: Pick<Category, 'component'
 
 /** 控制作業 templates set 自評單位 per 控制要點; the other four one for the whole template (Q158 (6)). */
 export const unitsPerPoint = (category: Pick<Category, 'component'>) => category.component === 'control_activities'
+
+/** The 版型 a 自評表 from this category has, as the launch sets it: 控制作業 the 控制活動類 one, the others 要素類. */
+export const layoutOf = (category: Pick<Category, 'component'>): TemplateLayout => (unitsPerPoint(category) ? 'control_activity' : 'element')
 
 /** The categories under each 組成要素, in the law's order; a 組成要素 without categories is left out. */
 export function categoriesByComponent(categories: readonly Category[]): { component: TemplateComponent; categories: Category[] }[] {

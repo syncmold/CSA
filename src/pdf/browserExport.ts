@@ -3,6 +3,9 @@
 // the PDF reads the same on a computer without it, and the file is downloaded.
 import fontUrl from '@expo-google-fonts/noto-sans-tc/400Regular/NotoSansTC_400Regular.ttf?url'
 import type { AssessmentPdfSource } from '../api/assessmentPdf'
+import type { PdfCompany } from '../api/plants'
+import type { BlankAssessment } from '../domain/blankForm'
+import { safeFileName } from '../domain/fileName'
 import { renderAssessmentPdf } from './assessmentPdf'
 import groupLogoUrl from './assets/group-logo.png'
 import { PDF_FONT, type PdfEngine } from './engine'
@@ -66,16 +69,24 @@ async function dataUrl(url: string): Promise<string | undefined> {
 export function pdfFileName(source: AssessmentPdfSource, withSignedAt: boolean): string {
   const a = source.assessment
   const name = `${a.annual_cycle.year}_${a.plant.name}_${a.template_code}_${a.template_name}${withSignedAt ? '' : '_不含簽核時間'}`
-  return `${name}.pdf`.replace(/[\\/:*?"<>|]/g, '_')
+  return safeFileName(`${name}.pdf`)
+}
+
+/** A company's logo (a path the web app serves), as a data URL. */
+const companyLogo = (logoPath: string | null) => (logoPath ? dataUrl(`${import.meta.env.BASE_URL}${logoPath}`) : Promise.resolve(undefined))
+
+function download(bytes: Uint8Array, fileName: string): void {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: fileName })
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 /** Builds and downloads the PDF, with or without the sign-off times (Q109). */
 export async function exportAssessmentPdf(source: AssessmentPdfSource, withSignedAt: boolean): Promise<void> {
-  const [pdfEngine, group, company] = await Promise.all([
-    browserEngine(),
-    dataUrl(groupLogoUrl),
-    source.company.logo_path ? dataUrl(`${import.meta.env.BASE_URL}${source.company.logo_path}`) : undefined,
-  ])
+  const [pdfEngine, group, company] = await Promise.all([browserEngine(), dataUrl(groupLogoUrl), companyLogo(source.company.logo_path)])
   const bytes = await renderAssessmentPdf(
     {
       assessment: source.assessment,
@@ -88,10 +99,37 @@ export async function exportAssessmentPdf(source: AssessmentPdfSource, withSigne
     },
     pdfEngine,
   )
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: pdfFileName(source, withSignedAt) })
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  download(bytes, pdfFileName(source, withSignedAt))
+}
+
+/** One plant's 空白表單 (範本版本庫): its blank 自評表, its company for the 版頭 and the file it is saved as. */
+export interface BlankFormFile {
+  assessment: BlankAssessment
+  company: PdfCompany
+  fileName: string
+}
+
+/** A browser may drop a download that comes right after another one; a short pause between them keeps each. */
+const BETWEEN_DOWNLOADS_MS = 400
+
+/**
+ * Builds and downloads each plant's 空白表單 as a file of its own (使用者 2026-12-09), one after another. With more
+ * than one the browser may ask once whether the site may download several files.
+ */
+export async function exportBlankForms(files: readonly BlankFormFile[]): Promise<void> {
+  const [pdfEngine, group] = await Promise.all([browserEngine(), dataUrl(groupLogoUrl)])
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  // Most plants share a company logo: each is read once.
+  const logos = new Map<string | null, Promise<string | undefined>>()
+  for (const [i, file] of files.entries()) {
+    if (i > 0) await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS))
+    const path = file.company.logo_path
+    if (!logos.has(path)) logos.set(path, companyLogo(path))
+    const company = await logos.get(path)
+    const bytes = await renderAssessmentPdf(
+      { assessment: file.assessment, signoffs: [], changes: [], companyName: file.company.name, timeZone, withSignedAt: false, blank: true, logos: { group, company } },
+      pdfEngine,
+    )
+    download(bytes, file.fileName)
+  }
 }

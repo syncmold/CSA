@@ -1,9 +1,11 @@
+import { FilePdfOutlined } from '@ant-design/icons'
 import { useIsMutating } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, Flex, Input, Modal, Select, Spin } from 'antd'
+import { Alert, App, Button, Checkbox, Flex, Input, Modal, Radio, Select, Spin } from 'antd'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { AssessingUnit } from '../api/assessingUnits'
+import type { Plant } from '../api/plants'
 import type { Category, EventRow, SectionRow, TemplateRow, VersionRow } from '../api/templateVersions'
 import { AppShell } from '../components/AppShell'
 import { InkDot } from '../components/InkDot'
@@ -22,6 +24,7 @@ import {
   type VersionDiff,
 } from '../domain/templateVersions'
 import { useAssessingUnits } from '../hooks/useAssessingUnits'
+import { useExportBlankForms, usePreloadPdfExport, type BlankFormRequest } from '../hooks/useExportPdf'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
 import { usePlants } from '../hooks/usePlants'
@@ -145,6 +148,8 @@ export function TemplateVersionPage() {
             unitsLink={`/admin/template-mgmt?tab=units&template=${tpl.id}`}
             approves={actsAsAuditAdmin(role.data)}
             events={events.data ?? []}
+            year={nextYear}
+            plants={using}
             onVersion={(no) => setNo(String(no))}
           />
         )}
@@ -192,6 +197,10 @@ interface BodyProps {
   unitsLink: string
   approves: boolean
   events: EventRow[]
+  /** The next launch's year, which a 空白表單 prints; null while it loads. */
+  year: number | null
+  /** The plants whose 範本選用 for the next launch is this template: the ones a 空白表單 can be made for. */
+  plants: Plant[]
   onVersion: (no: number) => void
 }
 
@@ -202,7 +211,7 @@ type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { k
  * While 編修中 and editable the content is a form that saves itself shortly after each change, one save at a time, each
  * sending the updated_at it last got back (the database refuses a stale one).
  */
-function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, onVersion }: BodyProps) {
+function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, year, plants, onVersion }: BodyProps) {
   const { t } = useTranslation('tplmgmt')
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
@@ -317,12 +326,20 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
 
   const [rejecting, setRejecting] = useState(false)
   const [copying, setCopying] = useState(false)
+  const [blankForm, setBlankForm] = useState(false)
   const open = openVersion(tpl)
   const lastReject = standingRejection(events, version.no)?.rejected
   const rejectedNow = editing && !!lastReject
   const diff = base ? diffVersions(draft, base) : undefined
 
   const actions: ReactNode[] = []
+  // 空白表單 of any version (使用者 2026-12-09), for the plants that use the template.
+  const noBlankForm = year === null || plants.length === 0
+  actions.push(
+    <Button key="blank" icon={<FilePdfOutlined />} disabled={noBlankForm} title={noBlankForm ? t('detail.blank.noPlants') : undefined} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
+      {t('detail.blank.button')}
+    </Button>,
+  )
   if (editable) {
     actions.push(<Button key="del" danger onClick={remove} data-testid="tpl-delete-version">{t('detail.deleteVersion')}</Button>)
     actions.push(<Button key="submit" type="primary" onClick={() => void submit()} loading={writes.submit.isPending} data-testid="tpl-submit">{t('detail.submit')}</Button>)
@@ -405,7 +422,94 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
       ) : null}
       {rejecting && <RejectDialog version={version} onClose={() => setRejecting(false)} />}
       {copying && <CopyDialog tpl={tpl} source={version} onClose={() => setCopying(false)} onCopied={onVersion} />}
+      {blankForm && year !== null && (
+        <BlankFormDialog
+          request={{ template: tpl, category, versionId: version.id, elementUnitId: draft.elementUnitId, year, plants }}
+          versionNo={version.no}
+          ownCodes={new Set([...draft.sections.flatMap((s) => s.points.flatMap(ownPlants)), ...elementOwn])}
+          // What is on screen while 編修中 is saved first, so the file is what the page shows.
+          beforeExport={editable ? flush : undefined}
+          onClose={() => setBlankForm(false)}
+        />
+      )}
     </>
+  )
+}
+
+interface BlankFormDialogProps {
+  request: BlankFormRequest
+  versionNo: number
+  /** The codes of the plants that set 自評單位 of their own on this template (Q160); only marks them in the list. */
+  ownCodes: ReadonlySet<string>
+  beforeExport?: () => Promise<void>
+  onClose: () => void
+}
+
+/** 匯出空白表單: one plant, or every plant that uses the template, each in a PDF of its own (使用者 2026-12-09). */
+function BlankFormDialog({ request, versionNo, ownCodes, beforeExport, onClose }: BlankFormDialogProps) {
+  const { t } = useTranslation('tplmgmt')
+  const { message } = App.useApp()
+  const exportForms = useExportBlankForms()
+  usePreloadPdfExport()
+  const { plants } = request
+  const [scope, setScope] = useState<'one' | 'all'>('one')
+  const [picked, setPlantId] = useState(plants[0]?.id)
+  // The list follows 範本選用 while the dialog is open: a plant that left it falls back to the first.
+  const plantId = plants.some((p) => p.id === picked) ? picked : plants[0]?.id
+  const label = (p: Plant) => `${p.factory_code} ${p.name}`
+  const chosen = scope === 'all' ? plants : plants.filter((p) => p.id === plantId)
+
+  const ok = async () => {
+    try {
+      await beforeExport?.()
+      await exportForms.mutateAsync({ ...request, plants: chosen })
+      void message.success(t('detail.blank.done', { count: chosen.length }))
+      onClose()
+    } catch (error) {
+      void message.error(t('detail.blank.failed', { error: errorText(error) }))
+    }
+  }
+
+  return (
+    <Modal
+      open
+      title={t('detail.blank.title', { code: request.template.code, name: request.template.name, no: versionNo })}
+      onCancel={onClose}
+      onOk={() => void ok()}
+      okText={t('detail.blank.ok', { count: chosen.length })}
+      okButtonProps={{ loading: exportForms.isPending, disabled: chosen.length === 0, 'data-testid': 'tpl-blank-ok' }}
+    >
+      <Radio.Group value={scope} onChange={(e) => setScope(e.target.value as 'one' | 'all')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div>
+          <Radio value="one" data-testid="tpl-blank-one">{t('detail.blank.one')}</Radio>
+          <Flex vertical gap={4} style={{ margin: '6px 0 0 24px' }}>
+            <Select<string>
+              value={plantId}
+              disabled={scope !== 'one'}
+              onChange={setPlantId}
+              options={plants.map((p) => ({ value: p.id, label: label(p) }))}
+              style={{ width: 240 }}
+              aria-label={t('detail.blank.plant')}
+              data-testid="tpl-blank-plant"
+            />
+            <span style={SMALL}>{t('detail.blank.oneHint')}</span>
+          </Flex>
+        </div>
+        <div>
+          <Radio value="all" data-testid="tpl-blank-all">{t('detail.blank.all', { count: plants.length })}</Radio>
+          <ul style={{ ...SMALL, margin: '6px 0 0 24px', paddingLeft: 18, columns: 2 }}>
+            {plants.map((p) => (
+              <li key={p.id}>
+                {label(p)}
+                {ownCodes.has(p.factory_code) && <span style={{ marginLeft: 6, color: INK.orange.color }}>{t('detail.blank.own')}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Radio.Group>
+      {scope === 'all' && plants.length > 1 && <Alert type="info" showIcon style={{ marginTop: 12 }} title={t('detail.blank.many', { count: plants.length })} />}
+      <p style={{ ...SMALL, margin: '12px 0 0' }}>{t('detail.blank.note', { year: request.year })}</p>
+    </Modal>
   )
 }
 
