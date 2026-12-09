@@ -44,12 +44,15 @@ const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: '
 
 /**
  * The menu's parts, top to bottom, each after a thin rule (Q124 (3)): 首頁; the steps of sending the forms out
- * (範本 → 流程 → 分派填寫人 → 年度發起, Q147), headed 發出表單 and numbered when someone has two or more of them; the
- * other pages that change settings; the pages that show data. Only the steps have a heading: headings named after
- * whose things they were (我的／管理) misled: 進度追蹤, which someone who only views a plant gets too, sat under 管理.
+ * (範本 → 流程 → 分派填寫人 → 年度發起, Q147), headed 發出自評表 and numbered when someone has two or more of them; the
+ * pages that show data, headed 紀錄; the system's settings (人員管理), headed 系統設定, last (Q169).
+ * The headings say what the pages are about, not whose things they are: 我的／管理 misled (Q124 (3)), 進度追蹤, which
+ * someone who only views a plant gets too, sat under 管理.
  */
-type NavSection = 'home' | 'steps' | 'settings' | 'data'
-const SECTIONS: readonly NavSection[] = ['home', 'steps', 'settings', 'data']
+type NavSection = 'home' | 'steps' | 'data' | 'settings'
+const SECTIONS: readonly NavSection[] = ['home', 'steps', 'data', 'settings']
+/** The headings of the parts that have one: 紀錄 and 系統設定 always, 發出自評表 only over two or more steps. */
+const SECTION_TITLE: Partial<Record<NavSection, string>> = { steps: 'app.launchSteps', data: 'app.navRecords', settings: 'app.navSettings' }
 
 interface NavEntry {
   path: string
@@ -180,13 +183,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     ),
   })
   // A rule before each part after the first; a part the employee has no page of leaves no rule either. The 發出表單
-  // steps get their heading and numbers only when there are two or more: a 廠區管理員's lone 分派填寫人 is a plain
-  // entry (使用者 2026-11-24). Folded, the heading goes and the numbers stay as the icons.
+  // steps get their heading and numbers only when there are two or more: a 廠區管理員's lone 簽核設定 is a plain
+  // entry (使用者 2026-11-24). Folded, the headings go and the numbers stay as the icons.
   const part = (section: NavSection, entries: NavEntry[]): ItemType[] => {
     const numbered = section === 'steps' && entries.length > 1
     const shown = entries.map((n) => item(n, numbered))
-    return numbered && !collapsed
-      ? [{ type: 'group', key: 'steps', className: 'csa-nav-steps', label: <span data-testid="nav-steps-title">{t('app.launchSteps')}</span>, children: shown }]
+    const title = SECTION_TITLE[section]
+    const headed = title && !collapsed && (section !== 'steps' || numbered)
+    return headed
+      ? [{
+          type: 'group', key: section, className: numbered ? 'csa-nav-steps' : undefined,
+          label: <span data-testid={`nav-${section}-title`}>{t(title)}</span>, children: shown,
+        }]
       : shown
   }
   const items: ItemType[] = SECTIONS.map((section) => ({ section, entries: visible.filter((n) => n.section === section) }))

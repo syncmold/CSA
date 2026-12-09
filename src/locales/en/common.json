@@ -13,7 +13,9 @@
     "expandMenu": "Expand menu",
     "brandWithEnv": "CSA ({{env}})",
     "accountMenu": "Account menu: {{name}}",
-    "launchSteps": "Issue assessments"
+    "launchSteps": "Issue assessments",
+    "navRecords": "Records",
+    "navSettings": "System settings"
   },
   "login": {
     "systemName": "📋 CSA Internal Control Sign-off System",

@@ -13,7 +13,9 @@
     "expandMenu": "展開選單",
     "brandWithEnv": "CSA（{{env}}）",
     "accountMenu": "帳號選單：{{name}}",
-    "launchSteps": "發出自評表"
+    "launchSteps": "發出自評表",
+    "navRecords": "紀錄",
+    "navSettings": "系統設定"
   },
   "login": {
     "systemName": "📋 CSA 內控自評簽核系統",
