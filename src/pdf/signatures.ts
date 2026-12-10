@@ -93,16 +93,42 @@ function signedCell(s: Signoff | undefined, timeZone: string, withSignedAt: bool
   }
 }
 
+type GridCell = { step: AssessmentStep; top: string; bottom: string | null }
+
+/**
+ * Puts the 分流 cells of one 關卡 name side by side, so each name heads one merged cell over its 自評單位
+ * (部門主管 over 財會單位, 管理單位; then 自行檢查人員 over the same). A 自評表's 關卡 are numbered 分流 by 分流, which
+ * would otherwise alternate the names. The names keep the paper's right-to-left order (the later in its 分流, the
+ * further left), the units under each name keep theirs, and the cells after the 匯流 stay where they are.
+ */
+function groupBranchCells(cells: GridCell[]): GridCell[] {
+  const inBranch = cells.filter((c) => c.bottom !== null)
+  // How far along its 分流 each name signs: `cells` runs from the last 關卡 to the first.
+  const depth = new Map<string, number>()
+  const seen = new Map<string, number>()
+  for (const c of [...inBranch].reverse()) {
+    const nth = seen.get(c.bottom!) ?? 0
+    seen.set(c.bottom!, nth + 1)
+    depth.set(c.top, Math.max(depth.get(c.top) ?? 0, nth))
+  }
+  // Array.prototype.sort is stable: within a name the units stay in the order they had.
+  const grouped = [...inBranch].sort((x, y) => depth.get(y.top)! - depth.get(x.top)!)
+  let next = 0
+  return cells.map((c) => (c.bottom === null ? c : grouped[next++]!))
+}
+
 /**
  * One 簽核欄 row for a group of 關卡. The paper lists them right to left (the first 關卡 signs in the rightmost
  * cell) and heads each by its name: a 分流's 關卡 by a header shared by adjacent cells (部門主管, nameInBranch) over its
  * 自評單位 (資材單位, from the 分流, #99); a 關卡 after the 匯流 (廠區經理人) spans both header rows. 加簽 (#13) just adds a cell.
  */
 function signatureGrid(steps: AssessmentStep[], group: StepGroup, signed: Map<string, Signoff>, timeZone: string, withSignedAt: boolean, width: number): Content | null {
-  const cells = steps
-    .filter((s) => s.step_group === group)
-    .sort((x, y) => y.position - x.position)
-    .map((step) => ({ step, top: nameInBranch(step), bottom: step.branch_unit_name }))
+  const cells = groupBranchCells(
+    steps
+      .filter((s) => s.step_group === group)
+      .sort((x, y) => y.position - x.position)
+      .map((step) => ({ step, top: nameInBranch(step), bottom: step.branch_unit_name })),
+  )
   if (cells.length === 0) return null
   const header = { fillColor: '#eeeeee', alignment: 'center' as const, verticalAlignment: 'middle' as const }
   const body: TableCell[][] = []

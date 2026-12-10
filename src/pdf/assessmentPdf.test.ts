@@ -214,6 +214,20 @@ describe('簽核欄', () => {
     expect(page.lines).toContain('稽核主管 台北稽核人員 子公司擔當稽核')
   }, 30_000)
 
+  it('heads each 關卡 name with one merged cell over its units when the 關卡 are numbered 分流 by 分流', async () => {
+    const input = pdfInput()
+    const [self1, self2, head1, head2, ...rest] = input.assessment.assessment_step
+    // As a launched 自評表 numbers them: 資材單位's 自行檢查人員 and 部門主管, then 品保單位's.
+    const steps = [self1!, head1!, self2!, head2!, ...rest].map((s, i) => ({ ...s, position: i + 1 }))
+    const signoffs = [1, 2, 3, 4].map((p) => ({ ...signoff(p, 10 + p), step_id: steps[p - 1]!.id }))
+    const page = signaturePage(await render(pdfInput({ assessment: { ...input.assessment, assessment_step: steps }, signoffs })))
+    expect(page.lines).toContain('廠區經理人 部門主管 自行檢查人員')
+    expect(page.lines).toContain('品保單位 資材單位 品保單位 資材單位')
+    // 簽核人 4 3 2 1 by position = 品保主管, 品保自檢, 資材主管, 資材自檢; the cells read 品保主管, 資材主管, 品保自檢, 資材自檢.
+    const x = (n: number) => itemOf(page, `簽核人${n}`).x
+    expect([4, 2, 3, 1].map(x)).toEqual([4, 2, 3, 1].map(x).sort((a, b) => a - b))
+  }, 30_000)
+
   it('signed through the 3rd 關卡: only the first three cells carry name, time and 簽核記錄編號', async () => {
     const page = signaturePage(await render(pdfInput({ signoffs: [signoff(1, 11), signoff(2, 12), signoff(3, 13)] })))
     const text = page.lines.join('\n')
