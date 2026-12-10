@@ -1,0 +1,160 @@
+{
+  "nav": "自評彙整",
+  "title": "自評彙整",
+  "year": "年度",
+  "yearOption": "{{year}} 年度",
+  "rule": "每個廠區每年一份，自評表全部結案後才能發出；全廠區一份，各廠區的彙整都發出後才能發出。",
+  "noYears": "還沒有發出過自評表的年度",
+  "empty": "這個年度沒有可以彙整的廠區，或你沒有查看自評彙整的權限",
+  "chair": {
+    "label": "簽核人（董事長）：",
+    "none": "尚未指定",
+    "change": "變更",
+    "set": "指定",
+    "modalTitle": "指定簽核自評彙整的董事長",
+    "modalHelp": "從人員管理的名單選；只影響之後發出的自評彙整，已發出的仍由原來的人簽核。",
+    "placeholder": "輸入姓名或工號搜尋",
+    "save": "儲存"
+  },
+  "columns": {
+    "plant": "公司別",
+    "closed": "自評表結案",
+    "state": "彙整狀態",
+    "issuedAt": "發出時間",
+    "signedAt": "董事長簽核時間",
+    "action": "操作"
+  },
+  "state": {
+    "open": "還有 {{count}} 份自評表未結案",
+    "ready": "可以發出",
+    "signing": "董事長簽核中",
+    "returned": "董事長退回",
+    "approved": "董事長已簽核",
+    "waiting": "還有 {{count}} 個廠區的彙整未發出"
+  },
+  "actions": {
+    "open": "預覽",
+    "ready": "預覽並發出",
+    "signing": "查看",
+    "returned": "查看意見並重新發出",
+    "approved": "查看",
+    "waiting": "預覽"
+  },
+  "detail": {
+    "back": "回自評彙整",
+    "backHome": "回我的待辦",
+    "heading": "{{year}} 年度 {{plant}} 自評彙整",
+    "notFound": "找不到這份自評彙整，或你沒有查看的權限",
+    "preview": "尚未發出，以下是發出後董事長會看到的內容",
+    "previewOpen": "尚未發出；還有 {{count}} 份自評表未結案，全部結案後才能發出",
+    "returnedTitle": "董事長退回：{{comment}}",
+    "returnedHelp": "以下內容照自評表現況顯示；確認後可以重新發出。",
+    "approvedAt": "{{time}}　{{name}}",
+    "conclusions": "各自評表整體結論",
+    "onlyExceptions": "只看「除下列事項外」",
+    "noExceptions": "沒有「除下列事項外」的結論",
+    "counts": {
+      "forms": "自評表",
+      "formsAllClosed": "自評表（全部結案）",
+      "units": "自評單位結論",
+      "satisfied": "尚屬滿意",
+      "exceptions": "除下列事項外，尚屬滿意",
+      "plants": "公司別",
+      "waiting": "尚未發出"
+    },
+    "columns": {
+      "form": "自評項目",
+      "unit": "自評單位",
+      "conclusion": "整體結論",
+      "exceptions": "需採行之改善措施",
+      "closedAt": "結案日",
+      "plant": "公司別"
+    },
+    "notClosed": "尚未結案",
+    "layout": {
+      "element": "要素類",
+      "control_activity": "控制活動類"
+    },
+    "conclusion": {
+      "satisfied": "尚屬滿意",
+      "satisfied_except": "除下列事項外，尚屬滿意"
+    },
+    "previewWaiting": "尚未發出；還有 {{count}} 個廠區的自評彙整未發出，都發出後才能發出全廠區",
+    "plantConclusions": "各公司別整體結論",
+    "plantNotIssued": "尚未發出"
+  },
+  "flow": {
+    "title": "簽核流程",
+    "issuer": "稽核主管（發出）",
+    "chair": "董事長（簽核）",
+    "noChair": "尚未指定董事長，請先回自評彙整指定",
+    "issueComment": "稽核主管意見／說明（「除下列事項外」時必填）",
+    "issueCommentPlaceholder": "給董事長的說明，例如例外事項的追蹤情形",
+    "issue": "發出給董事長簽核",
+    "reissue": "重新發出給董事長簽核",
+    "issueHelp": "發出後內容與意見不能再改；董事長會在「我的待辦」看到。",
+    "confirmTitle": "發出給董事長簽核？",
+    "confirmBody": "{{year}} 年度 {{plant}} 自評彙整將送給 {{chair}} 簽核。發出後內容不能再改。",
+    "confirmOk": "發出",
+    "issued": "已發出給董事長",
+    "signComment": "意見（選填；退回時必填）",
+    "approve": "核准",
+    "return": "退回",
+    "returnNeedsComment": "退回請寫明原因",
+    "approved": "已核准",
+    "returned": "已退回給稽核主管",
+    "cancel": "取消",
+    "conclusion": "整體結論",
+    "conclusionNeeded": "請選整體結論",
+    "exceptionsNeeded": "「除下列事項外」請寫說明",
+    "conclusionAll": "集團整體自評結論"
+  },
+  "history": {
+    "title": "簽核歷程",
+    "serial": "簽核記錄 {{serial}}",
+    "comment": "意見：",
+    "actions": {
+      "issue": "發出",
+      "approve": "核准",
+      "return": "退回"
+    },
+    "roles": {
+      "issue": "稽核主管",
+      "approve": "董事長",
+      "return": "董事長"
+    }
+  },
+  "pdf": {
+    "export": "匯出 PDF",
+    "exporting": "產生中…",
+    "failed": "PDF 產生失敗：{{error}}"
+  },
+  "mine": {
+    "title": "自評彙整簽核",
+    "item": "{{year}} 年度　{{plant}}　自評彙整",
+    "summary": "自評彙整",
+    "status": "狀態",
+    "issuedAt": "發出時間",
+    "action": "操作",
+    "sign": "前往簽核",
+    "view": "查看",
+    "statuses": {
+      "signing": "等我簽核",
+      "returned": "已退回給稽核主管",
+      "approved": "已簽核"
+    }
+  },
+  "errors": {
+    "forbidden": "你沒有這個動作的權限，或這份自評彙整已不是原來的狀態，請重新整理頁面",
+    "not_all_closed": "還有自評表沒結案，不能發出",
+    "no_chair": "還沒指定董事長",
+    "chair_not_listed": "這個人不在人員管理的名單上，請先請系統維護員加入",
+    "already_issued": "這份自評彙整已經發出，請重新整理頁面",
+    "comment_required": "退回請寫明原因",
+    "other": "沒有成功：{{error}}",
+    "plants_not_issued": "還有廠區的自評彙整沒發出，不能發出全廠區",
+    "conclusion_required": "請選整體結論",
+    "exceptions_required": "「除下列事項外」請寫說明"
+  },
+  "allPlants": "全廠區"
+}

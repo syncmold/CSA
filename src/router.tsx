@@ -9,6 +9,8 @@ import { MailPage } from './pages/MailPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { RouteToSignoffSettings, ToSignoffSettings } from './pages/OldSignoffPages'
 import { SignoffSettingsPage } from './pages/SignoffSettingsPage'
+import { SummaryDetailPage } from './pages/SummaryDetailPage'
+import { SummaryPage } from './pages/SummaryPage'
 import { TemplateMgmtPage } from './pages/TemplateMgmtPage'
 import { TemplateVersionPage } from './pages/TemplateVersionPage'
 import { TrackingPage } from './pages/TrackingPage'
@@ -48,6 +50,9 @@ export const router = createBrowserRouter([
       { path: '/admin/assignment', element: <ToSignoffSettings /> },
       // 簽核設定 (Q159, Q164)：簽核流程與指派簽核人；選單只給看得到流程的人與廠區管理員，其他人打網址看到說明，資料照舊由資料庫決定。
       { path: '/admin/signoff-settings', element: <SignoffSettingsPage /> },
+      // 自評彙整 (Q174)：清單只給稽核主管與系統維護員（其他人拿到空清單）；一份彙整的頁面董事長也進得來，看得到哪些由資料庫決定。
+      { path: '/admin/summary', element: <SummaryPage /> },
+      { path: '/admin/summary/:year/:plant', element: <SummaryDetailPage /> },
       // 追蹤總覽 (#14)：同上，不在前端擋角色；view tracking_assessment 回給稽核管理者與有檢視廠區的人（#58、Q153），其他人看到空頁。
       { path: '/admin/tracking', element: <TrackingPage /> },
       // 權限管理 (#58)：同上，不在前端擋角色；名單與異動紀錄只有稽核管理者讀得到，維護函式也只給稽核管理者。

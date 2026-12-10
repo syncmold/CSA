@@ -132,7 +132,7 @@ test('發出前指派 → 發起 → 廠區管理員不能換、稽核主管能�
   await page.goto(`/admin/signoff-settings?plant=${FACTORY}&year=${YEAR}`)
   // The 稽核主管 has the numbered steps of 發出表單, in the order of use (Q164: 簽核設定 is step 2).
   await expect(page.getByTestId('nav-steps-title')).toHaveText('發出自評表')
-  for (const [n, id] of ['nav-template-mgmt', 'nav-signoff-settings', 'nav-launch'].entries()) {
+  for (const [n, id] of ['nav-template-mgmt', 'nav-signoff-settings', 'nav-launch', 'nav-summary'].entries()) {
     await expect(page.getByRole('menuitem').filter({ has: page.getByTestId(id) }).getByTestId(`nav-step-${n + 1}`)).toHaveText(String(n + 1))
   }
   const manager = page.getByTestId(`assign-branch-${UNIT}`).getByTestId('assign-step').nth(1)

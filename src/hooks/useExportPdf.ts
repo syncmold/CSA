@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { fetchAssessmentPdfSource } from '../api/assessmentPdf'
 import { fetchAssessingUnits } from '../api/assessingUnits'
 import { fetchPlantCompanies, type Plant } from '../api/plants'
+import { fetchSummary } from '../api/summary'
 import { fetchPlantElementUnits, fetchPlantPerPoint, fetchPlantUnits, fetchVersionContent, type Category } from '../api/templateVersions'
 import { blankAssessment, blankFormFileName, formUnitIds } from '../domain/blankForm'
 import { layoutOf, unitsPerPoint } from '../domain/templateVersions'
@@ -29,6 +30,22 @@ export function useExportPdf(assessmentId: string) {
       if (!source) return false
       const { exportAssessmentPdf } = await loadChunk(loadExporter)
       await exportAssessmentPdf(source, withSignedAt)
+      return true
+    },
+  })
+}
+
+/**
+ * 匯出 PDF of a 自評彙整 (Q174): reads it fresh, then builds and downloads the PDF. Resolves false when the database
+ * no longer shows it.
+ */
+export function useExportSummaryPdf(year: number, factoryCode: string) {
+  return useMutation({
+    mutationFn: async () => {
+      const detail = await fetchSummary(year, factoryCode)
+      if (!detail) return false
+      const { exportSummaryPdf } = await loadChunk(loadExporter)
+      await exportSummaryPdf(detail)
       return true
     },
   })

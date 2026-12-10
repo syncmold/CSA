@@ -1,0 +1,106 @@
+// 自評彙整的 PDF (Q174): a fixed 彙整 goes in and the test reads the printed text of the PDF that comes out.
+import { describe, expect, it } from 'vitest'
+import type { SummaryForm, SummarySignoff } from '../api/summaryModel'
+import { renderSummaryPdf, type SummaryPdfInput } from './summaryPdf'
+import { nodePdfEngine } from './testing/nodeEngine'
+import { allText, readPdf } from './testing/pdfText'
+
+const engine = nodePdfEngine()
+/** The reader turns a full-width space into a plain one: compare without spaces. */
+const bare = (text: string) => text.replace(/\s/g, '')
+
+const form = (code: string, name: string, layout: SummaryForm['layout'], units: SummaryForm['units']): SummaryForm => ({
+  assessment_id: code, code, name, layout, status: 'closed', closed_at: '2026-12-01T02:00:00Z', units,
+})
+const signoff = (serial_no: number, action: SummarySignoff['action'], name: string, comment: string | null, at: string): SummarySignoff => ({
+  serial_no, action, signer_emp_id: `E${serial_no}`, signer_name: name, comment, signed_at: at,
+})
+
+const input = (signoffs: SummarySignoff[]): SummaryPdfInput => ({
+  timeZone: 'Asia/Taipei',
+  detail: {
+    year: 2026,
+    plant: { id: 'p', factory_code: 'FQ', name: '福清富群' },
+    chair: { emp_id: 'E9', name: '董事長甲' },
+    forms: [
+      form('FQ-A', '控制環境', 'element', [{ unit: '管理單位', conclusion: 'satisfied', exceptions: null }]),
+      form('FQ-02', '採購及付款循環', 'control_activity', [
+        { unit: '採購單位', conclusion: 'satisfied_except', exceptions: '兩家新供應商評鑑表補簽中' },
+        { unit: '財會單位', conclusion: 'satisfied', exceptions: null },
+      ]),
+    ],
+    plants: [],
+    conclusion: 'satisfied_except',
+    signoffs,
+  },
+})
+
+describe('自評彙整 PDF', () => {
+  it('A4 直式：版頭、每張自評表各單位的整體結論與說明、兩格簽核欄（意見、姓名、時間、簽核記錄編號）', async () => {
+    const pages = await readPdf(await renderSummaryPdf(input([
+      signoff(11, 'issue', '稽核主管甲', '例外事項已列入追蹤', '2026-12-15T06:20:00Z'),
+      signoff(12, 'approve', '董事長甲', null, '2026-12-18T02:05:00Z'),
+    ]), engine))
+    expect(pages).toHaveLength(1)
+    expect([Math.round(pages[0]!.width), Math.round(pages[0]!.height)]).toEqual([595, 842])
+    expect(pages[0]!.lines.slice(0, 2).map(bare)).toEqual(['信錦企業股份有限公司', '2026年度內部控制自行評估問卷彙總表'])
+    const text = bare(allText(pages))
+    for (const part of [
+      '公司別：FQ 福清富群', '自評表：2 份（全部結案）', '自評項目', '需採行之改善措施', '要素類', '控制活動類', 'FQ-02 採購及付款循環', '採購單位', '除下列事項外，尚屬滿意',
+      '兩家新供應商評鑑表補簽中', '整體結論：除下列事項外，尚屬滿意', '意見：例外事項已列入追蹤', '稽核主管甲', '2026-12-15 14:20　簽核記錄 11', '董事長甲', '2026-12-18 10:05　簽核記錄 12', '意見：無',
+      '簽核以系統紀錄為憑',
+    ]) expect(text).toContain(bare(part))
+  }, 30_000)
+
+  it('簽核欄董事長在左、稽核主管在右；意見列印在簽名之後', async () => {
+    const text = bare(allText(await readPdf(await renderSummaryPdf(input([
+      signoff(11, 'issue', '稽核主管甲', '例外事項已列入追蹤', '2026-12-15T06:20:00Z'),
+    ]), engine))))
+    expect(text.lastIndexOf('董事長')).toBeLessThan(text.lastIndexOf('稽核主管'))
+    expect(text.indexOf('簽核記錄11')).toBeGreaterThan(-1)
+    expect(text.indexOf('簽核記錄11')).toBeLessThan(text.indexOf(bare('意見：例外事項已列入追蹤')))
+  }, 30_000)
+
+  it('全廠區（集團彙總報告）：每個公司別一列結論，接著集團整體自評結論與董事長意見（沒寫印「無」），簽核欄只有簽名', async () => {
+    const base = input([
+      signoff(21, 'issue', '稽核主管甲', '各廠例外事項持續追蹤', '2026-12-20T02:00:00Z'),
+      signoff(22, 'approve', '董事長甲', null, '2026-12-21T02:00:00Z'),
+    ])
+    const pages = await readPdf(await renderSummaryPdf({
+      ...base,
+      detail: {
+        ...base.detail, plant: { id: null, factory_code: 'ALL', name: '全廠區' }, conclusion: 'satisfied_except',
+        plants: [
+          { factory_code: 'FQ', plant_name: '福清富群', status: 'approved', conclusion: 'satisfied_except', exceptions: '盤點差異追蹤中' },
+          { factory_code: 'SY', plant_name: '台北總公司', status: 'signing', conclusion: 'satisfied', exceptions: null },
+        ],
+      },
+    }, engine))
+    expect(pages[0]!.lines.slice(0, 2).map(bare)).toEqual(['信錦企業股份有限公司', '2026年度集團內部控制自行評估問卷彙總報告'])
+    const text = bare(allText(pages))
+    for (const part of [
+      '公司別', '各公司整體自評結論', 'FQ 福清富群', '除下列事項外，尚屬滿意', '盤點差異追蹤中', 'SY 台北總公司',
+      '集團整體自評結論', '各廠例外事項持續追蹤', '董事長意見', '無', '簽核記錄 21', '簽核記錄 22',
+    ]) expect(text).toContain(bare(part))
+    expect(text.indexOf(bare('SY 台北總公司'))).toBeLessThan(text.indexOf('集團整體自評結論'))
+    expect(text.indexOf('集團整體自評結論')).toBeLessThan(text.indexOf('董事長意見'))
+    expect(text).not.toContain('採購及付款循環')
+    expect(text).not.toContain('意見：')
+    expect(text).not.toContain('公司別：')
+  }, 30_000)
+
+  it('退回後重新發出、董事長還沒簽：只印最後一次發出，董事長那一格空白', async () => {
+    const pages = await readPdf(await renderSummaryPdf(input([
+      signoff(11, 'issue', '稽核主管甲', '第一次', '2026-12-15T06:20:00Z'),
+      signoff(12, 'return', '董事長甲', '請補充', '2026-12-16T02:00:00Z'),
+      signoff(13, 'issue', '稽核主管甲', '已補充', '2026-12-17T02:00:00Z'),
+    ]), engine))
+    const text = bare(allText(pages))
+    expect(text).toContain('意見：已補充')
+    expect(text).toContain('簽核記錄13')
+    expect(text).not.toContain('第一次')
+    expect(text).not.toContain('簽核記錄12')
+    expect(text).not.toContain('董事長甲')
+    expect(text).not.toContain('意見：無')
+  }, 30_000)
+})

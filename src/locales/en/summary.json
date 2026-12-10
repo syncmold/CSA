@@ -1,0 +1,160 @@
+{
+  "nav": "Annual summary",
+  "title": "Annual summary",
+  "year": "Year",
+  "yearOption": "{{year}}",
+  "rule": "One per plant per year, issued once all its assessments are closed; one for all plants, issued once every plant's summary is issued.",
+  "noYears": "No year has been launched yet",
+  "empty": "No plant to summarise for this year, or you have no access to the annual summaries",
+  "chair": {
+    "label": "Signer (Chairman): ",
+    "none": "Not set",
+    "change": "Change",
+    "set": "Set",
+    "modalTitle": "Set the Chairman who signs the annual summaries",
+    "modalHelp": "Choose from the people list; this only affects summaries issued from now on.",
+    "placeholder": "Search by name or employee ID",
+    "save": "Save"
+  },
+  "columns": {
+    "plant": "Company",
+    "closed": "Assessments closed",
+    "state": "Summary status",
+    "issuedAt": "Issued at",
+    "signedAt": "Signed by Chairman at",
+    "action": "Action"
+  },
+  "state": {
+    "open": "{{count}} assessment(s) not closed yet",
+    "ready": "Ready to issue",
+    "signing": "With the Chairman",
+    "returned": "Returned by the Chairman",
+    "approved": "Signed by the Chairman",
+    "waiting": "{{count}} plant summaries not issued yet"
+  },
+  "actions": {
+    "open": "Preview",
+    "ready": "Preview and issue",
+    "signing": "View",
+    "returned": "See comment and reissue",
+    "approved": "View",
+    "waiting": "Preview"
+  },
+  "detail": {
+    "back": "Back to annual summary",
+    "backHome": "Back to my tasks",
+    "heading": "{{year}} {{plant}} annual summary",
+    "notFound": "This annual summary was not found, or you have no access to it",
+    "preview": "Not issued yet; this is what the Chairman will see once it is issued",
+    "previewOpen": "Not issued yet; {{count}} assessment(s) are not closed, and all must be closed before it can be issued",
+    "returnedTitle": "Returned by the Chairman: {{comment}}",
+    "returnedHelp": "The content below follows the assessments as they stand; you can reissue it once checked.",
+    "approvedAt": "{{time}}  {{name}}",
+    "conclusions": "Overall conclusions by assessment",
+    "onlyExceptions": "Only \"satisfactory except\"",
+    "noExceptions": "No \"satisfactory except\" conclusion",
+    "counts": {
+      "forms": "Assessments",
+      "formsAllClosed": "Assessments (all closed)",
+      "units": "Unit conclusions",
+      "satisfied": "Satisfactory",
+      "exceptions": "Satisfactory except for the items noted",
+      "plants": "Companies",
+      "waiting": "Not issued"
+    },
+    "columns": {
+      "form": "Assessment item",
+      "unit": "Assessing unit",
+      "conclusion": "Overall conclusion",
+      "exceptions": "Improvements required",
+      "closedAt": "Closed on",
+      "plant": "Company"
+    },
+    "notClosed": "Not closed yet",
+    "layout": {
+      "element": "Components",
+      "control_activity": "Control activities"
+    },
+    "conclusion": {
+      "satisfied": "Satisfactory",
+      "satisfied_except": "Satisfactory except for the items noted"
+    },
+    "previewWaiting": "Not issued; {{count}} plant summaries are not issued yet",
+    "plantConclusions": "Overall conclusion by company",
+    "plantNotIssued": "Not issued"
+  },
+  "flow": {
+    "title": "Sign-off route",
+    "issuer": "Head of Audit (issues)",
+    "chair": "Chairman (signs)",
+    "noChair": "No Chairman is set; set one on the annual summary page first",
+    "issueComment": "Auditor's comment (required with exceptions)",
+    "issueCommentPlaceholder": "A note for the Chairman, e.g. how the exceptions are being followed up",
+    "issue": "Issue to the Chairman",
+    "reissue": "Reissue to the Chairman",
+    "issueHelp": "Once issued, the content and comment cannot be changed; the Chairman will see it under My tasks.",
+    "confirmTitle": "Issue to the Chairman?",
+    "confirmBody": "The {{year}} {{plant}} annual summary will be sent to {{chair}} to sign. It cannot be changed once issued.",
+    "confirmOk": "Issue",
+    "issued": "Issued to the Chairman",
+    "signComment": "Comment (optional; required to return)",
+    "approve": "Approve",
+    "return": "Return",
+    "returnNeedsComment": "Please give the reason for returning it",
+    "approved": "Approved",
+    "returned": "Returned to the Head of Audit",
+    "cancel": "Cancel",
+    "conclusion": "Overall conclusion",
+    "conclusionNeeded": "Choose the overall conclusion",
+    "exceptionsNeeded": "Describe the exceptions",
+    "conclusionAll": "Group overall conclusion"
+  },
+  "history": {
+    "title": "Sign-off history",
+    "serial": "Record {{serial}}",
+    "comment": "Comment: ",
+    "actions": {
+      "issue": "Issued",
+      "approve": "Approved",
+      "return": "Returned"
+    },
+    "roles": {
+      "issue": "Head of Audit",
+      "approve": "Chairman",
+      "return": "Chairman"
+    }
+  },
+  "pdf": {
+    "export": "Export PDF",
+    "exporting": "Generating…",
+    "failed": "Could not generate the PDF: {{error}}"
+  },
+  "mine": {
+    "title": "Annual summaries to sign",
+    "item": "{{year}}  {{plant}}  annual summary",
+    "summary": "Annual summary",
+    "status": "Status",
+    "issuedAt": "Issued at",
+    "action": "Action",
+    "sign": "Sign",
+    "view": "View",
+    "statuses": {
+      "signing": "Waiting for me",
+      "returned": "Returned to the Head of Audit",
+      "approved": "Signed"
+    }
+  },
+  "errors": {
+    "forbidden": "You may not do this, or the summary is no longer in that state; please reload the page",
+    "not_all_closed": "Some of this plant's assessments are not closed yet, so it cannot be issued",
+    "no_chair": "No Chairman is set",
+    "chair_not_listed": "This person is not on the people list; ask the system maintainer to add them first",
+    "already_issued": "This annual summary has already been issued; please reload the page",
+    "comment_required": "Please give the reason for returning it",
+    "other": "It did not work: {{error}}",
+    "plants_not_issued": "Some plant summaries are not issued yet",
+    "conclusion_required": "Choose the overall conclusion",
+    "exceptions_required": "Describe the exceptions"
+  },
+  "allPlants": "All plants"
+}

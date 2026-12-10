@@ -1,5 +1,5 @@
 import {
-  BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MailOutlined, MenuOutlined,
+  AuditOutlined, BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MailOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -15,6 +15,8 @@ import { useMailSwitch } from '../hooks/useMailSwitch'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useAssignsSigners, useMyAuditRole, useSeesTracking } from '../hooks/useMyAuditRole'
 import { useMyTasks } from '../hooks/useMyTasks'
+import { useMySummaries } from '../hooks/useSummary'
+import { waitingSummaries } from '../domain/summary'
 import { useSiderCollapsed } from '../hooks/useSiderCollapsed'
 import { INK, PAGE_CHROME_Z, palette, textSize } from '../theme'
 import { AccountMenu } from './AccountMenu'
@@ -98,6 +100,8 @@ const NAV: readonly NavEntry[] = [
   // (a 廠區管理員, for their plants).
   { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
   { path: '/admin/launch', section: 'steps', step: 3, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
+  // 自評彙整 (Q174): after the year's 自評表 are 結案, the 稽核主管 issues each plant's to the 董事長.
+  { path: '/admin/summary', section: 'steps', step: 4, label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
   { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
   { path: MAIL_PATH, section: 'settings', label: 'mail:nav', icon: <MailOutlined />, testId: 'nav-mail', shows: (me) => switchesMail(me.role) },
   { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
@@ -152,6 +156,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const assigns = useAssignsSigners()
   const mailSwitch = useMailSwitch()
   const tasks = useMyTasks(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
+  // A 董事長's 自評彙整 waiting to be signed count with the 待簽 (Q174).
+  const summaries = useMySummaries(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
   const { pathname } = useLocation()
   const { token } = theme.useToken()
   // Read on the first render, so a phone does not flash the side menu.
@@ -165,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const visible = NAV.filter((n) => n.shows(me))
   const active = activeEntry(pathname)
   // Only 首頁 carries a count (我的待簽); the steps show none (使用者 2026-11-24).
-  const pending = tasks.data?.length ?? 0
+  const pending = (tasks.data?.length ?? 0) + waitingSummaries(summaries.data ?? []).length
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
   const isOff = (n: NavEntry) => n.path === MAIL_PATH && mailSwitch.data?.enabled === false
   const item = (n: NavEntry, numbered: boolean): ItemType => ({

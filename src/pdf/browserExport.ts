@@ -4,11 +4,14 @@
 import fontUrl from '@expo-google-fonts/noto-sans-tc/400Regular/NotoSansTC_400Regular.ttf?url'
 import type { AssessmentPdfSource } from '../api/assessmentPdf'
 import type { PdfCompany } from '../api/plants'
+import type { SummaryDetail } from '../api/summaryModel'
 import type { BlankAssessment } from '../domain/blankForm'
 import { safeFileName } from '../domain/fileName'
+import { summaryFileName } from '../domain/summary'
 import { renderAssessmentPdf } from './assessmentPdf'
 import groupLogoUrl from './assets/group-logo.png'
 import { PDF_FONT, type PdfEngine } from './engine'
+import { renderSummaryPdf } from './summaryPdf'
 
 let engine: Promise<PdfEngine> | null = null
 
@@ -132,4 +135,14 @@ export async function exportBlankForms(files: readonly BlankFormFile[]): Promise
     )
     download(bytes, file.fileName)
   }
+}
+
+/** Builds and downloads one plant's 自評彙整 (Q174) as it stands in `detail`. */
+export async function exportSummaryPdf(detail: SummaryDetail): Promise<void> {
+  const [pdfEngine, group, company] = await Promise.all([browserEngine(), dataUrl(groupLogoUrl), companyLogo(detail.company.logo_path)])
+  const bytes = await renderSummaryPdf(
+    { detail, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, logos: { group, company } },
+    pdfEngine,
+  )
+  download(bytes, summaryFileName(detail))
 }

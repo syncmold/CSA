@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext'
 import { AppShell } from '../components/AppShell'
 import { AssignmentReminder } from '../components/AssignmentReminder'
 import { MyAssessmentsCard } from '../components/MyAssessmentsCard'
+import { MySummariesCard } from '../components/MySummariesCard'
 import { PageHeader } from '../components/PageHeader'
 import { PlantProgressCard } from '../components/PlantProgressCard'
 import { ApprovalReminder } from '../components/tplmgmt/ApprovalReminder'
@@ -30,6 +31,8 @@ export function HomePage() {
       <PageHeader title={greeting} titleTestId="greeting" />
       <AssignmentReminder />
       <ApprovalReminder />
+      {/* A 董事長's 自評彙整 to sign (Q174); nothing for anyone else. */}
+      <MySummariesCard empId={employee?.emp_id} />
       {/* Laid out once the role is known, so a 稽核管理者's card does not start full width and then shrink. */}
       {!tracking.isLoading && (
         // Each card as tall as its own rows, as the mockup draws them.
