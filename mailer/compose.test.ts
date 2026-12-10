@@ -41,3 +41,77 @@ describe('通知信的主旨與內文', () => {
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt; 您好')
   })
 })
+
+describe('自評彙整、範本核定與截止日提醒（Q176）', () => {
+  const SUMMARY: MailFacts = {
+    ...FACTS, flow: 'summary', assessmentId: null, templateCode: null, templateName: null, stepName: null, dueDate: null,
+    conclusion: 'satisfied_except', actorName: '周主管',
+  }
+  const TEMPLATE: MailFacts = {
+    ...FACTS, flow: 'template', assessmentId: null, year: null, factoryCode: null, plantName: null, stepName: null, dueDate: null,
+    tplTemplateId: 't1', versionNo: 2, categoryComponent: 'control_activities', categoryCycle: '採購及付款循環', actorName: '許稽核',
+  }
+
+  it.each([
+    ['assessment', 'deadline', '自評表即將截止'],
+    ['summary', 'turn', '待簽核自評彙整'],
+    ['summary', 'returned', '退回自評彙整'],
+    ['summary', 'reminder', '催辦自評彙整'],
+    ['template', 'turn', '待核定自評範本'],
+    ['template', 'returned', '退回自評範本'],
+    ['template', 'reminder', '催辦自評範本'],
+  ] as const)('%s 的 %s 主旨是「%s」', (flow, kind, subject) => {
+    expect(composeMail({ ...FACTS, flow, kind }, 'https://x').subject).toBe(`【CSA 內控自評系統通知】${subject}`)
+  })
+
+  it('截止日提醒：自評表的表格，說幾天後截止（補寄的照實際天數），不加底色', () => {
+    const deadline = (daysLeft?: number | null) => composeMail({ ...FACTS, kind: 'deadline', dueDate: '2026-12-15', daysLeft }, 'https://x').html
+    const html = deadline(5)
+    expect(html).toContain('下面這份內控自評表將於 5 天後截止，目前仍在等候您處理')
+    expect(deadline(2)).toContain('將於 2 天後截止')
+    expect(deadline(0)).toContain('下面這份內控自評表今天截止，')
+    expect(deadline()).toContain('下面這份內控自評表即將截止，')
+    expect(html).toContain('2026-12-15')
+    expect(html).not.toContain('background:#ffdcdc')
+  })
+
+  it('催辦的那一句整句淡紅底，三種對象都一樣；其他種類沒有', () => {
+    for (const facts of [FACTS, SUMMARY, TEMPLATE]) {
+      expect(composeMail({ ...facts, kind: 'reminder' }, 'https://x').html).toMatch(/<p><span style="background:#ffdcdc">下面這份.+已滿 5 天.+<\/span><\/p>/)
+      expect(composeMail({ ...facts, kind: 'turn' }, 'https://x').html).not.toContain('#ffdcdc')
+    }
+  })
+
+  it('自評彙整：年度、廠區、整體結論、發出人，連到那一份；全廠區那一份寫「全廠區」', () => {
+    const { html } = composeMail(SUMMARY, 'https://csa.example.com')
+    for (const text of ['SY 台北總公司', '除下列事項外，尚屬滿意', '發出人', '周主管']) expect(html).toContain(text)
+    expect(html).not.toContain('目前關卡')
+    expect(html).toContain('<a href="https://csa.example.com/admin/summary/2026/SY">https://csa.example.com</a>')
+    const all = composeMail({ ...SUMMARY, allPlants: true, factoryCode: null, plantName: null }, 'https://csa.example.com').html
+    expect(all).toContain('全廠區')
+    // 其他廠區的彙整也只寫名稱（Q175）。
+    expect(composeMail({ ...SUMMARY, factoryCode: 'OTHER', plantName: '其他廠區' }, 'https://x').html).not.toContain('>OTHER')
+    expect(all).toContain('/admin/summary/2026/ALL"')
+  })
+
+  it('自評彙整被退回：退回原因在表格上面，寫退回人；催的是退回後的那一次也寫退回人', () => {
+    const { html } = composeMail({ ...SUMMARY, kind: 'returned', returnComment: '請補充', actorName: '林董' }, 'https://x')
+    expect(html.indexOf('退回原因：')).toBeLessThan(html.indexOf('<table'))
+    expect(html).toContain('退回人')
+    expect(html).not.toContain('發出人')
+    expect(composeMail({ ...SUMMARY, kind: 'reminder', afterReturn: true }, 'https://x').html).toContain('退回人')
+    expect(composeMail({ ...SUMMARY, kind: 'reminder' }, 'https://x').html).toContain('發出人')
+  })
+
+  it('範本核定：評估類別、範本、版本、送出人，連到那一版；要素類的評估類別是組成要素的名稱', () => {
+    const { html } = composeMail(TEMPLATE, 'https://csa.example.com')
+    for (const text of ['評估類別', '採購及付款循環', 'CA-01 採購及付款循環', '第 2 版', '送出人', '許稽核']) expect(html).toContain(text)
+    expect(html).toContain('<a href="https://csa.example.com/admin/template-mgmt/t1?no=2">')
+    expect(composeMail({ ...TEMPLATE, categoryComponent: 'risk_assessment', categoryCycle: null }, 'https://x').html).toContain('風險評估')
+    expect(composeMail({ ...TEMPLATE, kind: 'returned', returnComment: '單位不對' }, 'https://x').html).toContain('退回人')
+  })
+
+  it('沒有的組合（自評彙整的截止日提醒）直接丟錯，不寄說不清楚的信', () => {
+    expect(() => composeMail({ ...SUMMARY, kind: 'deadline' }, 'https://x')).toThrow('沒有這種通知信')
+  })
+})

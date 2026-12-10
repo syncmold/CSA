@@ -200,6 +200,10 @@ export const CARD_HEADER_STYLE: CSSProperties = { paddingInline: 'var(--csa-card
 export const ACCESS_CARD_STYLE: CSSProperties = { display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0, overflow: 'hidden' }
 /** The grey rows of 權限管理's 廠區管理員 cells: palette.bg (#f5f6f8) 5% darker (使用者 2026-11-23). */
 export const PLANT_STRIPE_BG = '#e9eaec'
+/** Every other row of a long, dense list (Email 通知's 寄送紀錄): just darker than white, lighter than a table's header. */
+export const ROW_STRIPE_BG = '#f7f8fa'
+/** On the page for a screen reader only: a count's unit, the name of a column of buttons. */
+export const VISUALLY_HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }
 export const ACCESS_CARD_BODY: CSSProperties ={ padding: 0, display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }
 
 /** A link-like button in a row of them (修改／刪除／移除): no padding of its own, the gap spaces them. */

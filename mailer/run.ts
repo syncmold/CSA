@@ -8,10 +8,13 @@
 //   4. 依寄信模式決定收件人：redirect＝全部寄到測試信箱、主旨標出原收件人；live＝向 OMS 查 Email（OMS 加上 Email 之前
 //      查不到，Q168 (3)）。測試信一律寄到測試信箱
 //   5. 一封一封寄；暫時失敗的等認領期（10 分鐘）過後再試（最多 MAX_ATTEMPTS 次），被拒的標成失敗；權杖中途失效就停下來
+//   6. 執行完記下時間與停下來的原因（mail_ran），「Email 通知」頁靠它知道寄信程式有沒有在跑（Q176）
+//
+// 一封信的對象是自評表的關卡、自評彙整或範本版本（flow，Q176）；內文怎麼寫在 compose.ts。
 //
 // 模式 off：不排催辦、不寄信，只保活通行證。
 
-import { composeMail, type MailKind } from './compose.ts'
+import { composeMail, type MailFacts, type MailFlow, type MailKind } from './compose.ts'
 import { GraphError, type OutgoingMail, type Tokens } from './graph.ts'
 
 export type MailMode = 'off' | 'redirect' | 'live'
@@ -40,6 +43,16 @@ export interface PendingMail {
   template_name: string | null
   step_name: string | null
   return_comment: string | null
+  /** 對象的種類與它的內容（自評彙整、範本版本才有值）；見 compose.ts 的 MailFacts。 */
+  flow: MailFlow
+  all_plants: boolean
+  conclusion: string | null
+  tpl_template_id: string | null
+  version_no: number | null
+  category_component: string | null
+  category_cycle: string | null
+  actor_name: string | null
+  after_return: boolean
 }
 
 export interface MailAuth {
@@ -60,6 +73,8 @@ export interface MailStore {
   saveAuth(refreshToken: string, at: Date): Promise<void>
   authFailed(message: string, at: Date): Promise<void>
   update(id: string, change: MailChange): Promise<void>
+  /** 記下這次執行完了，與停下來的原因。 */
+  ran(problem: MailProblem | null): Promise<void>
 }
 
 export interface MailChange {
@@ -109,6 +124,13 @@ const DAY = 86_400_000
 export const AUTH_RETRY_MS = 60 * 60_000
 
 export async function runMailer(deps: MailerDeps, settings: MailSettings): Promise<RunReport> {
+  const report = await run(deps, settings)
+  // 記不進去不影響這次的結果：頁面頂多晚一分鐘才知道它有在跑。整次執行丟錯（資料庫連不上）就不記，那正是停擺。
+  await deps.store.ran(report.problem).catch(() => undefined)
+  return report
+}
+
+async function run(deps: MailerDeps, settings: MailSettings): Promise<RunReport> {
   const { store } = deps
   const report: RunReport = { mode: settings.mode, authorized: false, reminders: 0, sent: 0, skipped: 0, retry: 0, failed: 0, refreshed: false, problem: null }
 
@@ -173,19 +195,16 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
       report.failed++
       continue
     }
-    const { subject, html } = composeMail({
-      kind: mail.kind,
-      recipientName: mail.recipient_name,
-      assessmentId: mail.assessment_id,
-      year: mail.year,
-      dueDate: mail.due_date,
-      factoryCode: mail.factory_code,
-      plantName: mail.plant_name,
-      templateCode: mail.template_code,
-      templateName: mail.template_name,
-      stepName: mail.step_name,
-      returnComment: mail.return_comment,
-    }, settings.siteUrl)
+    let subject: string
+    let html: string
+    try {
+      ;({ subject, html } = composeMail(factsOf(mail, deps.now()), settings.siteUrl))
+    } catch {
+      // 這一版不認得的通知種類：標成失敗，其他的照寄。
+      await store.update(mail.id, { status: 'failed', attempts: mail.attempts + 1, last_error: 'unknown_kind' })
+      report.failed++
+      continue
+    }
     try {
       await deps.send(accessToken, { to: target.to, subject: target.subjectPrefix + subject, html })
     } catch (e) {
@@ -211,6 +230,40 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
     report.sent++
   }
   return report
+}
+
+/** 台北時間的今天到那一天還有幾天（日曆天數）；沒有日期就是 null。 */
+export function daysUntil(day: string | null, now: Date): number | null {
+  if (!day) return null
+  const today = new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10)
+  const days = Math.round((Date.parse(day) - Date.parse(today)) / DAY)
+  return Number.isNaN(days) ? null : days
+}
+
+function factsOf(mail: PendingMail, now: Date): MailFacts {
+  return {
+    kind: mail.kind,
+    flow: mail.flow,
+    recipientName: mail.recipient_name,
+    assessmentId: mail.assessment_id,
+    year: mail.year,
+    dueDate: mail.due_date,
+    daysLeft: daysUntil(mail.due_date, now),
+    factoryCode: mail.factory_code,
+    plantName: mail.plant_name,
+    templateCode: mail.template_code,
+    templateName: mail.template_name,
+    stepName: mail.step_name,
+    returnComment: mail.return_comment,
+    allPlants: mail.all_plants,
+    conclusion: mail.conclusion,
+    tplTemplateId: mail.tpl_template_id,
+    versionNo: mail.version_no,
+    categoryComponent: mail.category_component,
+    categoryCycle: mail.category_cycle,
+    actorName: mail.actor_name,
+    afterReturn: mail.after_return,
+  }
 }
 
 async function recordSent(store: MailStore, mail: PendingMail, at: Date): Promise<boolean> {

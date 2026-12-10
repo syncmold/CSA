@@ -74,7 +74,7 @@ export function restMailStore(env: MailEnv, fetchImpl: typeof fetch = fetch): Ma
       return Number(await call('rpc/mail_enqueue_reminders', { method: 'POST', body: {} })) || 0
     },
     async claim(limit) {
-      return ((await call('rpc/mail_claim', { method: 'POST', body: { p_limit: limit } })) ?? []) as PendingMail[]
+      return ((await call('rpc/mail_claim', { method: 'POST', body: { p_limit: limit, p_all: true } })) ?? []) as PendingMail[]
     },
     async release(ids) {
       if (ids.length > 0) await patch(`mail_outbox?id=in.(${ids.join(',')})`, { claimed_at: null })
@@ -91,6 +91,9 @@ export function restMailStore(env: MailEnv, fetchImpl: typeof fetch = fetch): Ma
     },
     async update(id, change: MailChange) {
       await patch(`mail_outbox?id=eq.${encodeURIComponent(id)}`, change)
+    },
+    async ran(problem) {
+      await call('rpc/mail_ran', { method: 'POST', body: { p_problem: problem } })
     },
   }
 }

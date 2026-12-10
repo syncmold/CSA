@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GraphError, type OutgoingMail } from './graph.ts'
-import { BATCH, MAX_ATTEMPTS, mailModeOf, runMailer, type MailAuth, type MailChange, type MailerDeps, type MailSettings, type PendingMail } from './run.ts'
+import { BATCH, daysUntil, MAX_ATTEMPTS, mailModeOf, runMailer, type MailAuth, type MailChange, type MailerDeps, type MailSettings, type PendingMail } from './run.ts'
 
 const NOW = new Date('2026-12-09T08:00:00Z')
 const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString()
@@ -9,7 +9,9 @@ function mail(id: string, over: Partial<PendingMail> = {}): PendingMail {
   return {
     id, kind: 'turn', recipient_emp_id: `E${id}`, recipient_name: `人${id}`, attempts: 0, still_waiting: true,
     assessment_id: `A${id}`, year: 2026, due_date: '2026-12-31', factory_code: 'SY', plant_name: '台北總公司',
-    template_code: 'CA-01', template_name: '採購及付款循環', step_name: '自行檢查人員', return_comment: null, ...over,
+    template_code: 'CA-01', template_name: '採購及付款循環', step_name: '自行檢查人員', return_comment: null,
+    flow: 'assessment', all_plants: false, conclusion: null, tpl_template_id: null, version_no: null, category_component: null, category_cycle: null,
+    actor_name: null, after_return: false, ...over,
   }
 }
 
@@ -21,6 +23,8 @@ interface Fake {
   auth: (MailAuth & { last_error?: string }) | null
   claimedLimit: number[]
   remindersCalled: number
+  /** 每次執行完記下的原因。 */
+  ran: (string | null)[]
 }
 
 function fake(options: {
@@ -31,7 +35,7 @@ function fake(options: {
   emails?: (ids: string[]) => Promise<Map<string, string | null>>
 } = {}): Fake {
   const f: Fake = {
-    updates: new Map(), released: [], sent: [], claimedLimit: [], remindersCalled: 0,
+    updates: new Map(), released: [], sent: [], claimedLimit: [], remindersCalled: 0, ran: [],
     auth: options.auth === undefined ? { refresh_token: 'rt-old', refreshed_at: daysAgo(1), last_error_at: null } : options.auth,
     deps: undefined as unknown as MailerDeps,
   }
@@ -44,6 +48,7 @@ function fake(options: {
       async saveAuth(refreshToken, at) { f.auth = { refresh_token: refreshToken, refreshed_at: at.toISOString(), last_error_at: null } },
       async authFailed(message, at) { f.auth = { ...f.auth!, last_error: message, last_error_at: at.toISOString() } },
       async update(id, change) { f.updates.set(id, { ...f.updates.get(id), ...change }) },
+      async ran(problem) { f.ran.push(problem) },
     },
     refresh: options.refresh ?? (async () => ({ accessToken: 'at', refreshToken: 'rt-new', account: null, accountNames: [] })),
     async send(_token, m) {
@@ -230,5 +235,49 @@ describe('失敗時信不會不見', () => {
     await runMailer(f.deps, { ...REDIRECT, testAddress: '' })
     expect(f.updates.get('1')).toMatchObject({ status: 'failed', last_error: 'no_test_address' })
     expect(f.sent).toEqual([])
+  })
+})
+
+describe('執行紀錄與新的通知種類（Q176）', () => {
+  it('每次執行完記一次，帶停下來的原因；沒事就是 null', async () => {
+    const ok = fake({ pending: [mail('1')] })
+    await runMailer(ok.deps, REDIRECT)
+    expect(ok.ran).toEqual([null])
+    const none = fake({ pending: [mail('1')], auth: null })
+    await runMailer(none.deps, REDIRECT)
+    expect(none.ran).toEqual(['not_authorized'])
+  })
+
+  it('記不進去不影響這次的結果', async () => {
+    const f = fake({ pending: [mail('1')] })
+    f.deps.store.ran = async () => { throw new Error('db down') }
+    expect(await runMailer(f.deps, REDIRECT)).toMatchObject({ sent: 1, problem: null })
+  })
+
+  it('到截止日還有幾天：照台北時間的日期算', () => {
+    expect(daysUntil('2026-12-15', new Date('2026-12-10T03:00:00Z'))).toBe(5)
+    // 台北已經是 12-11（UTC 還在 12-10）。
+    expect(daysUntil('2026-12-15', new Date('2026-12-10T16:30:00Z'))).toBe(4)
+    expect(daysUntil('2026-12-10', new Date('2026-12-10T03:00:00Z'))).toBe(0)
+    expect(daysUntil(null, new Date())).toBeNull()
+  })
+
+  it('自評彙整與範本核定的信照對象寫主旨', async () => {
+    const f = fake({ pending: [
+      mail('1', { flow: 'summary', assessment_id: null, step_name: null, conclusion: 'satisfied', actor_name: '周主管' }),
+      mail('2', { flow: 'template', kind: 'returned', assessment_id: null, tpl_template_id: 't1', version_no: 2, return_comment: '單位不對', after_return: true }),
+      mail('3', { kind: 'deadline' }),
+    ] })
+    await runMailer(f.deps, LIVE)
+    expect(f.sent.map((m) => m.subject)).toEqual([
+      '【CSA 內控自評系統通知】待簽核自評彙整', '【CSA 內控自評系統通知】退回自評範本', '【CSA 內控自評系統通知】自評表即將截止',
+    ])
+  })
+
+  it('這一版不認得的組合：那一封標成失敗（unknown_kind），其他的照寄', async () => {
+    const f = fake({ pending: [mail('1', { flow: 'summary', kind: 'deadline' }), mail('2')] })
+    const report = await runMailer(f.deps, REDIRECT)
+    expect(f.updates.get('1')).toMatchObject({ status: 'failed', last_error: 'unknown_kind' })
+    expect(report).toMatchObject({ sent: 1, failed: 1 })
   })
 })

@@ -10,7 +10,9 @@ import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
 import { useAuth } from '../auth/AuthContext'
 import { actsAsAuditAdmin, managesAccess, readsSettings, switchesMail } from '../domain/access'
+import { flagIsUrgent, mailFlagText, mailNavFlag, type MailNavFlag } from '../domain/mail'
 import { env } from '../env'
+import { useMailHealth } from '../hooks/useMailMonitor'
 import { useMailSwitch } from '../hooks/useMailSwitch'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useAssignsSigners, useMyAuditRole, useSeesTracking } from '../hooks/useMyAuditRole'
@@ -18,7 +20,7 @@ import { useMyTasks } from '../hooks/useMyTasks'
 import { useMySummaries } from '../hooks/useSummary'
 import { waitingSummaries } from '../domain/summary'
 import { useSiderCollapsed } from '../hooks/useSiderCollapsed'
-import { INK, PAGE_CHROME_Z, palette, textSize } from '../theme'
+import { INK, PAGE_CHROME_Z, palette, textSize, VISUALLY_HIDDEN } from '../theme'
 import { AccountMenu } from './AccountMenu'
 
 /** Space around the page content, in px (useFillToBottom keeps the same gap below a stretched card). */
@@ -43,7 +45,6 @@ const PENDING_COUNT_STALE_MS = 5 * 60_000
 /** The rule between the menu's parts: as dark as the menu's edge, with room above and below (antd's is faint and tight). */
 const SECTION_RULE = { type: 'divider', style: { margin: '8px', borderColor: palette.border } } as const
 
-const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const
 
 /**
  * The menu's parts, top to bottom, each after a thin rule (Q124 (3)): 首頁; the steps of sending the forms out
@@ -86,7 +87,10 @@ const settingsReader = (me: Me) => readsSettings(me.role)
 /** 稽核管理者 and 系統維護員 (Q122). */
 const accessManager = (me: Me) => managesAccess(me.role)
 
-/** Email 通知 (Q173): its entry says 「已關閉」 while the mails are off, so nobody forgets to turn them back on. */
+/**
+ * Email 通知 (Q173, Q176): its entry says what is wrong with the mails (異常, how many failed, the 密碼 about to expire), so a
+ * 系統維護員 sees it from any page; else 「已關閉」 while the mails are off, so nobody forgets to turn them back on.
+ */
 const MAIL_PATH = '/admin/mail'
 
 /**
@@ -108,6 +112,9 @@ const NAV: readonly NavEntry[] = [
   { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
 ]
 const HOME = NAV[0]!
+
+/** The mails are not arriving (red), or something to see to in time (orange). */
+const flagInk = (flag: MailNavFlag) => INK[flagIsUrgent(flag) ? 'red' : 'orange'].color
 
 /**
  * A 發出表單 step's number in place of its icon: a square with the app's 4px corners, purple on pale purple, and solid
@@ -155,6 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tracking = useSeesTracking()
   const assigns = useAssignsSigners()
   const mailSwitch = useMailSwitch()
+  const mailHealth = useMailHealth()
   const tasks = useMyTasks(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
   // A 董事長's 自評彙整 waiting to be signed count with the 待簽 (Q174).
   const summaries = useMySummaries(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
@@ -173,21 +181,22 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Only 首頁 carries a count (我的待簽); the steps show none (使用者 2026-11-24).
   const pending = (tasks.data?.length ?? 0) + waitingSummaries(summaries.data ?? []).length
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
-  const isOff = (n: NavEntry) => n.path === MAIL_PATH && mailSwitch.data?.enabled === false
+  const mailFlag = mailNavFlag(mailHealth.data, mailSwitch.data?.enabled)
+  const flagOf = (n: NavEntry) => (n.path === MAIL_PATH ? mailFlag : null)
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the
     // dot drops 12px to the glyph's corner; at the box's top the menu item, which hides its overflow, cut it in half.
-    icon: numbered && n.step ? <StepNumber step={n.step} on={n === active} /> : collapsed && (countOf(n) > 0 || isOff(n)) ? <Badge dot color={isOff(n) ? INK.orange.color : undefined} offset={[2, 12]}>{n.icon}</Badge> : n.icon,
+    icon: numbered && n.step ? <StepNumber step={n.step} on={n === active} /> : collapsed && (countOf(n) > 0 || flagOf(n)) ? <Badge dot color={flagOf(n) ? flagInk(flagOf(n)!) : undefined} offset={[2, 12]}>{n.icon}</Badge> : n.icon,
     label: (
       <Link to={n.path} data-testid={n.testId} onClick={() => setMenuOpen(false)}>
         <Flex justify="space-between" align="center" gap={8}>
           <span style={{ fontWeight: n === active ? 500 : undefined }}>
             {t(n.label)}
           </span>
-          {isOff(n) && (
-            <span data-testid="nav-mail-off" style={{ fontSize: textSize(12), fontWeight: 400, color: INK.orange.color }}>
-              {t('mail:off')}
+          {flagOf(n) && (
+            <span data-testid={flagOf(n)!.kind === 'off' ? 'nav-mail-off' : 'nav-mail-flag'} style={{ fontSize: textSize(12), fontWeight: 400, color: flagInk(flagOf(n)!) }}>
+              {mailFlagText(t, flagOf(n)!)}
             </span>
           )}
           {countOf(n) > 0 && (

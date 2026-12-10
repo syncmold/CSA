@@ -7,7 +7,8 @@
 //   CSA_MAIL_MODE                     off／redirect／live（預設 redirect：全部寄到測試信箱）
 //   CSA_MAIL_TEST_TO                  測試信箱：redirect 模式的收件人，也是 mail-test 的收件人
 // 步驟：
-//   mail            設定寄信程式的 secrets、部署 Edge Function csa-mail、排程每 1 分鐘執行一次（pg_cron＋pg_net），試叫一次
+//   mail            設定寄信程式的 secrets、部署 Edge Function csa-mail、排程每 1 分鐘執行一次（pg_cron＋pg_net），試叫一次；
+//                   用戶端密碼的到期日抄進資料庫，給「Email 通知」頁提醒（Q176）。改了 mailer/ 的程式也要重跑這一步
 //   mail-authorize  一次性授權：開瀏覽器讓部門帳號登入並同意，長期通行證直接寫進資料庫（不顯示、不存檔）。第一次授權＝
 //                   Email 通知上線：在那之前資料庫不排信（Q168 (6)）
 //   mail-test       排一封測試信寄到 CSA_MAIL_TEST_TO，馬上執行一次並顯示結果（每年發起前做一次，Q168 (2)）
@@ -112,6 +113,13 @@ export function mailSteps(ctx) {
         const command = `select net.http_post(url := ${literal(functionUrl)}, headers := jsonb_build_object('Content-Type', 'application/json', 'x-csa-mail-key', ${literal(key)}), body := '{}'::jsonb, timeout_milliseconds := 120000)`
         await c.query('select cron.schedule($1, $2, $3)', [CRON_JOB, CRON_SCHEDULE, command])
         await c.query('select cron.schedule($1, $2, $3)', [CRON_LOG_JOB, '20 19 * * *', "delete from cron.job_run_details where start_time < now() - interval '7 days'"])
+        // 「Email 通知」頁的到期提醒看這一格；設定檔沒寫或寫錯就清掉（warnSecretExpiry 已經說過了）。
+        const at = config.MS_CLIENT_SECRET_EXPIRES ?? ''
+        const expires = /^\d{4}-\d{2}-\d{2}$/.test(at) && !Number.isNaN(Date.parse(at)) ? at : null
+        await c.query(
+          'insert into public.mail_health (id, secret_expires_on) values (1, $1) on conflict (id) do update set secret_expires_on = excluded.secret_expires_on',
+          [expires],
+        )
       })
       console.log(`  排程 ${CRON_JOB}：${CRON_SCHEDULE}`)
 
@@ -203,6 +211,8 @@ export function mailSteps(ctx) {
           console.log(`  授權：${auth.account ?? '（帳號不明）'}，${fmt(auth.authorized_at)} 授權，通行證最後更新 ${fmt(auth.refreshed_at)}`)
           if (auth.last_error) console.warn(`  ✗ 最近一次失敗 ${fmt(auth.last_error_at)}：${auth.last_error}`)
         }
+        const health = (await c.query('select ran_at, problem from public.mail_health')).rows[0]
+        console.log(`  寄信程式：${health?.ran_at ? `最後執行 ${fmt(health.ran_at)}${health.problem ? `（${health.problem}）` : ''}` : '還沒有執行紀錄'}`)
         const off = (await c.query('select changed_at from public.mail_switch where not enabled')).rows[0]
         if (off) console.log(`  自動寄信：網站上已關閉（${fmt(off.changed_at)}），通知信都不寄`)
         const counts = (await c.query(

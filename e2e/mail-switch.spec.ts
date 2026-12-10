@@ -5,6 +5,11 @@ import { signInAsAuditAdmin } from './support/mockSession'
 // is off. Who may read and change it, and that nothing is sent meanwhile, is the database's job
 // (tests/db/mail_notifications.rls.test.ts).
 
+const HEALTHY = {
+  launched: true, auth_ok: true, auth_failed_at: null, ran_at: new Date().toISOString(), stalled: false, secret_expires_on: '2028-12-09', secret_days_left: 730,
+  failed: 0, pending: 0,
+}
+
 /** A database with one switch; returns the values it was set to. */
 async function mockApi(page: Page, role: 'system_maintainer' | 'audit_admin') {
   const sets: boolean[] = []
@@ -14,6 +19,8 @@ async function mockApi(page: Page, role: 'system_maintainer' | 'audit_admin') {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/employee_ref')) return route.fulfill({ json: [{ audit_role: role, viewer_plant_ids: [] }] })
     if (path.endsWith('/rpc/mail_switch_state')) return route.fulfill({ json: role === 'system_maintainer' ? [row] : [] })
+    // The rest of the page (Q176, e2e/mail-monitor.spec.ts): all well, no mails yet.
+    if (path.endsWith('/rpc/mail_health_state')) return route.fulfill({ json: role === 'system_maintainer' ? [HEALTHY] : [] })
     if (path.endsWith('/rpc/set_mail_switch')) {
       const { p_enabled } = route.request().postDataJSON() as { p_enabled: boolean }
       sets.push(p_enabled)

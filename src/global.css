@@ -160,3 +160,14 @@ html {
   width: 1px;
   background: var(--csa-step-line);
 }
+
+/*
+ * Email 通知's 寄送紀錄 (Q176): inside a csa-access-scroll box, every other row a pale grey so a long, dense list reads
+ * across (使用者 2026-11-23: 條紋); the row under the mouse still shows.
+ */
+.csa-access-scroll .ant-table-wrapper .ant-table .ant-table-tbody > tr.csa-row-stripe > td {
+  background: var(--csa-stripe-bg);
+}
+.csa-access-scroll .ant-table-wrapper .ant-table .ant-table-tbody > tr.csa-row-stripe:hover > td {
+  background: var(--csa-stripe-hover-bg);
+}
