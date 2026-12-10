@@ -4,6 +4,7 @@ import type { TFunction } from 'i18next'
 import type { PickerRow } from '../../exchange/core'
 import type { LookedUpPerson } from '../api/people'
 import { bringIn } from './people'
+import { plantCodeName } from './plantChoice'
 import type {
   AccessMember, AccessSettings, AccessSnapshot, AuditAdminChange, ChangeAction, ChangeLogRow, CoordinatorChange, RemovalImpactRow,
 } from '../api/accessModel'
@@ -256,7 +257,7 @@ export function takeovers(empId: string, plantIds: string[], members: AccessMemb
 }
 
 /** 「FQ 福清富群」 */
-export const plantText = (p: Pick<Plant, 'factory_code' | 'name'>) => `${p.factory_code} ${p.name}`
+export const plantText = (p: Pick<Plant, 'factory_code' | 'name'>) => plantCodeName(p.factory_code, p.name)
 
 /** 「FQ 福清富群」 by 廠區代碼, or just the code when the plant master no longer has it. */
 export function plantLabel(code: string, plants: Plant[]): string {

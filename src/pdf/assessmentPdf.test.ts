@@ -205,6 +205,16 @@ describe('整體結論', () => {
   }, 30_000)
 })
 
+describe('備註（其他廠區的年度備註）', () => {
+  it('prints the plant’s note for the 年度 between the 整體結論 and the 簽核欄, and nothing without one', async () => {
+    const text = signaturePage(await render(pdfInput({ plantNote: ' 甲公司(SAMOA)、乙公司(BVI) ' }))).lines.join('\n')
+    expect(text).toContain('備註：甲公司(SAMOA)、乙公司(BVI)')
+    expect(text.indexOf('備註：甲公司')).toBeGreaterThan(text.indexOf('供應商評估頻率不足'))
+    expect(text.indexOf('備註：甲公司')).toBeLessThan(text.indexOf('稽核室覆核'))
+    expect(signaturePage(await render()).lines.join('\n')).not.toContain('備註：')
+  }, 30_000)
+})
+
 describe('簽核欄', () => {
   it('lays out the 廠區端 and 稽核室覆核 rows right to left like the paper, headed by the 關卡 names', async () => {
     const page = signaturePage(await render())

@@ -1,4 +1,5 @@
 import { FilePdfOutlined } from '@ant-design/icons'
+import { plantCodeName } from '../domain/plantChoice'
 import { useIsMutating } from '@tanstack/react-query'
 import { Alert, App, Button, Checkbox, Flex, Input, Modal, Radio, Select, Spin } from 'antd'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -460,7 +461,7 @@ function BlankFormDialog({ request, versionNo, ownCodes, beforeExport, onClose }
   const [picked, setPlantId] = useState(plants[0]?.id)
   // The list follows 範本選用 while the dialog is open: a plant that left it falls back to the first.
   const plantId = plants.some((p) => p.id === picked) ? picked : plants[0]?.id
-  const label = (p: Plant) => `${p.factory_code} ${p.name}`
+  const label = (p: Plant) => plantCodeName(p.factory_code, p.name)
   const chosen = scope === 'all' ? plants : plants.filter((p) => p.id === plantId)
 
   const ok = async () => {

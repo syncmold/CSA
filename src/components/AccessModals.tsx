@@ -1,6 +1,7 @@
 import {
   Alert, Button, Checkbox, Collapse, Descriptions, Flex, Form, Input, List, Modal, Radio, Select, Space, Spin, Tag, Typography, type ButtonProps,
 } from 'antd'
+import { plantCodeName, shownPlantCode } from '../domain/plantChoice'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccessMember, AccessSettings, AddResult } from '../api/access'
@@ -421,7 +422,8 @@ function PlantBoxes({
             const other = runner(p.id)
             return (
               <Checkbox key={p.id} value={p.id} data-testid={`${testId}-${p.factory_code}`}>
-                <span style={{ fontWeight: 600, color: disabled ? undefined : palette.primary }}>{p.factory_code}</span> {p.name}
+                {shownPlantCode(p.factory_code, p.name) && <><span style={{ fontWeight: 600, color: disabled ? undefined : palette.primary }}>{p.factory_code}</span>{' '}</>}
+                {p.name}
                 {other && (
                   <Typography.Text type="secondary" style={{ marginInlineStart: 6, fontSize: textSize(12) }}>
                     {t('rights.runBy', { name: other.name ?? other.emp_id })}
@@ -546,7 +548,7 @@ export function RemoveMemberModal({
                         {t(kind === 'route' ? 'impactRouteStep' : 'impactStep', {
                           year: r.year,
                           template: `${r.template_code} ${r.template_name}`,
-                          plant: `${r.factory_code} ${r.plant_name}`,
+                          plant: plantCodeName(r.factory_code, r.plant_name),
                           position: r.step_position,
                           step: r.step_name,
                         })}

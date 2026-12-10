@@ -7,6 +7,7 @@ import {
   closedCount, currentStepLabel, daysAtStep, DWELL_THRESHOLDS, dwellLevel, plantLabel, signerLabel, templateLabel, taipeiDate, trackingQueue,
   type PlantQueue, type QueueItem, type TrackingMatrix,
 } from '../domain/tracking'
+import { shownPlantCode } from '../domain/plantChoice'
 import { HEAT_SHADES, palette, textSize, TRACKING } from '../theme'
 import { NO_WRAP } from './tableColumns'
 
@@ -64,7 +65,8 @@ export function TrackingQueueList({ matrix }: { matrix: TrackingMatrix }) {
               onToggle={() => setOpen({ ...open, [id]: !open[id] })}
               label={
                 <span title={plantLabel(p.plant)}>
-                  <span style={{ fontWeight: 600 }}>{code}</span>　{p.plant.plant_name}
+                  {shownPlantCode(code, p.plant.plant_name) && <><span style={{ fontWeight: 600 }}>{code}</span>　</>}
+                  {p.plant.plant_name}
                 </span>
               }
               end={<PlantCounts queue={p} />}

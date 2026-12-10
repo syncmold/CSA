@@ -12,6 +12,14 @@
   "issuedOpen": "{{year}} · issued (in sign-off)",
   "issuedClosed": "{{year}} · issued (closed)",
   "listTitle": "{{plant}} · {{count}} assessment templates",
+  "note": {
+    "label": "Offshore companies assessed in {{year}}",
+    "placeholder": "Which offshore companies assess themselves this year",
+    "hint": "Printed under the overall conclusion on the {{year}} assessment PDFs.",
+    "save": "Save",
+    "saved": "Note saved",
+    "empty": "(not filled in yet)"
+  },
   "expandAll": "Expand all",
   "collapseAll": "Collapse all",
   "noTemplates": "{{plant}} has no assessment templates chosen for the next launch yet; choose them under Template choice in Assessment templates first.",

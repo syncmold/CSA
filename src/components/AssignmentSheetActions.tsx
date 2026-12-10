@@ -1,4 +1,5 @@
 import { DownloadOutlined, UploadOutlined } from '@ant-design/icons'
+import { plantCodeName, plantShort } from '../domain/plantChoice'
 import type { TFunction } from 'i18next'
 import { Alert, Button, Checkbox, Flex, Modal, Spin, Table, Typography } from 'antd'
 import { useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
@@ -223,7 +224,7 @@ function ImportReview({
       footer={
         <Flex wrap justify="space-between" align="center" gap={10}>
           <span style={{ color: palette.textTertiary, fontSize: textSize(13), textAlign: 'start', flex: '1 1 300px' }} data-testid="import-foot">
-            {stopped ? t('sheet.review.footStopped', { plant: plant.factoryCode }) : t(k(plant, 'sheet.review.foot'))}
+            {stopped ? t('sheet.review.footStopped', { plant: shortName(plant) }) : t(k(plant, 'sheet.review.foot'))}
           </span>
           <Flex gap={8}>
             <Button onClick={onClose} data-testid="import-close">
@@ -257,10 +258,14 @@ function ImportReview({
   )
 }
 
-const plantName = (plant: PagePlant) => `${plant.factoryCode} ${plant.plantName}`
+const plantName = (plant: PagePlant) => plantCodeName(plant.factoryCode, plant.plantName)
 /** The key of what is said differently on 下次發出 (the 簽核流程, Q147): the same key ending in Next. */
 const k = (plant: PagePlant, key: string) => (plant.next ? `${key}Next` : key)
-const claimText = (claim: { factoryCode: string; year: number }) => `${claim.factoryCode}｜${claim.year}`
+/** How the messages name the page's plant: its code, 其他廠區 by its name (Q175). */
+const shortName = (plant: PagePlant) => plantShort(plant.factoryCode, plant.plantName)
+/** The plant a file says it is of: the page's own as the page names it, another's by its code. */
+const claimPlant = (claim: { factoryCode: string }, plant: PagePlant) => (claim.factoryCode === plant.factoryCode ? shortName(plant) : claim.factoryCode)
+const claimText = (claim: { factoryCode: string; year: number }, plant: PagePlant) => `${claimPlant(claim, plant)}｜${claim.year}`
 
 type Mark = 'ok' | 'bad' | 'warn' | 'skip' | 'pending'
 const MARK: Record<Mark, { icon: ReactNode; ink: Ink | null }> = {
@@ -275,7 +280,7 @@ const MARK: Record<Mark, { icon: ReactNode; ink: Ink | null }> = {
 function Checks({ review, plant }: { review: Review; plant: PagePlant }) {
   const { t } = useTranslation('assignment')
   const { check, oms } = review
-  const vars = { plant: plant.factoryCode, year: plant.year }
+  const vars = { plant: shortName(plant), year: plant.year }
   const rows: { mark: Mark; text: string }[] = [1, 2, 3].map((n) => {
     if (check.stop !== null && n > check.stop) return { mark: 'skip', text: t('sheet.checks.skipped') }
     if (check.stop === n) return { mark: 'bad', text: stopSummary(t, check, plant) }
@@ -333,16 +338,16 @@ const claimOf = (claim: FileClaim) => claim.system ?? claim.title
 function stopSummary(t: T, check: Exclude<SheetCheck, { stop: null }>, plant: PagePlant): string {
   if (check.stop === 1) {
     const claim = claimOf(check.claim)
-    return claim ? t(k(plant, 'sheet.checks.bad1'), { file: claimText(claim), plant: plant.factoryCode, year: plant.year }) : t('sheet.checks.notOurs')
+    return claim ? t(k(plant, 'sheet.checks.bad1'), { file: claimText(claim, plant), plant: shortName(plant), year: plant.year }) : t('sheet.checks.notOurs')
   }
   if (check.stop === 2) return t('sheet.checks.bad2', { count: check.missing.length + check.unknown.length + check.unnamed.length + (check.expired ? 1 : 0) })
-  return t(k(plant, 'sheet.checks.bad3'), { count: check.rows.length, plant: plant.factoryCode, year: plant.year })
+  return t(k(plant, 'sheet.checks.bad3'), { count: check.rows.length, plant: shortName(plant), year: plant.year })
 }
 
 /** Why the file stops, item by item, and what to do: 整份不匯入. */
 function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>; plant: PagePlant }) {
   const { t } = useTranslation('assignment')
-  const vars = { plant: plant.factoryCode, year: plant.year }
+  const vars = { plant: shortName(plant), year: plant.year }
   let title: string
   let items: string[]
   let fix: string
@@ -355,11 +360,11 @@ function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>;
       fix = t('sheet.stop.notOursFix')
     } else {
       title = claim.factoryCode !== plant.factoryCode
-        ? t('sheet.stop.otherPlantTitle', { file: claim.factoryCode, plant: plant.factoryCode })
+        ? t('sheet.stop.otherPlantTitle', { file: claimPlant(claim, plant), plant: shortName(plant) })
         : t(k(plant, 'sheet.stop.otherYearTitle'), { file: claim.year, year: plant.year })
-      items = claimText(row1) === claimText(system)
-        ? [t('sheet.stop.fileBoth', { claim: claimText(system) })]
-        : [t('sheet.stop.fileRow1', { claim: claimText(row1) }), t('sheet.stop.fileSystem', { claim: claimText(system) })]
+      items = claimText(row1, plant) === claimText(system, plant)
+        ? [t('sheet.stop.fileBoth', { claim: claimText(system, plant) })]
+        : [t('sheet.stop.fileRow1', { claim: claimText(row1, plant) }), t('sheet.stop.fileSystem', { claim: claimText(system, plant) })]
       items.push(t(k(plant, 'sheet.stop.importingTo'), { plant: plantName(plant), year: plant.year }))
       fix = t('sheet.stop.otherFix', vars)
     }
@@ -406,7 +411,7 @@ function NotIssuedBox({ rows, plant }: { rows: { row: number; label: string }[];
   const ink = INK.orange
   return (
     <Flex vertical gap={6} style={{ background: ink.background, border: `1px solid ${ink.border}`, borderRadius: palette.radius, padding: '10px 14px' }} data-testid="import-not-issued">
-      <strong style={{ color: ink.color, fontSize: textSize(15) }}>{t(k(plant, 'sheet.notIssued.title'), { count: rows.length, plant: plant.factoryCode })}</strong>
+      <strong style={{ color: ink.color, fontSize: textSize(15) }}>{t(k(plant, 'sheet.notIssued.title'), { count: rows.length, plant: shortName(plant) })}</strong>
       <ul style={{ margin: 0, paddingInlineStart: '1.3em', color: palette.text }}>
         {rows.map((r) => (
           <li key={r.row}>{t('sheet.stop.row', { row: r.row, label: r.label })}</li>
@@ -440,7 +445,7 @@ function Tag({ ink, children }: { ink: Ink; children: ReactNode }) {
 function People({ plan, plant, confirmed, onConfirm }: { plan: ImportPlan; plant: PagePlant; confirmed: boolean; onConfirm: (on: boolean) => void }) {
   const { t } = useTranslation('assignment')
   const [filter, setFilter] = useState<Filter>('all')
-  const vars = { plant: plant.factoryCode }
+  const vars = { plant: shortName(plant) }
   const total = plan.people.length
   const simple = plan.people.filter(nothingToPointOut).length
   const noCsaInk: Ink = plan.csaRequired ? 'red' : 'orange'

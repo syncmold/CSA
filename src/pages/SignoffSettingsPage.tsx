@@ -9,13 +9,14 @@ import { ChoiceBar } from '../components/ChoiceBar'
 import { Field } from '../components/Field'
 import { PageHeader } from '../components/PageHeader'
 import { HEAD_HEIGHT, plantText } from '../components/signoff/layout'
+import { PlantYearNote } from '../components/signoff/PlantYearNote'
 import { NoRoutePanel, RoutePanel } from '../components/signoff/RoutePanel'
 import { TemplateList } from '../components/signoff/TemplateList'
 import { actsAsAuditAdmin, readsSettings } from '../domain/access'
 import { assignmentYears, formEntry, parseAssignmentYear, type AssignmentYear } from '../domain/assignment'
 import { formSheetEntry, routeSheetEntry } from '../domain/assignmentSheet'
 import { errorText } from '../domain/errors'
-import { plantLabel } from '../domain/plantChoice'
+import { OTHER_PLANT, plantLabel } from '../domain/plantChoice'
 import { settingsRows } from '../domain/signoffSettings'
 import { useApprovalRoutes } from '../hooks/useApprovalRoutes'
 import { useAssignablePlants, useAssignmentForms, useAssignmentRoutes } from '../hooks/useAssignment'
@@ -172,6 +173,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
           heading={tAssign('forms')}
           factoryCode={chosen.factory_code}
           canChange={isAuditAdmin}
+          listNote={chosen.factory_code === OTHER_PLANT && <PlantYearNote key={`${chosen.id}:${year}`} plant={chosen} year={year} />}
           headHeight={HEAD_HEIGHT}
           // As on 下次發出: the 指派表 is with the signers it fills in, in the header over them.
           detailActions={
@@ -242,6 +244,8 @@ function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant;
       <Col xs={24} xl={8}>
         <TemplateList
           title={t('listTitle', { plant: label, count: rows.length })}
+          // 其他廠區: which 境外公司 the 年度 about to be launched covers.
+          note={plant.factory_code === OTHER_PLANT && <PlantYearNote key={sheetYear} plant={plant} year={sheetYear} />}
           // A 廠區管理員 reads only the 自評範本 that have a route (plant_next_templates): an empty list is the 稽核室's to fill.
           emptyText={t(readsSettings(rights.role) ? 'noTemplates' : 'noRoutes', { plant: label })}
           rows={rows}

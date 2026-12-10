@@ -156,6 +156,17 @@ describe('checkSheet', () => {
       expect(check).toEqual({ stop: 1, claim: { title: { factoryCode: 'SY', year: 2026 }, system: { factoryCode: 'SY', year: 2026 } } })
     })
 
+    it('takes 其他廠區’s file, whose row 1 has no 廠區代碼, and the one made while it still had it (「OTHER 其他廠區」)', async () => {
+      const offshore = { factoryCode: 'OTHER', plantName: '其他廠區', year: 2026 }
+      const sheets = await readWorkbook(await assignmentWorkbook(assignmentSheet(offshore, offshore.year, forms(), NOW)))
+      expect(String(main(sheets)[0]![0])).toMatch(/^其他廠區｜2026 年度 指派表/)
+      expect(checkSheet(sheets, offshore, forms()).stop).toBeNull()
+      main(sheets)[0]![0] = 'OTHER 其他廠區｜2026 年度 指派表'
+      expect(checkSheet(sheets, offshore, forms()).stop).toBeNull()
+      // Still another plant's file anywhere else.
+      expect(checkSheet(sheets, PLANT, forms()).stop).toBe(1)
+    })
+
     it("stops another 年度's file", async () => {
       expect(checkSheet(await downloaded(), { ...PLANT, year: 2027 }, forms()).stop).toBe(1)
     })

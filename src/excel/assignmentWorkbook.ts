@@ -2,6 +2,7 @@
 // and reads an uploaded one back as plain rows. What write-excel-file has no option for is done by its "features",
 // which edit the generated XML: the 系統資料 sheet very hidden (only a macro can show it), the sheets protected, and only the 工號 cells left unlocked.
 // The protection has no password: it only stops slips, the checks on import are what count.
+import { plantCodeName, plantShort, shownPlantCode } from '../domain/plantChoice'
 import readXlsxFile from 'read-excel-file/universal'
 import writeXlsxFile, { type Cell, type CellObject, type Feature, type SheetData } from 'write-excel-file/universal'
 import {
@@ -94,14 +95,14 @@ function mainSheet(sheet: AssignmentSheet): SheetData {
  * 簽核流程 by the plant's 廠區管理員 or a 稽核主管; once the forms are out only a 稽核主管 imports.
  */
 function guideSheet(sheet: AssignmentSheet): SheetData {
-  const plant = `${sheet.factoryCode} ${sheet.plantName}`
+  const plant = plantCodeName(sheet.factoryCode, sheet.plantName)
   return [
     `${plant}｜${sheet.year} 年度 指派表${sheet.next ? '（下次發出）' : ''}：填寫說明`,
     '',
     sheet.next
       ? '1. 每一列是一張自評表（一個題庫的簽核流程，發出時照這裡的人發出）；每個自評單位有兩格：「自行檢查人員」和「部門主管」，最右邊是這張表的「廠區經理人」。'
       : '1. 每一列是一張自評表；每個自評單位有兩格：「自行檢查人員」和「部門主管」，最右邊是這張表的「廠區經理人」。',
-    `2. 黃色格子填工號（例如 ${sheet.factoryCode}0001）。一格只填一位。工號格是文字格式，開頭的 0 不會不見。已經有工號的格子是目前指派的人，可以改。`,
+    `2. 黃色格子填工號（例如 ${shownPlantCode(sheet.factoryCode, sheet.plantName) || 'SY'}0001）。一格只填一位。工號格是文字格式，開頭的 0 不會不見。已經有工號的格子是目前指派的人，可以改。`,
     '3. 灰色「—」的格子表示這張表沒有這個單位，不用填。',
     '4. 「要素類」是控制環境、風險評估、資訊與溝通、監督（A～D）：每張表由一個單位填整張，請填該單位的自行檢查人員與部門主管。',
     '5. 「待指定單位」是題庫還沒指定由哪個單位填的部分，請填實際負責的人。',
@@ -163,8 +164,9 @@ export function assignmentWorkbook(sheet: AssignmentSheet): Promise<Blob> {
   ).toBlob()
 }
 
-/** `SY_指派表_2026.xlsx` (分派表 before Q151; the file name is never read on import). */
-export const workbookName = (sheet: Pick<AssignmentSheet, 'factoryCode' | 'year'>) => `${sheet.factoryCode}_指派表_${sheet.year}.xlsx`
+/** `SY_指派表_2026.xlsx`, 其他廠區 by its name (分派表 before Q151; the file name is never read on import). */
+export const workbookName = (sheet: Pick<AssignmentSheet, 'factoryCode' | 'plantName' | 'year'>) =>
+  `${plantShort(sheet.factoryCode, sheet.plantName)}_指派表_${sheet.year}.xlsx`
 
 /** Every sheet of an uploaded file as rows of values; throws when it is not an .xlsx. */
 export async function readWorkbook(file: Blob): Promise<RawSheet[]> {

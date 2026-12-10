@@ -96,6 +96,7 @@ export async function exportAssessmentPdf(source: AssessmentPdfSource, withSigne
       signoffs: source.signoffs,
       changes: source.changes,
       companyName: source.company.name,
+      plantNote: source.plantNote,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       withSignedAt,
       logos: { group, company },

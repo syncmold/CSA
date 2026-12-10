@@ -5,6 +5,7 @@ import type { ColumnsType } from 'antd/es/table'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { plantCodeName } from '../domain/plantChoice'
 import type { AssessmentRecord, RecordScope } from '../api/records'
 import { useAuth } from '../auth/AuthContext'
 import { AppShell } from '../components/AppShell'
@@ -290,7 +291,7 @@ function GroupHeading({ line, folding }: { line: Extract<RecordLine, { kind: 'ye
   const year = line.kind === 'year'
   const name = year
     ? t('yearHeading', { year: line.group.year, count: group.count })
-    : t('plantHeading', { code: line.group.factoryCode, name: line.group.plantName, count: group.count })
+    : t('plantHeading', { plant: plantCodeName(line.group.factoryCode, line.group.plantName), count: group.count })
   return (
     <button
       type="button"

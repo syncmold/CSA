@@ -1,4 +1,5 @@
 import { Button, Flex } from 'antd'
+import { plantCodeName } from '../domain/plantChoice'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import type { AssignmentTodo, Vacancy } from '../api/assignment'
@@ -56,7 +57,7 @@ export function AssignmentReminder() {
     >
       <Flex vertical gap={2}>
         <span style={{ fontWeight: 500 }}>
-          {t(row.kind === 'route' ? 'reminderRoutes' : 'reminder', { plant: `${row.factory_code} ${row.plant_name}`, year: row.year, count: row.forms })}
+          {t(row.kind === 'route' ? 'reminderRoutes' : 'reminder', { plant: plantCodeName(row.factory_code, row.plant_name), year: row.year, count: row.forms })}
         </span>
         <VacancyList vacancies={vacanciesOf(row)} />
       </Flex>

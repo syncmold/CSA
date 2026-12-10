@@ -1,6 +1,7 @@
 import { Alert, Breadcrumb, message, Spin } from 'antd'
 import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { shownPlantCode } from '../domain/plantChoice'
 import type { Violation } from '../api/answerModel'
 import { Link, useParams } from 'react-router'
 import { AnswerSheet, type ApproveViolations } from '../components/AnswerSheet'
@@ -96,7 +97,7 @@ export function AssessmentPage() {
               testId="assessment-info"
               items={[
                 { key: 'year', label: t('assessments.year'), children: a.annual_cycle.year },
-                { key: 'plant', label: t('assessments.plant'), children: `${a.plant.name}（${a.plant.factory_code}）` },
+                { key: 'plant', label: t('assessments.plant'), children: shownPlantCode(a.plant.factory_code, a.plant.name) ? `${a.plant.name}（${a.plant.factory_code}）` : a.plant.name },
                 { key: 'due', label: t('assessments.dueDate'), children: a.annual_cycle.due_date },
                 {
                   key: 'status',

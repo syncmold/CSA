@@ -19,6 +19,8 @@ describe('通知信的主旨與內文', () => {
   it('輪到簽核：內文有廠區、範本與關卡、自評表連結與請勿回覆', () => {
     const { html } = composeMail(FACTS, 'https://csa.example.com/')
     expect(html).toContain('SY 台北總公司')
+    // 其他廠區只寫名稱，不帶代碼 OTHER（Q175）。
+    expect(composeMail({ ...FACTS, factoryCode: 'OTHER', plantName: '其他廠區' }, 'https://x').html).not.toContain('OTHER')
     expect(html).toContain('CA-01 採購及付款循環')
     expect(html).toContain('部門主管')
     expect(html).toContain('請前往 <a href="https://csa.example.com/assessments/a1">https://csa.example.com</a> 查看。')

@@ -2,6 +2,7 @@ import { BankOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Flex, Input, Modal, Popconfirm, Select, Typography, type ButtonProps } from 'antd'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { shownPlantCode } from '../domain/plantChoice'
 import type { AccessMember } from '../api/access'
 import type { Plant } from '../api/plants'
 import { accessWriteError, linksTaipeiAudit, mayRunPlant, personLabel, plantById, plantRoster, plantText, type PlantRoster } from '../domain/access'
@@ -161,7 +162,9 @@ function PlantCell({ roster: { plant, coordinator, viewers }, striped, onClick }
       style={{ ...CELL_STYLE, '--csa-plant-cell-bg': striped ? PLANT_STRIPE_BG : palette.surface } as CSSProperties}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-        <span style={{ ...CODE_STYLE, background: striped ? palette.surface : palette.tableHeaderBg }}>{plant.factory_code}</span>
+        {shownPlantCode(plant.factory_code, plant.name) && (
+          <span style={{ ...CODE_STYLE, background: striped ? palette.surface : palette.tableHeaderBg }}>{plant.factory_code}</span>
+        )}
         <span style={{ ...ONE_LINE, flex: '1 1 0', fontSize: textSize(12), lineHeight: '20px', color: palette.textSecondary }}>{plant.name}</span>
       </span>
       <span style={{ ...ONE_LINE, color: coordinator ? undefined : INK.orange.color, lineHeight: '20px' }} data-testid="access-plant-coordinator">

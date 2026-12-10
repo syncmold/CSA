@@ -51,6 +51,8 @@ describe('assignmentWorkbook', () => {
       ['列', '自評表編號', '自評單位（、分隔）'], [4, 'SY-01', '業務單位'], [5, 'SY-02', '採購單位'],
     ])
     expect(workbookName(SHEET)).toBe('SY_指派表_2026.xlsx')
+    // 其他廠區: by its name, its code OTHER is not shown (Q175).
+    expect(workbookName({ factoryCode: 'OTHER', plantName: '其他廠區', year: 2026 })).toBe('其他廠區_指派表_2026.xlsx')
   })
 
   it('says 下次發出 after the title and in 填寫說明 for the routes, with the same cells and 系統資料 columns', async () => {

@@ -7,6 +7,7 @@ import {
   cellLines, cellRows, closedCount, columnHeader, columnLabel, daysAtStep, dwellLabel, heatLevel, plantLabel, singleAssessment, templateLabel,
   type HeatLevel, type TrackingCell, type TrackingColumn, type TrackingMatrix,
 } from '../domain/tracking'
+import { shownPlantCode } from '../domain/plantChoice'
 import { HEAT_SHADES, palette, textSize } from '../theme'
 
 /** The card's padding (TrackingPage): the first and last columns keep it, so the table runs to the card's edges. */
@@ -155,7 +156,8 @@ export function TrackingHeatmap({ matrix, expanded, onToggleExpanded }: Tracking
             {matrix.plants.map((p) => (
               <tr key={p.id} style={{ height: 38 }}>
                 <th scope="row" title={plantLabel(p)} style={{ ...PLANT, ...ROW_CELL, fontWeight: 400, background: palette.surface }}>
-                  <span style={{ fontWeight: 600 }}>{p.factory_code}</span>　{p.plant_name}
+                  {shownPlantCode(p.factory_code, p.plant_name) && <><span style={{ fontWeight: 600 }}>{p.factory_code}</span>　</>}
+                  {p.plant_name}
                 </th>
                 {shown.map(({ column, i }) => (
                   <td key={column.key} style={{ ...ROW_CELL, ...groupEdge(column), padding: column.kind === 'form' ? '2px 1px' : 2 }}>

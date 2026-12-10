@@ -12,6 +12,14 @@
   "issuedOpen": "{{year}} 年度・已發出（簽核中）",
   "issuedClosed": "{{year}} 年度・已發出（已結案）",
   "listTitle": "{{plant}}・{{count}} 份自評範本",
+  "note": {
+    "label": "{{year}} 年度自評的境外公司",
+    "placeholder": "寫下這個年度是哪些境外公司做自評",
+    "hint": "會印在 {{year}} 年度自評表 PDF 的整體結論下方。",
+    "save": "儲存",
+    "saved": "備註已儲存",
+    "empty": "（尚未填寫）"
+  },
   "expandAll": "全部展開",
   "collapseAll": "全部收合",
   "noTemplates": "{{plant}} 下次發起還沒有選用的自評範本，先到自評範本管理的「範本選用」選定。",

@@ -16,16 +16,18 @@ export interface AssessmentPdfSource {
   /** The 答案修改紀錄 the exporter may see (RLS, as for the answers; Q155). */
   changes: AnswerChange[]
   company: PdfCompany
+  /** The plant's 備註 for the 自評表's 年度 (其他廠區), null when it has none. */
+  plantNote: string | null
 }
 
 type Company = AssessmentPdfSource['company']
 
 /**
- * One read of the 自評表 with its company, one of its 簽核歷程 and one of its 答案修改紀錄; null when RLS hides it (or it
+ * One read of the 自評表 with its company, one of its 簽核歷程, one of its 答案修改紀錄 and one of its plant's 年度備註; null when RLS hides it (or it
  * does not exist).
  */
 export async function readAssessmentPdfSource(client: SupabaseClient, id: string): Promise<AssessmentPdfSource | null> {
-  const [row, signoffs, changes] = await Promise.all([
+  const [row, signoffs, changes, note] = await Promise.all([
     client
       .from('assessment')
       .select(`${ASSESSMENT_TREE},${ASSESSMENT_COMPANY}`)
@@ -33,10 +35,12 @@ export async function readAssessmentPdfSource(client: SupabaseClient, id: string
       .maybeSingle<Assessment & { pdf_company: { company: Company } }>(),
     client.from('assessment_signoff').select(SIGNOFF_COLUMNS).eq('assessment_id', id).order('signed_at').order('serial_no'),
     client.from('assessment_answer_change').select(ANSWER_CHANGE_COLUMNS).eq('assessment_id', id).order('changed_at').order('id'),
+    client.rpc('assessment_plant_note', { p_assessment_id: id }),
   ])
   if (row.error) throw row.error
   if (signoffs.error) throw signoffs.error
   if (changes.error) throw changes.error
+  if (note.error) throw note.error
   if (!row.data) return null
   const { pdf_company, ...assessment } = row.data
   return {
@@ -44,5 +48,6 @@ export async function readAssessmentPdfSource(client: SupabaseClient, id: string
     signoffs: signoffs.data as unknown as Signoff[],
     changes: changes.data as unknown as AnswerChange[],
     company: pdf_company.company,
+    plantNote: (note.data as string | null) ?? null,
   }
 }

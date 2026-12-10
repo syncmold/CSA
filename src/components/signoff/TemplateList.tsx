@@ -1,6 +1,6 @@
 import { CaretDownOutlined, CaretRightOutlined } from '@ant-design/icons'
 import { Button, Card, Flex, Tooltip } from 'antd'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { modifiedAt, modifiedBy } from '../../domain/lastModified'
 import { countStates, settingsGroups, type SettingsRow, type SettingsState, type StateKind } from '../../domain/signoffSettings'
@@ -22,15 +22,18 @@ export function StateMark({ state }: { state: SettingsState }) {
 /**
  * 簽核設定's left column (Q159 (2)): the plant's 自評範本 under their 組成要素, folded until opened, each with its state; the
  * counts of each state at the top. `chosenId` is the 自評範本 whose route the right column shows; its group starts open.
+ * `note` goes right under the title (其他廠區's 年度備註).
  */
 export function TemplateList({
   title,
+  note,
   emptyText,
   rows,
   chosenId,
   onChoose,
 }: {
   title: string
+  note?: ReactNode
   emptyText: string
   rows: SettingsRow[]
   chosenId: string | null
@@ -69,6 +72,7 @@ export function TemplateList({
       }
       data-testid="signoff-list"
     >
+      {note}
       {rows.length === 0 ? (
         <div style={{ padding: 16, color: palette.textTertiary }} data-testid="signoff-no-templates">
           {emptyText}

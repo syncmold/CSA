@@ -4,6 +4,7 @@
 import type { TFunction } from 'i18next'
 import type { TemplateComponent } from '../api/templates'
 import type { TrackingRow, TrackingTemplate } from '../api/trackingQuery'
+import { OTHER_PLANT, plantCodeName } from './plantChoice'
 import { formatSigner, stepLabel } from './signoff'
 import { COMPONENTS, componentKey } from './templates'
 
@@ -43,7 +44,7 @@ export interface PlantOption {
 type RowPlace = Pick<TrackingRow, 'plant_id' | 'factory_code' | 'plant_name'>
 
 /** 「代碼 名稱」, a 廠區 filter option. */
-export const plantOptionLabel = (p: PlantOption) => `${p.factory_code} ${p.name}`
+export const plantOptionLabel = (p: PlantOption) => plantCodeName(p.factory_code, p.name)
 
 /** Each 廠區 among the rows once, in the database's order. */
 export function plantOptions(rows: RowPlace[]): PlantOption[] {
@@ -550,7 +551,7 @@ export function trackingSheets(matrix: TrackingMatrix, t: TFunction): TrackingSh
 
 /** 「公司 廠區（代碼）」, the matrix's row header. */
 export const plantLabel = (p: Pick<PlantRow, 'company_name' | 'plant_name' | 'factory_code'>) =>
-  `${p.company_name} ${p.plant_name}（${p.factory_code}）`
+  p.factory_code === OTHER_PLANT ? p.plant_name : `${p.company_name} ${p.plant_name}（${p.factory_code}）`
 
 function memo<K extends object, V>(compute: (key: K) => V): (key: K) => V {
   const seen = new WeakMap<K, V>()

@@ -3,7 +3,8 @@
 /**
  * CSA 自己的廠區「其他廠區」（Q139）：OMS 沒有的單位（samoa）掛在這裡。OMS 沒有屬於它的員工：分派和別的廠區一樣，從表上
  * 排過的人選或輸入工號（#218），匯入分派表的比對在這個廠區找得到的在職人員都算對得上。代碼寫在這裡、20261208000000 的
- * migration 與 exchange/omsChannel.ts 的 ANY_PLANT_CODES（exchange 不引用 app 的程式），改名要三處一起改。
+ * migration、exchange/omsChannel.ts 的 ANY_PLANT_CODES 與 mailer/compose.ts 的 OTHER_PLANT（exchange 與寄信程式不引用 app 的
+ * 程式），改名要四處一起改。
  */
 export const OTHER_PLANT = 'OTHER'
 
@@ -25,7 +26,21 @@ export function pickPlant(options: readonly PlantOption[], requested: string | n
   return options[0]?.key ?? null
 }
 
-/** 廠區按鈕與清單上方那一行的寫法：「GT 敬得(觀音)」；沒有名稱的只寫代碼，沒有代碼的只寫名稱。 */
+/**
+ * 廠區在畫面、PDF 與檔名上的寫法：「GT 敬得(觀音)」；沒有名稱的只寫代碼，沒有代碼的只寫名稱。其他廠區只寫名稱：它的
+ * 代碼 OTHER 是 CSA 自己編的，不給人看（使用者 2026-12-10）。每一處都用這個寫法，不要自己拼。
+ */
+export function plantCodeName(code: string, name: string): string {
+  if (code === OTHER_PLANT && name) return name
+  return [code, name].filter(Boolean).join(' ')
+}
+
+/** 代碼和名稱分開擺的地方（粗體代碼＋名稱）要不要寫代碼：其他廠區不寫，回空字串。 */
+export const shownPlantCode = (code: string, name: string): string => (code === OTHER_PLANT && name ? '' : code)
+
+/** 句子或檔名裡只用代碼稱呼廠區的地方（「匯入到 SY」、`SY_指派表_2026.xlsx`）：其他廠區用名稱。 */
+export const plantShort = (code: string, name: string): string => shownPlantCode(code, name) || name
+
 export function plantLabel(option: PlantOption): string {
-  return [option.code, option.name].filter(Boolean).join(' ')
+  return plantCodeName(option.code, option.name)
 }

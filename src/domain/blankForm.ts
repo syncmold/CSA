@@ -4,6 +4,7 @@ import type { Assessment } from '../api/assessments'
 import type { TemplateLayout } from '../api/templates'
 import type { PlantElementUnitRow, PlantPerPointRow, PlantUnitRow, SectionRow } from '../api/templateVersions'
 import { safeFileName } from './fileName'
+import { plantCodeName } from './plantChoice'
 
 /** What the PDF is made from (the PdfAssessment of the 自評表 PDF), with nothing answered and no 關卡. */
 export type BlankAssessment = Pick<
@@ -104,5 +105,5 @@ export function blankAssessment(input: BlankAssessmentInput): BlankAssessment {
  * downloaded; the plant as the menus write it (「SY 台北總公司」), so 「VN Syncmold Vietnam」 does not run together.
  */
 export function blankFormFileName(year: number, plant: { factory_code: string; name: string }, template: { code: string; name: string }): string {
-  return safeFileName(`${year}_${plant.factory_code} ${plant.name}_${template.code}_${template.name}_空白表單.pdf`)
+  return safeFileName(`${year}_${plantCodeName(plant.factory_code, plant.name)}_${template.code}_${template.name}_空白表單.pdf`)
 }

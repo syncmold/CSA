@@ -32,6 +32,7 @@ export function EntriesAndBranches({
   factoryCode,
   canChange,
   detailActions,
+  listNote,
   headHeight,
 }: {
   entries: Entry[]
@@ -39,6 +40,8 @@ export function EntriesAndBranches({
   factoryCode: string
   canChange: boolean
   detailActions?: ReactNode
+  /** Right under the list's heading (其他廠區's 年度備註). */
+  listNote?: ReactNode
   headHeight: number
 }) {
   const { t } = useTranslation('assignment')
@@ -68,6 +71,7 @@ export function EntriesAndBranches({
               {t('tabs.all', { count: entries.length })}
             </TabButton>
           </Flex>
+          {listNote}
           <Flex vertical data-testid="assignment-forms">
             {listed.map((entry, i) => (
               <EntryRow key={entry.id} entry={entry} chosen={entry.id === chosen?.id} last={i === listed.length - 1} onChoose={() => setChosenId(entry.id)} />

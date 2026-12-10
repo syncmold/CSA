@@ -44,6 +44,8 @@ export type PdfAssessment = Pick<
 export interface AssessmentPdfInput {
   assessment: PdfAssessment
   companyName: string
+  /** The plant's 備註 for the 年度 (其他廠區: which 境外公司 assessed themselves), printed under the 整體結論. */
+  plantNote?: string | null
   /** The whole 簽核歷程, voided sign-offs included. */
   signoffs: Signoff[]
   /** The 答案修改紀錄 the exporter may see (Q155); printed only with `withSignedAt`. */
@@ -446,6 +448,7 @@ export function assessmentDocument(input: AssessmentPdfInput): TDocumentDefiniti
         // The 整體結論 may run onto the next page; the 簽核欄 rows (廠區端, 稽核室覆核) move together, never split.
         stack: [
           conclusionBox(a),
+          ...(input.plantNote?.trim() ? [{ text: `備註：${input.plantNote.trim()}`, margin: [4, 6, 4, 0] as [number, number, number, number] }] : []),
           ...(input.blank ? [] : [{ stack: signatureSection(a, input.signoffs, input.timeZone, input.withSignedAt), unbreakable: true }]),
         ],
         pageBreak: 'before',

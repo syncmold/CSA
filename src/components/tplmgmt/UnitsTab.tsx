@@ -1,4 +1,5 @@
 import { ExclamationCircleFilled, InfoCircleOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import { plantCodeName, shownPlantCode } from '../../domain/plantChoice'
 import { Alert, App, Button, Checkbox, Drawer, Flex, Popover, Segmented, Select, Spin } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -195,7 +196,7 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
                     type="button"
                     className={n > 0 ? 'tpl-pill tpl-plant-pill tpl-has-own' : 'tpl-pill tpl-plant-pill'}
                     aria-pressed={p.id === plant!.id}
-                    title={n > 0 ? t('units.ownTitle', { plant: `${p.factory_code} ${p.name}`, n }) : `${p.factory_code} ${p.name}`}
+                    title={n > 0 ? t('units.ownTitle', { plant: plantCodeName(p.factory_code, p.name), n }) : plantCodeName(p.factory_code, p.name)}
                     onClick={() => setPlant(p.id)}
                     data-testid={`tpl-units-plant-${p.factory_code}`}
                   >
@@ -746,7 +747,8 @@ function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, ca
           return (
             <tr key={p.id} data-testid="tpl-units-plant-row">
               <td>
-                <b>{p.factory_code}</b> {p.name}
+                {shownPlantCode(p.factory_code, p.name) && <><b>{p.factory_code}</b>{' '}</>}
+                {p.name}
               </td>
               <td>{defaultUnitId ? <Chips ids={[defaultUnitId]} units={units} /> : <span className="tpl-usame" style={SMALL}>{t('detail.elementUnitNone')}</span>}</td>
               <td>

@@ -33,7 +33,7 @@
   },
   "assessment": "{{code}} {{name}}",
   "yearHeading": "{{year}} 年度　{{count}} 張",
-  "plantHeading": "{{code}} {{name}}　{{count}} 張",
+  "plantHeading": "{{plant}}　{{count}} 張",
   "meta": {
     "inProgress": "簽核中 {{count}}",
     "closed": "已結案 {{count}}",

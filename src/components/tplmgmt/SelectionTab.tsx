@@ -358,7 +358,7 @@ function PickDialog({ year, picking, current, templates, plantsUsing, onClose }:
     >
       <dl className="tpl-pick-facts" style={{ fontSize: textSize(13) }}>
         <div><dt>{t('year')}</dt><dd>{t('yearOption', { year })}</dd></div>
-        <div><dt>{t('selection.plant')}</dt><dd>{picking.plant.factory_code} {picking.plant.name}</dd></div>
+        <div><dt>{t('selection.plant')}</dt><dd>{plantOptionLabel(picking.plant)}</dd></div>
         <div><dt>{t('selection.category')}</dt><dd>{category}</dd></div>
       </dl>
       <div className="tpl-pick-box">

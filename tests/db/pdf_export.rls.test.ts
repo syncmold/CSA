@@ -97,6 +97,32 @@ describe('公司 Logo', () => {
   })
 })
 
+describe('廠區的年度備註（其他廠區）', () => {
+  const note = (client: SupabaseClient) => client.rpc('plant_year_note', { p_plant_id: ID.plant, p_year: YEAR })
+  const setNote = (client: SupabaseClient, text: string) => client.rpc('set_plant_year_note', { p_plant_id: ID.plant, p_year: YEAR, p_note: text })
+
+  it('is written by a 稽核主管 and read with the 自評表 of that plant and 年度; a 簽核人 cannot write it', async () => {
+    expect((await setNote(await as(EMP.checker), '我寫的')).error?.code).toBe('42501')
+    expect((await setNote(await as(EMP.auditAdmin), '  甲公司、乙公司  ')).error).toBeNull()
+    expect((await note(await as(EMP.checker))).data).toBe('甲公司、乙公司')
+    expect((await readAssessmentPdfSource(await as(EMP.checker), assessmentId))?.plantNote).toBe('甲公司、乙公司')
+    // Another 年度 has its own.
+    expect((await (await as(EMP.checker)).rpc('plant_year_note', { p_plant_id: ID.plant, p_year: YEAR + 1 })).data).toBeNull()
+  })
+
+  it('gives the note to nobody who cannot see the 自評表, and the table to nobody', async () => {
+    const outsider = await as(EMP.outsider)
+    expect((await outsider.rpc('assessment_plant_note', { p_assessment_id: assessmentId })).data).toBeNull()
+    expect((await outsider.from('plant_year_note').select('note')).error).not.toBeNull()
+  })
+
+  it('is cleared by saving it empty', async () => {
+    expect((await setNote(await as(EMP.auditAdmin), '   ')).error).toBeNull()
+    expect((await note(await as(EMP.auditAdmin))).data).toBeNull()
+    expect((await readAssessmentPdfSource(await as(EMP.checker), assessmentId))?.plantNote).toBeNull()
+  })
+})
+
 describe('誰能匯出', () => {
   it('gives nothing to someone not on the route, so the page says it cannot read the 自評表', async () => {
     expect(await readAssessmentPdfSource(await as(EMP.outsider), assessmentId)).toBeNull()

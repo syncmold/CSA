@@ -3,6 +3,7 @@
 // keep track of what is shown and checked and put the answers into words.
 import type { TFunction } from 'i18next'
 import type { Combo, DepartedSigner, LaunchCandidate, LaunchResult } from '../api/launch'
+import { plantCodeName } from './plantChoice'
 import { signoffPath } from './signoffSettings'
 import { stepLabel } from './signoff'
 
@@ -56,7 +57,7 @@ export interface PlantOption {
 
 /** 「FQ 福清富群」: how the page names a 廠區. */
 export function plantLabel(p: Pick<PlantOption, 'factory_code' | 'plant_name'>): string {
-  return `${p.factory_code} ${p.plant_name}`
+  return plantCodeName(p.factory_code, p.plant_name)
 }
 
 /**

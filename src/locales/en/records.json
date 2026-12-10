@@ -33,7 +33,7 @@
   },
   "assessment": "{{code}} {{name}}",
   "yearHeading": "{{year}} · {{count}}",
-  "plantHeading": "{{code}} {{name}} · {{count}}",
+  "plantHeading": "{{plant}} · {{count}}",
   "meta": {
     "inProgress": "{{count}} in sign-off",
     "closed": "{{count}} closed",
