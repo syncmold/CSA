@@ -21,12 +21,14 @@ describe('通知信的主旨與內文', () => {
     expect(html).toContain('SY 台北總公司')
     expect(html).toContain('CA-01 採購及付款循環')
     expect(html).toContain('部門主管')
-    expect(html).toContain('href="https://csa.example.com/assessments/a1"')
+    expect(html).toContain('請前往 <a href="https://csa.example.com/assessments/a1">https://csa.example.com</a> 查看。')
     expect(html).toContain('王小明 您好')
     expect(html).toContain('請勿直接回覆')
   })
 
   it('退回信附退回原因；催辦信說等了 5 天', () => {
+    const returned = composeMail({ ...FACTS, kind: 'returned', returnComment: '請補充' }, 'https://x').html
+    expect(returned.indexOf('退回原因：')).toBeLessThan(returned.indexOf('<table'))
     expect(composeMail({ ...FACTS, kind: 'returned', returnComment: '第 3 題\n請補充' }, 'https://x').html).toContain('退回原因：</b>第 3 題<br>請補充')
     expect(composeMail({ ...FACTS, kind: 'reminder' }, 'https://x').html).toContain('等候您處理已滿 5 天')
   })

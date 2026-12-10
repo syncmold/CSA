@@ -67,18 +67,20 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   const table = rows.length === 0 ? '' : `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:12px 0">${rows
     .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(k)}</td><td style="${cell};min-width:200px">${inCell(escapeHtml(String(v ?? '')))}</td></tr>`)
     .join('')}</table>`
+  // 退回原因是這封信的重點：放在表格上面、螢光黃底（2026-12-10 使用者決定）。
   const reason = m.kind === 'returned' && m.returnComment
-    ? `<p style="margin:12px 0"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</p>`
+    ? `<p style="margin:12px 0"><span style="background:#ffff00"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
     : ''
   const greeting = m.recipientName ? `${escapeHtml(m.recipientName)} 您好：` : '您好：'
-  // 按鈕做成一格有底色的表格：Outlook 不吃連結的 padding，直接寫在 <a> 上色塊會緊貼文字。
-  const button = `<table cellspacing="0" cellpadding="0" style="border-collapse:separate;margin:16px 0"><tr><td bgcolor="#6444b8" style="padding:8px 16px;background:#6444b8;border-radius:4px"><p style="margin:0;${FONT}"><a href="${escapeHtml(link)}" style="color:#fff;text-decoration:none">開啟 CSA 內控自評平台</a></p></td></tr></table>`
+  // 用一句文字帶連結，不做按鈕（2026-12-10 使用者決定）：Outlook 會把按鈕和上面的表格黏在一起。
+  // 看得到的是網站首頁的網址，點下去直接到那一張自評表。字比內文（14px）大 5%（使用者決定）。
+  const visit = `請前往 <a href="${escapeHtml(link)}">${escapeHtml(site)}</a> 查看。`
   const html = `<div style="${FONT};color:#222">
 <p>${greeting}</p>
 <p>${leadOf(m)}</p>
-${table}${reason}
-${button}
-<p style="color:#888;font-size:12px;margin-top:24px">此信由 CSA 內控自評平台自動寄出，請勿直接回覆。</p>
+${reason}${table}
+<p style="font-size:14.7px">${visit}</p>
+<p>本信由系統自動寄出，請勿直接回覆。</p>
 </div>`
   return { subject: `${PREFIX}${SUBJECTS[m.kind]}`, html }
 }
