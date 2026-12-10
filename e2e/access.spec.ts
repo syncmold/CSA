@@ -250,7 +250,7 @@ test('a 系統維護員 adds one 稽核主管 at a time: two pasted 工號 are r
 
 test('a 系統維護員 gets every page a 稽核主管 does, 年度發起 and 分派 included, and the 修改 of a 簽核流程 (Q129)', async ({ page }) => {
   await actAs(page, MAINT)
-  for (const shown of ['nav-home', 'nav-template-mgmt', 'nav-signoff-settings', 'nav-launch', 'nav-access', 'nav-records', 'nav-tracking']) {
+  for (const shown of ['nav-home', 'nav-template-mgmt', 'nav-signoff-settings', 'nav-launch', 'nav-access', 'nav-mail', 'nav-records', 'nav-tracking']) {
     await expect(page.getByTestId(shown), shown).toBeVisible()
   }
   // 自評範本管理 (Q165: in place of 題庫管理) opens for them, with its three tabs.

@@ -1,4 +1,4 @@
-// 通知信的主旨與內文（Q168 (5)）。🟡 暫定的簡單版：正式的字句與版面另外設計，到時只改這個檔。
+// 通知信的主旨與內文（Q168 (5)）。主旨已定案；🟡 內文是暫定的簡單版，之後只改這個檔。
 // 內文是 HTML，所有來自資料庫的字都先跳脫。不放 Email、不放附件；連結只到網站上的那一張自評表（要登入才看得到內容）。
 
 export type MailKind = 'turn' | 'returned' | 'reminder' | 'test'
@@ -17,7 +17,7 @@ export interface MailFacts {
   returnComment: string | null
 }
 
-const PREFIX = '[CSA 內控自評]'
+const PREFIX = '【CSA 內控自評系統通知】'
 
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -26,18 +26,14 @@ export function escapeHtml(text: string): string {
 /** 廠區照畫面的寫法：「SY 台北總公司」。 */
 const plantOf = (m: MailFacts) => [m.factoryCode, m.plantName].filter(Boolean).join(' ')
 
-function subjectOf(m: MailFacts): string {
-  const what = [plantOf(m), m.templateName].filter(Boolean).join(' ')
-  switch (m.kind) {
-    case 'turn':
-      return `${PREFIX} 輪到您處理：${what}（${m.stepName ?? ''}）`
-    case 'returned':
-      return `${PREFIX} 自評表已退回給您：${what}（${m.stepName ?? ''}）`
-    case 'reminder':
-      return `${PREFIX} 提醒：${what} 等候您處理已滿 5 天`
-    case 'test':
-      return `${PREFIX} 測試信`
-  }
+const FONT = "font-family:'Microsoft JhengHei',Arial,sans-serif;font-size:14px;line-height:1.6"
+
+/** 主旨由使用者定案（2026-12-10）：每種通知固定一句，是哪一張表看內文。 */
+const SUBJECTS: Record<MailKind, string> = {
+  turn: '待辦自評表',
+  returned: '退回自評表',
+  reminder: '催辦自評表',
+  test: '測試信',
 }
 
 function leadOf(m: MailFacts): string {
@@ -64,19 +60,25 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
     ['目前關卡', m.stepName],
     ['截止日', m.dueDate],
   ]
-  const table = rows.length === 0 ? '' : `<table style="border-collapse:collapse;margin:12px 0">${rows
-    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#666">${k}</td><td style="padding:4px 0">${escapeHtml(String(v ?? ''))}</td></tr>`)
+  // 像 Excel 的格線（2026-12-10 使用者定案）。格線與底色寫在每一格上：Outlook 不吃 <style>，也不一定吃 table 的邊框。
+  // 格子裡的字也要自己寫字體與段落間距：Outlook 的表格不繼承外層的，會變成細明體、每列撐得很高。
+  const cell = 'border:1px solid #bfbfbf;padding:6px 12px;text-align:left;vertical-align:top'
+  const inCell = (text: string) => `<p style="margin:0;${FONT}">${text}</p>`
+  const table = rows.length === 0 ? '' : `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:12px 0">${rows
+    .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(k)}</td><td style="${cell};min-width:200px">${inCell(escapeHtml(String(v ?? '')))}</td></tr>`)
     .join('')}</table>`
   const reason = m.kind === 'returned' && m.returnComment
     ? `<p style="margin:12px 0"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</p>`
     : ''
   const greeting = m.recipientName ? `${escapeHtml(m.recipientName)} 您好：` : '您好：'
-  const html = `<div style="font-family:'Microsoft JhengHei',Arial,sans-serif;font-size:14px;color:#222;line-height:1.6">
+  // 按鈕做成一格有底色的表格：Outlook 不吃連結的 padding，直接寫在 <a> 上色塊會緊貼文字。
+  const button = `<table cellspacing="0" cellpadding="0" style="border-collapse:separate;margin:16px 0"><tr><td bgcolor="#6444b8" style="padding:8px 16px;background:#6444b8;border-radius:4px"><p style="margin:0;${FONT}"><a href="${escapeHtml(link)}" style="color:#fff;text-decoration:none">開啟 CSA 內控自評平台</a></p></td></tr></table>`
+  const html = `<div style="${FONT};color:#222">
 <p>${greeting}</p>
 <p>${leadOf(m)}</p>
 ${table}${reason}
-<p><a href="${escapeHtml(link)}" style="display:inline-block;padding:8px 16px;background:#6444b8;color:#fff;text-decoration:none;border-radius:4px">開啟 CSA 內控自評平台</a></p>
+${button}
 <p style="color:#888;font-size:12px;margin-top:24px">此信由 CSA 內控自評平台自動寄出，請勿直接回覆。</p>
 </div>`
-  return { subject: subjectOf(m), html }
+  return { subject: `${PREFIX}${SUBJECTS[m.kind]}`, html }
 }

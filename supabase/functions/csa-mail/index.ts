@@ -1,4 +1,4 @@
-// 寄信程式的 Edge Function（Q168，#254）：資料庫的排程（pg_cron＋pg_net，部署指令設定）每 5 分鐘 POST 一次。
+// 寄信程式的 Edge Function（Q168，#254）：資料庫的排程（pg_cron＋pg_net，部署指令設定）每 1 分鐘 POST 一次。
 // 只認排程帶的鑰匙（x-csa-mail-key，由 CSA_JWT_SECRET 推出，見 mailer/deps.ts 的 cronKey）；回應只有這次的件數，
 // 不含任何人的資料。寄信的邏輯都在 mailer/，這裡只是外殼，日後搬到地端時換掉這個檔即可（Q168 (8)）。
 // Deployed with --no-verify-jwt: the caller is the database's scheduler, not a signed-in user.

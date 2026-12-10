@@ -1,0 +1,14 @@
+{
+  "nav": "Email notifications",
+  "switch": "Automatic emails",
+  "on": "On",
+  "off": "Off",
+  "onSays": "Signers get an email when it is their turn, when a form is returned to them, and after 5 days of waiting.",
+  "offSays": "No notification emails are sent. Notifications missed while this is off are not sent later.",
+  "offTitle": "Turn off automatic emails?",
+  "offConsequence": "No notification emails will be sent. Notifications missed while this is off are not sent when you turn it back on.",
+  "offConfirm": "Turn off",
+  "cancel": "Cancel",
+  "changed": "Last changed: {{at}}, {{who}}",
+  "maintainerOnly": "Only a system maintainer can turn email notifications on or off."
+}

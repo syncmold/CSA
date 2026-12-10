@@ -5,6 +5,7 @@ import { AssessmentPage } from './pages/AssessmentPage'
 import { HomePage } from './pages/HomePage'
 import { LaunchPage } from './pages/LaunchPage'
 import { LoginPage } from './pages/LoginPage'
+import { MailPage } from './pages/MailPage'
 import { RecordsPage } from './pages/RecordsPage'
 import { RouteToSignoffSettings, ToSignoffSettings } from './pages/OldSignoffPages'
 import { SignoffSettingsPage } from './pages/SignoffSettingsPage'
@@ -51,6 +52,8 @@ export const router = createBrowserRouter([
       { path: '/admin/tracking', element: <TrackingPage /> },
       // 權限管理 (#58)：同上，不在前端擋角色；名單與異動紀錄只有稽核管理者讀得到，維護函式也只給稽核管理者。
       { path: '/admin/access', element: <AccessPage /> },
+      // Email 通知 (Q173)：自動寄信的開關，只有系統維護員讀得到、改得了，由資料庫決定。
+      { path: '/admin/mail', element: <MailPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

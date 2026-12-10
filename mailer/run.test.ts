@@ -68,7 +68,7 @@ describe('寄信模式', () => {
     expect(report).toMatchObject({ mode: 'redirect', sent: 1, refreshed: true, problem: null })
     expect(f.sent).toHaveLength(1)
     expect(f.sent[0]!.to).toBe('test@example.com')
-    expect(f.sent[0]!.subject).toMatch(/^\[測試｜原收件人 人1 E1\] \[CSA 內控自評\] 輪到您處理/)
+    expect(f.sent[0]!.subject).toBe('[測試｜原收件人 人1 E1] 【CSA 內控自評系統通知】待辦自評表')
     expect(asked).toBe(false)
     expect(f.updates.get('1')).toMatchObject({ status: 'sent', attempts: 1, sent_at: NOW.toISOString() })
     expect(f.claimedLimit).toEqual([BATCH])
@@ -81,7 +81,7 @@ describe('寄信模式', () => {
     })
     const report = await runMailer(f.deps, LIVE)
     expect(f.sent.map((m) => m.to)).toEqual(['one@example.com'])
-    expect(f.sent[0]!.subject.startsWith('[CSA 內控自評]')).toBe(true)
+    expect(f.sent[0]!.subject.startsWith('【CSA 內控自評系統通知】')).toBe(true)
     expect(f.updates.get('2')).toMatchObject({ status: 'failed', last_error: 'no_email' })
     expect(report).toMatchObject({ sent: 1, failed: 1 })
   })
@@ -89,7 +89,7 @@ describe('寄信模式', () => {
   it('測試信一律寄到測試信箱，live 也一樣', async () => {
     const f = fake({ pending: [mail('t', { kind: 'test', recipient_emp_id: 'TEST', assessment_id: null })] })
     await runMailer(f.deps, LIVE)
-    expect(f.sent.map((m) => [m.to, m.subject])).toEqual([['test@example.com', '[CSA 內控自評] 測試信']])
+    expect(f.sent.map((m) => [m.to, m.subject])).toEqual([['test@example.com', '【CSA 內控自評系統通知】測試信']])
   })
 
   it('off：不排催辦、不認領、不寄；通行證到期照樣保活', async () => {
@@ -158,18 +158,19 @@ describe('失敗時信不會不見', () => {
     expect(f.updates.size).toBe(0)
   })
 
-  it('Microsoft 暫時連不上：problem 是 token_unavailable，信放回', async () => {
+  it('Microsoft 暫時連不上：problem 是 token_unavailable，信等認領期過後再試', async () => {
     const f = fake({ pending: [mail('1')], refresh: async () => { throw new GraphError('transient', 503, 'temporarily_unavailable') } })
     expect((await runMailer(f.deps, REDIRECT)).problem).toBe('token_unavailable')
-    expect(f.released).toEqual(['1'])
+    expect(f.released).toEqual([])
+    expect(f.auth).toMatchObject({ last_error_at: null }) // 不算授權失效，不會停一小時
   })
 
-  it('OMS 查不到（live）：一封都不寄、不算次數，信放回', async () => {
+  it('OMS 查不到（live）：一封都不寄、不算次數，信等認領期過後再試', async () => {
     const f = fake({ pending: [mail('1')], emails: async () => { throw new Error('oms_rate_limited') } })
     const report = await runMailer(f.deps, LIVE)
     expect(report.problem).toBe('oms_unavailable')
     expect(f.sent).toEqual([])
-    expect(f.released).toEqual(['1'])
+    expect(f.released).toEqual([])
   })
 
   it('授權失效後一小時內不再試，信放回；過了一小時再試一次', async () => {
@@ -209,11 +210,11 @@ describe('失敗時信不會不見', () => {
     expect(f.auth).toMatchObject({ last_error: 'InvalidAuthenticationToken' })
   })
 
-  it('暫時失敗：記次數、放回下次再試；滿 MAX_ATTEMPTS 次才標成失敗', async () => {
+  it('暫時失敗：記次數、等認領期過後再試；滿 MAX_ATTEMPTS 次才標成失敗', async () => {
     const busy = async () => { throw new GraphError('transient', 429, 'ApplicationThrottled') }
     const f = fake({ pending: [mail('1'), mail('2', { attempts: MAX_ATTEMPTS - 1 })], send: busy })
     const report = await runMailer(f.deps, REDIRECT)
-    expect(f.updates.get('1')).toEqual({ attempts: 1, last_error: 'ApplicationThrottled', claimed_at: null })
+    expect(f.updates.get('1')).toEqual({ attempts: 1, last_error: 'ApplicationThrottled' })
     expect(f.updates.get('2')).toEqual({ attempts: MAX_ATTEMPTS, last_error: 'ApplicationThrottled', status: 'failed' })
     expect(report).toMatchObject({ retry: 1, failed: 1 })
   })

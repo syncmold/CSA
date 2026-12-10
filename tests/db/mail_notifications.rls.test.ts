@@ -1,17 +1,19 @@
 // Email 通知的排信（Q168，#254）：關卡變成輪到、被退回、換人時排一封信；停留滿 5 天補一封催辦，每次抵達只催一次；
 // 寄出前 mail_claim 的 still_waiting 說那一關還在不在等同一個人。待寄信件與授權只給 service_role。
+// 自動寄信的開關（Q173）：只有系統維護員能讀能改，關閉期間的信記成不寄、重新開啟後不補寄。
 // 每次執行建立自己的公司、廠區、自評單位、範本與流程，發起自己的年度作業（34000 區間），結束時全部清掉。
 // 測試依序執行，共用同一張自評表，從發起一路簽到結案。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-  admin, insertRow, launchAssigned, linkedAuditSteps, listPeople, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest, REST_URL, restClient, unlistPeople,
+  admin, directDb, insertRow, launchAssigned, linkedAuditSteps, listPeople, loginAs, loginAsMaintainer, makeRoute, makeTemplate, ok, promoteToAuditAdmin, requirePostgrest, REST_URL,
+  restClient, stillWaiting, unlistPeople,
 } from './helpers'
 import { DEV_DEFAULT_JWT_SECRET } from '../../exchange/deps'
 import { readMailEnv, restMailStore } from '../../mailer/deps'
 
 const RUN = `M${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`
-const EMP = { boss: `${RUN}A`, self: `${RUN}B`, mgr: `${RUN}C`, plantMgr: `${RUN}D`, replacement: `${RUN}E` }
+const EMP = { boss: `${RUN}A`, self: `${RUN}B`, mgr: `${RUN}C`, plantMgr: `${RUN}D`, replacement: `${RUN}E`, maint: `${RUN}F` }
 const YEAR = 34000 + Math.floor(Math.random() * 1000)
 const FACTORY = `${RUN}P`
 const UNIT = `${RUN}資材`
@@ -19,6 +21,7 @@ const ID: Record<string, string> = {}
 const COMPLETE = { design: 'has_rule', execution: 'yes', satisfaction: 'satisfied', improvement: null }
 
 let boss: SupabaseClient
+let maint: SupabaseClient
 let form = ''
 let point = ''
 
@@ -53,10 +56,12 @@ beforeAll(async () => {
   await requirePostgrest()
   for (const who of Object.values(EMP)) await as(who)
   await promoteToAuditAdmin(EMP.boss)
+  maint = await loginAsMaintainer(EMP.maint, 'F')
   await listPeople(EMP.replacement)
   boss = await as(EMP.boss)
   // 授權之前不排信（上線，Q168 (6)）；這個檔自己準備授權那一列。
   await admin.from('mail_auth').upsert({ id: 1, refresh_token: 'rt-test' })
+  await admin.from('mail_switch').delete().eq('id', 1)
   ID.company = (await insertRow('company', { name: `${RUN}公司` })).id
   ID.plant = (await insertRow('plant', { factory_code: FACTORY, name: `${RUN}廠`, company_id: ID.company })).id
   ID.unit = (await insertRow('assessing_unit', { name: UNIT })).id
@@ -76,6 +81,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await unlistPeople(RUN)
   await admin.from('mail_auth').delete().eq('id', 1)
+  await admin.from('mail_switch').delete().eq('id', 1)
   await admin.from('annual_cycle').delete().gte('year', YEAR).lt('year', YEAR + 1)
   await admin.from('approval_route').delete().eq('plant_id', ID.plant ?? '')
   if (ID.template) await admin.from('questionnaire_template').delete().eq('id', ID.template)
@@ -89,10 +95,11 @@ describe('權限：只給 service_role', () => {
     const someone = await as(EMP.boss)
     const anon = restClient(async () => null)
     for (const client of [someone, anon]) {
-      for (const table of ['mail_outbox', 'mail_auth']) expect((await client.from(table).select('id').limit(1)).error).toBeTruthy()
+      for (const table of ['mail_outbox', 'mail_auth', 'mail_switch']) expect((await client.from(table).select('id').limit(1)).error).toBeTruthy()
       expect((await client.rpc('mail_claim')).error).toBeTruthy()
       expect((await client.rpc('mail_enqueue_reminders')).error).toBeTruthy()
       expect((await client.rpc('mail_enqueue_reminders', { p_days: 0 })).error).toBeTruthy()
+      expect((await client.rpc('mail_is_on')).error).toBeTruthy()
       expect((await client.rpc('mail_still_waiting', { p_step_id: ID.company, p_emp_id: 'x' })).error).toBeTruthy()
     }
   })
@@ -164,6 +171,71 @@ describe('排信', () => {
     expect(waiting.map((m) => m.recipient_emp_id)).toEqual([EMP.replacement])
   })
 
+  it('自動寄信關閉期間：待寄的與新排的都記成不寄，重新開啟不補寄；之後新的照寄（Q173）', async () => {
+    const first = ok(await admin.from('assessment_step').select('id').eq('assessment_id', form).eq('position', 1).single()) as { id: string }
+    const assign = async (empId: string) => ok(await boss.rpc('assign_step_signer', { p_step_id: first.id, p_emp_id: empId, p_emp_name: null }))
+    const rows = async () => ok(await admin.from('mail_outbox').select('id,kind,recipient_emp_id,status,last_error').eq('assessment_id', form).order('created_at')) as
+      { id: string; kind: string; recipient_emp_id: string; status: string; last_error: string | null }[]
+    expect((await rows()).at(-1)).toMatchObject({ recipient_emp_id: EMP.replacement, status: 'pending' })
+
+    ok(await maint.rpc('set_mail_switch', { p_enabled: false }))
+    expect((await rows()).at(-1)).toMatchObject({ recipient_emp_id: EMP.replacement, status: 'skipped', last_error: 'switched_off' })
+    await assign(EMP.self)
+    const queued = (await rows()).at(-1)!
+    expect(queued).toMatchObject({ kind: 'returned', recipient_emp_id: EMP.self, status: 'skipped', last_error: 'switched_off' })
+    // 測試信不受影響。
+    const test = await insertRow('mail_outbox', { kind: 'test', recipient_emp_id: `${RUN}S` })
+    expect(ok(await admin.from('mail_outbox').select('status').eq('id', test.id).single())).toEqual({ status: 'pending' })
+    ok(await admin.from('mail_outbox').delete().eq('id', test.id))
+    // 關閉期間就滿 5 天的：打開的時候催辦也記成不寄，之後不再催。
+    ok(await admin.from('mail_outbox').update({ arrived_at: new Date(Date.now() - 6 * 86_400_000).toISOString() }).eq('id', queued.id))
+    for (const [i, m] of (await rows()).filter((m) => m.id !== queued.id).entries()) {
+      ok(await admin.from('mail_outbox').update({ arrived_at: new Date(Date.now() - (9 - i / 10) * 86_400_000).toISOString() }).eq('id', m.id))
+    }
+    ok(await maint.rpc('set_mail_switch', { p_enabled: true }))
+    ok(await admin.rpc('mail_enqueue_reminders'))
+    const reminders = (await rows()).filter((m) => m.kind === 'reminder')
+    expect(reminders).toMatchObject([{ recipient_emp_id: EMP.self, status: 'skipped', last_error: 'switched_off' }])
+    expect((await rows()).filter((m) => m.status === 'pending')).toEqual([])
+
+    await assign(EMP.replacement)
+    expect((await rows()).at(-1)).toMatchObject({ kind: 'returned', recipient_emp_id: EMP.replacement, status: 'pending' })
+  })
+
+  it('自動寄信關閉期間排的信，重新開啟後才滿 5 天的照樣催（Q173）', async () => {
+    ok(await maint.rpc('set_mail_switch', { p_enabled: false }))
+    const last = (ok(await admin.from('mail_outbox').select('id,recipient_emp_id').eq('assessment_id', form).order('created_at', { ascending: false }).limit(1).single())) as { id: string }
+    expect(ok(await admin.from('mail_outbox').select('status').eq('id', last.id).single())).toEqual({ status: 'skipped' })
+    ok(await maint.rpc('set_mail_switch', { p_enabled: true }))
+    const arrived = new Date(Date.now() - 5.5 * 86_400_000).toISOString()
+    ok(await admin.from('mail_outbox').update({ arrived_at: arrived }).eq('id', last.id))
+    ok(await admin.rpc('mail_enqueue_reminders'))
+    const reminder = ok(await admin.from('mail_outbox').select('id,recipient_emp_id,status').eq('assessment_id', form).eq('kind', 'reminder').eq('arrived_at', arrived).single()) as { id: string }
+    expect(reminder).toMatchObject({ recipient_emp_id: EMP.replacement, status: 'pending' })
+    ok(await admin.from('mail_outbox').delete().eq('id', reminder.id))
+    ok(await admin.from('mail_outbox').update({ arrived_at: new Date(Date.now() - 86_400_000).toISOString() }).eq('id', last.id))
+  })
+
+  it('關掉的當下還沒 commit 的簽核或發起：等它排完，它的信也記成不寄（Q173）', async ({ skip }) => {
+    const sql = await directDb()
+    if (!sql) return skip()
+    const step = ok(await admin.from('assessment_step').select('id').eq('assessment_id', form).eq('position', 2).single()) as { id: string }
+    try {
+      await sql.query('begin')
+      const { rows: [row] } = await sql.query(
+        "insert into public.mail_outbox (kind, assessment_id, step_id, recipient_emp_id) values ('turn', $1, $2, $3) returning id", [form, step.id, `${RUN}S`])
+      const off = Promise.resolve(maint.rpc('set_mail_switch', { p_enabled: false }))
+      expect(await stillWaiting(off)).toBe(true)
+      await sql.query('commit')
+      ok(await off)
+      expect(ok(await admin.from('mail_outbox').select('status').eq('id', row.id).single())).toEqual({ status: 'skipped' })
+    } finally {
+      await sql.end()
+      await admin.from('mail_outbox').delete().eq('recipient_emp_id', `${RUN}S`)
+      ok(await maint.rpc('set_mail_switch', { p_enabled: true }))
+    }
+  })
+
   it('還沒授權（上線前）不排信', async () => {
     ok(await admin.from('mail_auth').delete().eq('id', 1))
     const before = (await brief()).length
@@ -184,6 +256,32 @@ describe('排信', () => {
     const waiting = (ok(await admin.rpc('mail_claim', { p_limit: 100000, p_hold: '0 seconds' })) as { assessment_id: string; still_waiting: boolean }[])
       .filter((m) => m.assessment_id === form && m.still_waiting)
     expect(waiting).toEqual([])
+  })
+})
+
+describe('自動寄信的開關（Q173）：誰能讀、誰能改', () => {
+  it('稽核主管與一般使用者讀不到、改不了；沒登入的人連呼叫都不行', async () => {
+    for (const client of [boss, await as(EMP.self)]) {
+      expect(ok(await client.rpc('mail_switch_state'))).toEqual([])
+      expect((await client.rpc('set_mail_switch', { p_enabled: false })).error).toMatchObject({ code: '42501', hint: 'maintainer_only' })
+    }
+    const anon = restClient(async () => null)
+    expect((await anon.rpc('mail_switch_state')).error).toBeTruthy()
+    expect((await anon.rpc('set_mail_switch', { p_enabled: false })).error).toBeTruthy()
+  })
+
+  it('沒改過就是開著；系統維護員關掉，記下誰改的；同樣的值再設一次不算改', async () => {
+    ok(await admin.from('mail_switch').delete().eq('id', 1))
+    expect(ok(await maint.rpc('mail_switch_state'))).toEqual([{ enabled: true, changed_by_emp_id: null, changed_by_name: null, changed_at: null }])
+    ok(await maint.rpc('set_mail_switch', { p_enabled: true }))
+    expect(ok(await maint.rpc('mail_switch_state'))).toMatchObject([{ enabled: true, changed_at: null }])
+    ok(await maint.rpc('set_mail_switch', { p_enabled: false }))
+    const [off] = ok(await maint.rpc('mail_switch_state')) as { changed_at: string }[]
+    expect(off).toMatchObject({ enabled: false, changed_by_emp_id: EMP.maint, changed_by_name: 'F' })
+    ok(await maint.rpc('set_mail_switch', { p_enabled: false }))
+    expect(ok(await maint.rpc('mail_switch_state'))).toEqual([off])
+    ok(await maint.rpc('set_mail_switch', { p_enabled: true }))
+    expect((await maint.rpc('set_mail_switch', { p_enabled: null })).error).toBeTruthy()
   })
 })
 

@@ -82,6 +82,9 @@ export const mayAddSettings = (role: AuditRole | null | undefined, runPlantIds: 
  */
 export const admitsPeople = (myRole: AuditRole | null | undefined): boolean => myRole === 'system_maintainer'
 
+/** Whether `role` may turn the automatic Email 通知 on and off (Q173): the 系統維護員 alone; the database decides (set_mail_switch). */
+export const switchesMail = (role: AuditRole | null | undefined): boolean => role === 'system_maintainer'
+
 /** The roles `myRole` may give someone: every role for a 系統維護員, none for anyone else (Q150). */
 export function assignableRoles(myRole: AuditRole | null | undefined): AuditRole[] {
   return admitsPeople(myRole) ? [...AUDIT_ROLES] : []

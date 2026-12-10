@@ -1,4 +1,4 @@
-// 寄信程式的一次執行（Q168）：排程每 5 分鐘叫一次。和在哪裡執行無關（現在是 Supabase Edge Function，日後可搬到地端，
+// 寄信程式的一次執行（Q168）：排程每 1 分鐘叫一次。和在哪裡執行無關（現在是 Supabase Edge Function，日後可搬到地端，
 // Q168 (8)）：資料庫、Microsoft、OMS 都從 deps 進來。
 //
 //   1. 補排催辦信（停留滿 5 天、每次抵達只催一次；資料庫的 mail_enqueue_reminders）
@@ -7,7 +7,7 @@
 //      換不到就記在授權那一列，信放回待寄，重新授權後下一次執行補寄
 //   4. 依寄信模式決定收件人：redirect＝全部寄到測試信箱、主旨標出原收件人；live＝向 OMS 查 Email（OMS 加上 Email 之前
 //      查不到，Q168 (3)）。測試信一律寄到測試信箱
-//   5. 一封一封寄；暫時失敗的留著下次再試（最多 MAX_ATTEMPTS 次），被拒的標成失敗；權杖中途失效就停下來
+//   5. 一封一封寄；暫時失敗的等認領期（10 分鐘）過後再試（最多 MAX_ATTEMPTS 次），被拒的標成失敗；權杖中途失效就停下來
 //
 // 模式 off：不排催辦、不寄信，只保活通行證。
 
@@ -19,7 +19,7 @@ export type MailMode = 'off' | 'redirect' | 'live'
 export const MAIL_MODES: readonly MailMode[] = ['off', 'redirect', 'live']
 /** 一次執行最多寄幾封（Exchange Online 每分鐘約 30 封的上限以內）。 */
 export const BATCH = 25
-/** 一封信暫時失敗最多試幾次（每 5 分鐘一次，約 50 分鐘）。 */
+/** 一封信暫時失敗最多試幾次（認領期 10 分鐘過後才再試，約 100 分鐘）。 */
 export const MAX_ATTEMPTS = 10
 /** 通行證多久沒更新就主動更新一次。 */
 export const KEEP_ALIVE_DAYS = 7
@@ -67,8 +67,6 @@ export interface MailChange {
   attempts?: number
   last_error?: string | null
   sent_at?: string
-  /** 暫時失敗時清掉，下次執行再認領。 */
-  claimed_at?: null
 }
 
 export interface MailerDeps {
@@ -107,7 +105,7 @@ export interface RunReport {
 }
 
 const DAY = 86_400_000
-/** 授權失效後多久才再試一次（不要每 5 分鐘都去敲 Microsoft）。 */
+/** 授權失效後多久才再試一次（不要每分鐘都去敲 Microsoft）。 */
 export const AUTH_RETRY_MS = 60 * 60_000
 
 export async function runMailer(deps: MailerDeps, settings: MailSettings): Promise<RunReport> {
@@ -129,16 +127,17 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
     pending = pending.filter((m) => m.still_waiting)
   }
   if (pending.length === 0 && !keepAliveDue) return report
-  const giveBack = async (problem: MailProblem, mails: PendingMail[]) => {
+  /** 停下來。要等人授權的放回待寄；對方暫時連不上的不放回，等認領期過後再試，不要每分鐘都去敲 Microsoft 和 OMS。 */
+  const stop = async (problem: MailProblem, mails: PendingMail[]) => {
     report.problem = problem
-    if (mails.length > 0) await store.release(mails.map((m) => m.id))
+    if (mails.length > 0 && problem !== 'token_unavailable' && problem !== 'oms_unavailable') await store.release(mails.map((m) => m.id))
     return report
   }
-  if (!auth) return giveBack('not_authorized', pending)
+  if (!auth) return stop('not_authorized', pending)
   // 授權失效（最近一次失敗比最近一次成功新），一小時內不再試；重新授權（mail-authorize）會清掉失敗紀錄。
   const failedAt = auth.last_error_at ? Date.parse(auth.last_error_at) : NaN
   if (failedAt > (auth.refreshed_at ? Date.parse(auth.refreshed_at) : 0) && deps.now().getTime() - failedAt < AUTH_RETRY_MS) {
-    return giveBack('reauthorize', pending)
+    return stop('reauthorize', pending)
   }
 
   let accessToken: string
@@ -149,8 +148,10 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
     report.refreshed = true
   } catch (e) {
     const message = e instanceof GraphError ? e.message : `更新通行證失敗：${(e as Error).message}`
+    // 暫時連不上不算授權失效：記下來的話，接下來一小時都不會再試。
+    if (e instanceof GraphError && e.failure === 'transient') return stop('token_unavailable', pending)
     await store.authFailed(message, deps.now())
-    return giveBack(e instanceof GraphError && e.failure === 'transient' ? 'token_unavailable' : 'reauthorize', pending)
+    return stop('reauthorize', pending)
   }
   if (pending.length === 0) return report
 
@@ -160,8 +161,8 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
     try {
       addresses = await deps.emails(needLookup)
     } catch {
-      // OMS 暫時查不到：這次一封都不寄、也不算次數，下次再查。
-      return giveBack('oms_unavailable', pending)
+      // OMS 暫時查不到：這次一封都不寄、也不算次數，認領期過後再查。
+      return stop('oms_unavailable', pending)
     }
   }
 
@@ -192,11 +193,11 @@ export async function runMailer(deps: MailerDeps, settings: MailSettings): Promi
       if (error.failure === 'auth') {
         // 權杖不能用了：這封與後面的都留著，等重新授權。
         await store.authFailed(error.message, deps.now())
-        return giveBack('reauthorize', pending.slice(n))
+        return stop('reauthorize', pending.slice(n))
       }
       const attempts = mail.attempts + 1
       const giveUp = error.failure === 'rejected' || attempts >= MAX_ATTEMPTS
-      await store.update(mail.id, { attempts, last_error: error.message, ...(giveUp ? { status: 'failed' as const } : { claimed_at: null }) })
+      await store.update(mail.id, { attempts, last_error: error.message, ...(giveUp ? { status: 'failed' as const } : {}) })
       if (giveUp) report.failed++
       else report.retry++
       continue

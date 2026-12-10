@@ -29,6 +29,8 @@ import zhTWRecords from '../locales/zh-TW/records.json'
 import enRecords from '../locales/en/records.json'
 import zhTWSignoffSettings from '../locales/zh-TW/signoffSettings.json'
 import enSignoffSettings from '../locales/en/signoffSettings.json'
+import zhTWMail from '../locales/zh-TW/mail.json'
+import enMail from '../locales/en/mail.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
 export const LANGUAGE_STORAGE_KEY = 'csa.language'
@@ -113,5 +115,9 @@ i18n.addResourceBundle('en', 'tplmgmt', enTplmgmt)
 // 簽核設定（簽核流程管理＋指派簽核人合併頁，Q159；Q164 起取代那兩頁）
 i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)
 i18n.addResourceBundle('en', 'signoffSettings', enSignoffSettings)
+
+// Email 通知 (Q173)
+i18n.addResourceBundle('zh-TW', 'mail', zhTWMail)
+i18n.addResourceBundle('en', 'mail', enMail)
 
 export default i18n

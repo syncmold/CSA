@@ -7,7 +7,7 @@
 //   CSA_MAIL_MODE                     off／redirect／live（預設 redirect：全部寄到測試信箱）
 //   CSA_MAIL_TEST_TO                  測試信箱：redirect 模式的收件人，也是 mail-test 的收件人
 // 步驟：
-//   mail            設定寄信程式的 secrets、部署 Edge Function csa-mail、排程每 5 分鐘執行一次（pg_cron＋pg_net），試叫一次
+//   mail            設定寄信程式的 secrets、部署 Edge Function csa-mail、排程每 1 分鐘執行一次（pg_cron＋pg_net），試叫一次
 //   mail-authorize  一次性授權：開瀏覽器讓部門帳號登入並同意，長期通行證直接寫進資料庫（不顯示、不存檔）。第一次授權＝
 //                   Email 通知上線：在那之前資料庫不排信（Q168 (6)）
 //   mail-test       排一封測試信寄到 CSA_MAIL_TEST_TO，馬上執行一次並顯示結果（每年發起前做一次，Q168 (2)）
@@ -25,7 +25,9 @@ import { MAIL_MODES } from '../../mailer/run.ts'
 /** 會改動環境的步驟：和 deploy.mjs 的 FROM_MAIN_ONLY 一樣，只能從 main 執行（CLAUDE.md）。 */
 export const MAIL_FROM_MAIN_ONLY = new Set(['mail', 'mail-authorize', 'mail-test'])
 const CRON_JOB = 'csa-mail'
-const CRON_SCHEDULE = '*/5 * * * *'
+const CRON_SCHEDULE = '* * * * *'
+/** 排程每分鐘記一列執行紀錄，pg_cron 自己不清：每天清掉 7 天前的，免得佔滿資料庫。 */
+const CRON_LOG_JOB = 'csa-mail-log'
 
 /**
  * ctx: { config, configFile, envName, projectRef, projectUrl, siteOrigin, withDb, supabase, fail, step }，都是 deploy.mjs 的。
@@ -102,13 +104,14 @@ export function mailSteps(ctx) {
       }
       supabase(['functions', 'deploy', 'csa-mail', '--project-ref', projectRef, '--no-verify-jwt', '--use-api'])
 
-      // 排程：資料庫每 5 分鐘 POST 一次。鑰匙由 CSA_JWT_SECRET 推出，只存在排程的指令裡（cron.job 只有 postgres 讀得到）。
+      // 排程：資料庫每 1 分鐘 POST 一次。鑰匙由 CSA_JWT_SECRET 推出，只存在排程的指令裡（cron.job 只有 postgres 讀得到）。
       const key = await cronKey(config.CSA_JWT_SECRET)
       await withDb(async (c) => {
         await c.query('create extension if not exists pg_cron with schema pg_catalog')
         await c.query('create extension if not exists pg_net with schema extensions')
         const command = `select net.http_post(url := ${literal(functionUrl)}, headers := jsonb_build_object('Content-Type', 'application/json', 'x-csa-mail-key', ${literal(key)}), body := '{}'::jsonb, timeout_milliseconds := 120000)`
         await c.query('select cron.schedule($1, $2, $3)', [CRON_JOB, CRON_SCHEDULE, command])
+        await c.query('select cron.schedule($1, $2, $3)', [CRON_LOG_JOB, '20 19 * * *', "delete from cron.job_run_details where start_time < now() - interval '7 days'"])
       })
       console.log(`  排程 ${CRON_JOB}：${CRON_SCHEDULE}`)
 
@@ -200,6 +203,8 @@ export function mailSteps(ctx) {
           console.log(`  授權：${auth.account ?? '（帳號不明）'}，${fmt(auth.authorized_at)} 授權，通行證最後更新 ${fmt(auth.refreshed_at)}`)
           if (auth.last_error) console.warn(`  ✗ 最近一次失敗 ${fmt(auth.last_error_at)}：${auth.last_error}`)
         }
+        const off = (await c.query('select changed_at from public.mail_switch where not enabled')).rows[0]
+        if (off) console.log(`  自動寄信：網站上已關閉（${fmt(off.changed_at)}），通知信都不寄`)
         const counts = (await c.query(
           `select kind, status, count(*)::int as n from public.mail_outbox where created_at > now() - interval '30 days' group by 1, 2 order by 1, 2`,
         )).rows

@@ -1,0 +1,14 @@
+{
+  "nav": "Email 通知",
+  "switch": "自動寄信",
+  "on": "開啟",
+  "off": "已關閉",
+  "onSays": "輪到處理、退回、停留滿 5 天催辦時，自動寄信給簽核人。",
+  "offSays": "目前不寄任何通知信。關閉期間的通知，重新開啟後不會補寄。",
+  "offTitle": "關閉自動寄信？",
+  "offConsequence": "關閉後不再寄任何通知信。關閉期間的通知，之後重新開啟也不會補寄。",
+  "offConfirm": "關閉",
+  "cancel": "取消",
+  "changed": "最後變更：{{at}}　{{who}}",
+  "maintainerOnly": "只有系統維護員能開關 Email 通知。"
+}

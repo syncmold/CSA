@@ -1,5 +1,5 @@
 import {
-  BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
+  BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MailOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -9,13 +9,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
 import { useAuth } from '../auth/AuthContext'
-import { actsAsAuditAdmin, managesAccess, readsSettings } from '../domain/access'
+import { actsAsAuditAdmin, managesAccess, readsSettings, switchesMail } from '../domain/access'
 import { env } from '../env'
+import { useMailSwitch } from '../hooks/useMailSwitch'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useAssignsSigners, useMyAuditRole, useSeesTracking } from '../hooks/useMyAuditRole'
 import { useMyTasks } from '../hooks/useMyTasks'
 import { useSiderCollapsed } from '../hooks/useSiderCollapsed'
-import { PAGE_CHROME_Z, palette, textSize } from '../theme'
+import { INK, PAGE_CHROME_Z, palette, textSize } from '../theme'
 import { AccountMenu } from './AccountMenu'
 
 /** Space around the page content, in px (useFillToBottom keeps the same gap below a stretched card). */
@@ -45,7 +46,7 @@ const VISUALLY_HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: '
 /**
  * The menu's parts, top to bottom, each after a thin rule (Q124 (3)): 首頁; the steps of sending the forms out
  * (範本 → 流程 → 分派填寫人 → 年度發起, Q147), headed 發出自評表 and numbered when someone has two or more of them; the
- * pages that show data, headed 紀錄; the system's settings (人員管理), headed 系統設定, last (Q169).
+ * pages that show data, headed 紀錄; the system's settings (人員管理, Email 通知), headed 系統設定, last (Q169, Q173).
  * The headings say what the pages are about, not whose things they are: 我的／管理 misled (Q124 (3)), 進度追蹤, which
  * someone who only views a plant gets too, sat under 管理.
  */
@@ -83,6 +84,9 @@ const settingsReader = (me: Me) => readsSettings(me.role)
 /** 稽核管理者 and 系統維護員 (Q122). */
 const accessManager = (me: Me) => managesAccess(me.role)
 
+/** Email 通知 (Q173): its entry says 「已關閉」 while the mails are off, so nobody forgets to turn them back on. */
+const MAIL_PATH = '/admin/mail'
+
 /**
  * In the menu's order, which is the order of use: 自評範本管理 (in place of 題庫管理 since Q165) → 簽核設定（流程與指派）→
  * 自評表發起 (Q147, Q164). A 系統維護員 gets every entry a 稽核主管 does (Q129).
@@ -95,6 +99,7 @@ const NAV: readonly NavEntry[] = [
   { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
   { path: '/admin/launch', section: 'steps', step: 3, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
   { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
+  { path: MAIL_PATH, section: 'settings', label: 'mail:nav', icon: <MailOutlined />, testId: 'nav-mail', shows: (me) => switchesMail(me.role) },
   { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
   { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
 ]
@@ -145,6 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const role = useMyAuditRole()
   const tracking = useSeesTracking()
   const assigns = useAssignsSigners()
+  const mailSwitch = useMailSwitch()
   const tasks = useMyTasks(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
   const { pathname } = useLocation()
   const { token } = theme.useToken()
@@ -161,17 +167,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Only 首頁 carries a count (我的待簽); the steps show none (使用者 2026-11-24).
   const pending = tasks.data?.length ?? 0
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
+  const isOff = (n: NavEntry) => n.path === MAIL_PATH && mailSwitch.data?.enabled === false
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the
     // dot drops 12px to the glyph's corner; at the box's top the menu item, which hides its overflow, cut it in half.
-    icon: numbered && n.step ? <StepNumber step={n.step} on={n === active} /> : collapsed && countOf(n) > 0 ? <Badge dot offset={[2, 12]}>{n.icon}</Badge> : n.icon,
+    icon: numbered && n.step ? <StepNumber step={n.step} on={n === active} /> : collapsed && (countOf(n) > 0 || isOff(n)) ? <Badge dot color={isOff(n) ? INK.orange.color : undefined} offset={[2, 12]}>{n.icon}</Badge> : n.icon,
     label: (
       <Link to={n.path} data-testid={n.testId} onClick={() => setMenuOpen(false)}>
         <Flex justify="space-between" align="center" gap={8}>
           <span style={{ fontWeight: n === active ? 500 : undefined }}>
             {t(n.label)}
           </span>
+          {isOff(n) && (
+            <span data-testid="nav-mail-off" style={{ fontSize: textSize(12), fontWeight: 400, color: INK.orange.color }}>
+              {t('mail:off')}
+            </span>
+          )}
           {countOf(n) > 0 && (
             <span data-testid="nav-pending-count" style={{ fontSize: textSize(12), color: palette.textTertiary, fontVariantNumeric: 'tabular-nums' }}>
               {countOf(n)}

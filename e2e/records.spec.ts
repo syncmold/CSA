@@ -95,8 +95,8 @@ test('the menu: 首頁, the 發出自評表 steps (headed only with two or more)
     plant_viewer: 'home | data(records tracking)',
     coordinator: 'home | signoff-settings | data(records tracking)',
     signer: 'home | data(records)',
-    // Every page a 稽核主管 has (Q129).
-    system_maintainer: 'home | steps(template-mgmt signoff-settings launch) | data(records tracking) | settings(access)',
+    // Every page a 稽核主管 has (Q129), and Email 通知 (Q173).
+    system_maintainer: 'home | steps(template-mgmt signoff-settings launch) | data(records tracking) | settings(access mail)',
   }
   for (const [as, menu] of Object.entries(expected) as [As, string][]) {
     await page.unrouteAll()
@@ -109,7 +109,7 @@ test('the menu: 首頁, the 發出自評表 steps (headed only with two or more)
   // Folded, the rules stay between the icons; the headings go, the steps' numbers stay as their icons.
   await page.getByTestId('toggle-sider').click()
   await expect(page.getByTestId('toggle-sider')).toHaveAttribute('aria-expanded', 'false')
-  expect(await menuOf(page)).toBe('home | template-mgmt signoff-settings launch | records tracking | access')
+  expect(await menuOf(page)).toBe('home | template-mgmt signoff-settings launch | records tracking | access mail')
 })
 
 test('首頁 points from 我參與的 to 自評表紀錄 for the 往年已結案, and says nothing when there are none', async ({ page }) => {
