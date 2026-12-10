@@ -67,9 +67,9 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   const table = rows.length === 0 ? '' : `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:12px 0">${rows
     .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(k)}</td><td style="${cell};min-width:200px">${inCell(escapeHtml(String(v ?? '')))}</td></tr>`)
     .join('')}</table>`
-  // 退回原因是這封信的重點：放在表格上面、螢光黃底（2026-12-10 使用者決定）。
+  // 退回原因是這封信的重點：放在表格上面、柔和黃底（2026-12-10 使用者決定）。
   const reason = m.kind === 'returned' && m.returnComment
-    ? `<p style="margin:12px 0"><span style="background:#ffff00"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
+    ? `<p style="margin:12px 0"><span style="background:#fff3a3"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
     : ''
   const greeting = m.recipientName ? `${escapeHtml(m.recipientName)} 您好：` : '您好：'
   // 用一句文字帶連結，不做按鈕（2026-12-10 使用者決定）：Outlook 會把按鈕和上面的表格黏在一起。
