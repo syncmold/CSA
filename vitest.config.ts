@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['src/**/*.test.ts', 'exchange/**/*.test.ts', 'scripts/**/*.test.ts'],
+          include: ['src/**/*.test.ts', 'exchange/**/*.test.ts', 'mailer/**/*.test.ts', 'scripts/**/*.test.ts'],
         },
       },
       {

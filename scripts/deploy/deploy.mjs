@@ -41,6 +41,7 @@ import { SignJWT } from 'jose'
 import { pgBin } from '../db/env.mjs'
 import { rebuildTemplates, templateDefinitions } from '../templates/rebuild.mjs'
 import { carryRoutes } from '../tpl/carry-routes.mjs'
+import { MAIL_FROM_MAIN_ONLY, mailSteps } from './mail.mjs'
 
 /** name: what the command prints; badge: the tag on the login card and side menu ('' shows none, as on prod); destructive: reset and rebuild are allowed. */
 const ENVIRONMENTS = {
@@ -560,6 +561,9 @@ ${r.stderr}`
     await withDb((c) => carryRoutes(c, { dryRun, fitUnits }))
   },
 
+  // Email 通知（Q168）：mail、mail-authorize、mail-test、mail-status，說明在 scripts/deploy/mail.mjs 開頭。
+  ...mailSteps({ config, configFile, envName, projectRef, projectUrl, siteOrigin, withDb, supabase, fail, step }),
+
   async restore() {
     const file = args[args.indexOf('restore') + 1]
     if (!file || !existsSync(file)) fail('用法：npm run deploy -- <環境> restore <備份檔> --yes')
@@ -609,7 +613,7 @@ const named = argsAt === -1 ? args : args.slice(0, argsAt + 1)
 const unknown = named.filter((a) => !(a in steps) && !(a in ALIASES))
 if (unknown.length) fail(`不認得的步驟：${unknown.join('、')}`)
 const queue = named.flatMap((a) => ALIASES[a] ?? [a])
-if (queue.some((name) => FROM_MAIN_ONLY.has(name))) requireMergedMain()
+if (queue.some((name) => FROM_MAIN_ONLY.has(name) || MAIL_FROM_MAIN_ONLY.has(name))) requireMergedMain()
 
 /** Deploys come from main as merged, so an environment never runs code that is not on GitHub's main. */
 function requireMergedMain() {

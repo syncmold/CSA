@@ -26,6 +26,8 @@ export interface ChannelRow {
   has_account: boolean | null
   account_active: boolean | null
   csa: boolean | null
+  /** 公司 Email：寄通知信用，只在後端（Q168 (3)）。OMS 加上這一欄之前沒有。 */
+  email?: string | null
 }
 
 /** Why OMS gave no answer: no key on this backend, a key OMS refuses, OMS's daily limit, or anything else. */

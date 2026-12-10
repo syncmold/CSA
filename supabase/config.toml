@@ -417,3 +417,7 @@ enabled = true
 # 換證 Edge Function (Q97, #56): the caller presents an OMS token, which this project cannot verify.
 [functions.csa-exchange]
 verify_jwt = false
+
+# 寄信程式 (Q168, #254): called by the database's scheduler with its own key, not by a signed-in user.
+[functions.csa-mail]
+verify_jwt = false
