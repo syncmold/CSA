@@ -93,65 +93,56 @@ function signedCell(s: Signoff | undefined, timeZone: string, withSignedAt: bool
   }
 }
 
-type GridCell = { step: AssessmentStep; top: string; bottom: string | null }
+type GridCell = { step: AssessmentStep; name: string; unit: string | null }
 
 /**
- * Puts the 分流 cells of one 關卡 name side by side, so each name heads one merged cell over its 自評單位
- * (部門主管 over 財會單位, 管理單位; then 自行檢查人員 over the same). A 自評表's 關卡 are numbered 分流 by 分流, which
- * would otherwise alternate the names. The names keep the paper's right-to-left order (the later in its 分流, the
- * further left), the units under each name keep theirs, and the cells after the 匯流 stay where they are.
+ * Puts each 分流's cells side by side, so its 自評單位 heads one merged cell over its own 關卡 (Q172): the 分流 need
+ * not have the same 關卡 (one may add 執行副總 after its 部門主管), and the grid shows who signed for which unit.
+ * Within a 分流 the paper's right-to-left order holds (自行檢查人員 rightmost); the cells after the 匯流 stay put.
  */
 function groupBranchCells(cells: GridCell[]): GridCell[] {
-  const inBranch = cells.filter((c) => c.bottom !== null)
-  // How far along its 分流 each name signs: `cells` runs from the last 關卡 to the first.
-  const depth = new Map<string, number>()
-  const seen = new Map<string, number>()
-  for (const c of [...inBranch].reverse()) {
-    const nth = seen.get(c.bottom!) ?? 0
-    seen.set(c.bottom!, nth + 1)
-    depth.set(c.top, Math.max(depth.get(c.top) ?? 0, nth))
-  }
-  // Array.prototype.sort is stable: within a name the units stay in the order they had.
-  const grouped = [...inBranch].sort((x, y) => depth.get(y.top)! - depth.get(x.top)!)
+  const inBranch = cells.filter((c) => c.unit !== null)
+  const order = [...new Set(inBranch.map((c) => c.unit))]
+  // Array.prototype.sort is stable: within a 分流 the 關卡 stay in the order they had.
+  const grouped = [...inBranch].sort((x, y) => order.indexOf(x.unit) - order.indexOf(y.unit))
   let next = 0
-  return cells.map((c) => (c.bottom === null ? c : grouped[next++]!))
+  return cells.map((c) => (c.unit === null ? c : grouped[next++]!))
 }
 
 /**
  * One 簽核欄 row for a group of 關卡. The paper lists them right to left (the first 關卡 signs in the rightmost
- * cell) and heads each by its name: a 分流's 關卡 by a header shared by adjacent cells (部門主管, nameInBranch) over its
- * 自評單位 (資材單位, from the 分流, #99); a 關卡 after the 匯流 (廠區經理人) spans both header rows. 加簽 (#13) just adds a cell.
+ * cell). A 分流's 關卡 sit under a header naming their 自評單位 (資材單位, from the 分流, #99), each headed by its own
+ * name (部門主管, nameInBranch); a 關卡 after the 匯流 (廠區經理人) spans both header rows. 加簽 (#13) just adds a cell.
  */
 function signatureGrid(steps: AssessmentStep[], group: StepGroup, signed: Map<string, Signoff>, timeZone: string, withSignedAt: boolean, width: number): Content | null {
   const cells = groupBranchCells(
     steps
       .filter((s) => s.step_group === group)
       .sort((x, y) => y.position - x.position)
-      .map((step) => ({ step, top: nameInBranch(step), bottom: step.branch_unit_name })),
+      .map((step) => ({ step, name: nameInBranch(step), unit: step.branch_unit_name })),
   )
   if (cells.length === 0) return null
   const header = { fillColor: '#eeeeee', alignment: 'center' as const, verticalAlignment: 'middle' as const }
   const body: TableCell[][] = []
   const title = GRID_TITLE[group]
   if (title) body.push([{ text: title, colSpan: cells.length, ...header }, ...cells.slice(1).map(() => ({ text: '' }))])
-  const twoRows = cells.some((c) => c.bottom !== null)
+  const twoRows = cells.some((c) => c.unit !== null)
   const top: TableCell[] = []
   const bottom: TableCell[] = []
   cells.forEach((c, i) => {
-    if (c.bottom === null) {
+    if (c.unit === null) {
       // pdfmake misplaces a vertically centered cell that spans rows, so this one stays top-aligned.
-      top.push({ text: c.top, rowSpan: twoRows ? 2 : 1, ...header, verticalAlignment: 'top' })
+      top.push({ text: c.name, rowSpan: twoRows ? 2 : 1, ...header, verticalAlignment: 'top' })
       bottom.push({ text: '' })
       return
     }
-    const prev = cells[i - 1]
-    if (prev && prev.bottom !== null && prev.top === c.top) top.push({ text: '' })
+    if (cells[i - 1]?.unit === c.unit) top.push({ text: '' })
     else {
       let span = 1
-      while (cells[i + span]?.bottom !== null && cells[i + span]?.top === c.top) span++
-      top.push({ text: c.top, colSpan: span, ...header })
+      while (cells[i + span]?.unit === c.unit) span++
+      top.push({ text: c.unit, colSpan: span, ...header })
     }
-    bottom.push({ text: c.bottom, ...header })
+    bottom.push({ text: c.name, ...header })
   })
   body.push(top)
   if (twoRows) body.push(bottom)

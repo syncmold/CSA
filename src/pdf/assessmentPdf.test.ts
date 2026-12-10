@@ -208,24 +208,24 @@ describe('整體結論', () => {
 describe('簽核欄', () => {
   it('lays out the 廠區端 and 稽核室覆核 rows right to left like the paper, headed by the 關卡 names', async () => {
     const page = signaturePage(await render())
-    expect(page.lines).toContain('廠區經理人 部門主管 自行檢查人員')
-    expect(page.lines).toContain('品保單位 資材單位 品保單位 資材單位')
+    expect(page.lines).toContain('廠區經理人 品保單位 資材單位')
+    expect(page.lines).toContain('部門主管 自行檢查人員 部門主管 自行檢查人員')
     expect(page.lines).toContain('稽核室覆核')
     expect(page.lines).toContain('稽核主管 台北稽核人員 子公司擔當稽核')
   }, 30_000)
 
-  it('heads each 關卡 name with one merged cell over its units when the 關卡 are numbered 分流 by 分流', async () => {
+  it('heads each 自評單位 with one merged cell over its own 關卡 when the 關卡 are numbered 分流 by 分流 (Q172)', async () => {
     const input = pdfInput()
     const [self1, self2, head1, head2, ...rest] = input.assessment.assessment_step
     // As a launched 自評表 numbers them: 資材單位's 自行檢查人員 and 部門主管, then 品保單位's.
     const steps = [self1!, head1!, self2!, head2!, ...rest].map((s, i) => ({ ...s, position: i + 1 }))
     const signoffs = [1, 2, 3, 4].map((p) => ({ ...signoff(p, 10 + p), step_id: steps[p - 1]!.id }))
     const page = signaturePage(await render(pdfInput({ assessment: { ...input.assessment, assessment_step: steps }, signoffs })))
-    expect(page.lines).toContain('廠區經理人 部門主管 自行檢查人員')
-    expect(page.lines).toContain('品保單位 資材單位 品保單位 資材單位')
-    // 簽核人 4 3 2 1 by position = 品保主管, 品保自檢, 資材主管, 資材自檢; the cells read 品保主管, 資材主管, 品保自檢, 資材自檢.
+    expect(page.lines).toContain('廠區經理人 品保單位 資材單位')
+    expect(page.lines).toContain('部門主管 自行檢查人員 部門主管 自行檢查人員')
+    // 簽核人 4 3 2 1 by position = 品保主管, 品保自檢, 資材主管, 資材自檢, and the cells read the same way.
     const x = (n: number) => itemOf(page, `簽核人${n}`).x
-    expect([4, 2, 3, 1].map(x)).toEqual([4, 2, 3, 1].map(x).sort((a, b) => a - b))
+    expect([4, 3, 2, 1].map(x)).toEqual([4, 3, 2, 1].map(x).sort((a, b) => a - b))
   }, 30_000)
 
   it('signed through the 3rd 關卡: only the first three cells carry name, time and 簽核記錄編號', async () => {
@@ -237,12 +237,14 @@ describe('簽核欄', () => {
       expect(text).toContain(`No. ${10 + n}`)
     }
     expect(text).not.toMatch(/簽核人[4-8]/)
-    // 關卡 1 自行檢查人員－資材單位 is the rightmost cell, 關卡 3 部門主管－資材單位 sits under its header.
-    expect(itemOf(page, '簽核人1').x).toBeGreaterThan(itemOf(page, '簽核人2').x)
+    // The fixture numbers the 關卡 自檢資材, 自檢品保, 主管資材: 品保單位's cells come first, then 資材單位's 部門主管 and 自行檢查人員.
+    const x = (n: number) => itemOf(page, `簽核人${n}`).x
+    expect(x(2)).toBeLessThan(x(3))
+    expect(x(3)).toBeLessThan(x(1))
+    // 簽核人3 (部門主管－資材單位) sits under the 部門主管 header of 資材單位, the right one of the two.
     const center = (i: { x: number; width: number }) => i.x + i.width / 2
-    const gridTop = itemOf(page, '部門主管').y
-    const managerUnit = page.items.filter((i) => i.str === '資材單位' && i.y > gridTop).sort((a, b) => a.x - b.x)[0]!
-    expect(Math.abs(center(itemOf(page, '簽核人3')) - center(managerUnit))).toBeLessThan(5)
+    const heads = page.items.filter((i) => i.str === '部門主管').sort((p, q) => p.x - q.x)
+    expect(Math.abs(center(itemOf(page, '簽核人3')) - center(heads[1]!))).toBeLessThan(5)
   }, 30_000)
 
   it('prints only valid sign-offs: a 關卡 voided by a 退回 is blank until it is signed again', async () => {
@@ -519,11 +521,11 @@ describe('關卡名稱的分隔符號', () => {
     const separators = ['-', '—', '–', '－']
     const steps = input.assessment.assessment_step.map((s, i) => ({ ...s, name: s.name.replace('－', separators[i % separators.length]!) }))
     const page = signaturePage(await render(pdfInput({ assessment: { ...input.assessment, assessment_step: steps } })))
-    expect(page.lines).toContain('廠區經理人 部門主管 自行檢查人員')
-    expect(page.lines).toContain('品保單位 資材單位 品保單位 資材單位')
+    expect(page.lines).toContain('廠區經理人 品保單位 資材單位')
+    expect(page.lines).toContain('部門主管 自行檢查人員 部門主管 自行檢查人員')
   }, 30_000)
 
-  it('takes a cell’s unit from its 分流, not from the name (#99): an added 課長 sits over its unit, a dashed name after the 匯流 stays whole', async () => {
+  it('takes a cell’s unit from its 分流, not from the name (#99): an added 課長 sits under its unit, a dashed name after the 匯流 stays whole', async () => {
     const input = pdfInput()
     const [self1, self2, head1, head2, manager, ...audit] = input.assessment.assessment_step
     const steps = [
@@ -534,8 +536,8 @@ describe('關卡名稱的分隔符號', () => {
       ...audit,
     ].map((s, i) => ({ ...s, position: i + 1 }))
     const page = signaturePage(await render(pdfInput({ assessment: { ...input.assessment, assessment_step: steps } })))
-    expect(page.lines).toContain('副總－台北 廠區經理人 課長 部門主管 自行檢查人員')
-    expect(page.lines).toContain('品保單位 品保單位 資材單位 品保單位 資材單位')
+    expect(page.lines).toContain('副總－台北 廠區經理人 品保單位 資材單位')
+    expect(page.lines).toContain('課長 部門主管 自行檢查人員 部門主管 自行檢查人員')
   }, 30_000)
 })
 
