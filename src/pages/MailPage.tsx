@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons'
+import { QuestionCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Flex, Input, Modal, Segmented, Select, Skeleton, Switch, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
@@ -23,8 +23,15 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { ACCESS_CARD_BODY, ACCESS_CARD_STYLE, INK, palette, ROW_STRIPE_BG, textSize, VISUALLY_HIDDEN, type Ink } from '../theme'
 
-/** From this width the three status cells sit in one row; narrower they stack. */
-const STRIP_ROW = '(min-width: 1000px)'
+/**
+ * The four status cells: in one row from STRIP_ROW, where the last three are never narrower than their words and 自動寄信
+ * takes what is left; two by two from STRIP_PAIRS; narrower they stack.
+ */
+const STRIP_ROW = '(min-width: 1500px)'
+const STRIP_PAIRS = '(min-width: 900px)'
+const STRIP_COLUMNS = { row: 'minmax(0, 1.7fr) repeat(3, minmax(max-content, 1fr))', pairs: 'repeat(2, minmax(0, 1fr))', stacked: 'minmax(0, 1fr)' }
+/** The lines between the cells are the grid's own colour showing through its 1px gaps, so they fit any of the three layouts. */
+const STRIP_CELL: CSSProperties = { padding: '14px 20px', minWidth: 0, background: palette.surface }
 /** From this width the 寄送紀錄 fills the window and scrolls on its own; narrower the page scrolls. */
 const LIST_FILLS = '(min-width: 900px)'
 const MIN_LOG_HEIGHT = 360
@@ -36,6 +43,14 @@ const ALL_KINDS = 'all'
 const STATUS_INK: Record<MailLogStatus, Ink> = { pending: 'orange', sent: 'green', failed: 'red', skipped: 'grey' }
 const STRIPES = { '--csa-stripe-bg': ROW_STRIPE_BG, '--csa-stripe-hover-bg': palette.tableHeaderBg, '--csa-focus-bg': palette.selectedBg } as CSSProperties
 const NOTE: CSSProperties = { marginTop: 2, color: palette.textTertiary, fontSize: textSize(11) }
+/** Everything that sends a mail (Q168, Q176), as the 寄信時機 list tells it: what the mail is about, and its kinds. */
+const MAIL_EVENTS = [
+  { subject: 'assessment', kinds: ['turn', 'returned', 'reminder', 'deadline'] },
+  { subject: 'summary', kinds: ['turn', 'returned', 'reminder'] },
+  { subject: 'template', kinds: ['turn', 'returned', 'reminder'] },
+] as const
+const EVENT_ROWS = MAIL_EVENTS.flatMap(({ subject, kinds }) => kinds.map((kind, i) => ({ key: `${subject}.${kind}`, subject, span: i === 0 ? kinds.length : 0 })))
+type EventRow = (typeof EVENT_ROWS)[number]
 
 /**
  * Email 通知 (Q173, Q176), for a 系統維護員: whether the mails go out and which did. Along the top the switch that stops
@@ -70,20 +85,18 @@ export function MailPage() {
 function Monitor({ state, refreshing, health }: { state: MailSwitch; refreshing: boolean; health: MailHealth }) {
   const { t } = useTranslation('mail')
   const stripRow = useMediaQuery(STRIP_ROW)
+  const stripPairs = useMediaQuery(STRIP_PAIRS)
   const [tab, setTab] = useState<MailLogTab>('all')
   const alert = mailAlert(health)
-  const cell = (first: boolean): CSSProperties => ({
-    padding: '14px 20px', minWidth: 0,
-    ...(first ? {} : stripRow ? { borderInlineStart: `1px solid ${palette.rowLine}` } : { borderTop: `1px solid ${palette.rowLine}` }),
-  })
   return (
     <Flex vertical gap={12}>
       {alert && <AlertBar alert={alert} onShowFailed={() => setTab('failed')} />}
-      <Card styles={{ body: { padding: 0 } }} role="group" aria-label={t('status')} data-testid="mail-status">
-        <div style={{ display: 'grid', gridTemplateColumns: stripRow ? '1.35fr 1fr 1fr' : 'minmax(0, 1fr)' }}>
-          <div style={cell(true)}><SwitchCell state={state} refreshing={refreshing} /></div>
-          <div style={cell(false)}><JobCell health={health} /></div>
-          <div style={cell(false)}><AuthCell health={health} /></div>
+      <Card styles={{ body: { padding: 0, overflow: 'hidden', borderRadius: 'inherit' } }} role="group" aria-label={t('status')} data-testid="mail-status">
+        <div style={{ display: 'grid', gap: 1, background: palette.rowLine, gridTemplateColumns: STRIP_COLUMNS[stripRow ? 'row' : stripPairs ? 'pairs' : 'stacked'] }}>
+          <div style={STRIP_CELL}><SwitchCell state={state} refreshing={refreshing} /></div>
+          <div style={STRIP_CELL}><JobCell health={health} /></div>
+          <div style={STRIP_CELL}><AuthCell health={health} /></div>
+          <div style={STRIP_CELL} data-testid="mail-events"><EventsCell /></div>
         </div>
       </Card>
       <MailLog tab={tab} onTab={setTab} />
@@ -185,6 +198,33 @@ function AuthCell({ health }: { health: MailHealth }) {
     : <StateTag ink="red" testId="mail-auth">{t('auth.failed')}</StateTag>
   const note = health.secret_expires_on ? t('auth.secret', { date: health.secret_expires_on }) : t('auth.secretUnknown')
   return <StatusCell title={t('auth.title')} state={state} says={says} saysTestId="mail-auth-says" note={note} noteTestId="mail-secret" />
+}
+
+/** 寄信時機: the fourth cell says in a line what sends a mail; 說明, where the others have their state, lists every event, who gets it and what never does. */
+function EventsCell() {
+  const { t } = useTranslation('mail')
+  const [open, setOpen] = useState(false)
+  const columns: ColumnsType<EventRow> = [
+    { title: t('events.columns.subject'), width: 130, onCell: (r) => ({ rowSpan: r.span }), render: (_, r) => <b style={{ fontWeight: 600 }}>{t(`events.${r.subject}.name`)}</b> },
+    { title: t('events.columns.when'), render: (_, r) => t(`events.${r.key}.when`) },
+    { title: t('events.columns.to'), width: 270, render: (_, r) => t(`events.${r.key}.to`) },
+    { title: t('events.columns.note'), width: 360, render: (_, r) => <span style={{ color: palette.textSecondary }}>{t(`events.${r.key}.note`)}</span> },
+  ]
+  return (
+    <>
+      <StatusCell
+        title={t('events.title')}
+        state={<Button size="small" icon={<QuestionCircleOutlined />} style={{ flex: 'none' }} onClick={() => setOpen(true)} data-testid="mail-events-more">{t('events.more')}</Button>}
+        says={t('events.brief')}
+        note={t('events.scope')}
+      />
+      <Modal open={open} onCancel={() => setOpen(false)} footer={null} centered title={t('events.title')} width={1160} data-testid="mail-events-list">
+        <Table<EventRow> size="small" bordered pagination={false} rowKey="key" columns={columns} dataSource={EVENT_ROWS} scroll={{ x: 860 }} />
+        <p style={{ margin: '12px 0 0' }}>{t('events.never')}</p>
+        <p style={{ margin: '4px 0 0', color: palette.textSecondary }}>{t('events.also')}</p>
+      </Modal>
+    </>
+  )
 }
 
 /** The warning above the status: what is wrong in bold, then what to do; 失敗 offers to show only those mails. */

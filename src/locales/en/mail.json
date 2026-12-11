@@ -54,6 +54,34 @@
     "secret": "Client secret expires {{date}}; warns 60 days before",
     "secretUnknown": "The client secret's expiry date is not set"
   },
+  "events": {
+    "title": "When mails are sent",
+    "brief": "Your turn, returned, reminder, due soon",
+    "scope": "Forms, annual summaries, template approvals",
+    "more": "Details",
+    "columns": { "subject": "About", "when": "When", "to": "To", "note": "Notes" },
+    "assessment": {
+      "name": "Self-assessment form",
+      "turn": { "when": "A step becomes current (also the first step after launch, and a new signer after a replacement)", "to": "The signer of that step", "note": "Parallel branches each get their own mail" },
+      "returned": { "when": "The form is returned to a step", "to": "The signer of that step", "note": "The mail gives the reason" },
+      "reminder": { "when": "A step has waited 5 days", "to": "The current signer", "note": "Once per turn; a return or a replacement starts the count again" },
+      "deadline": { "when": "5 days before the due date, still not handled", "to": "The signer whose turn it is", "note": "Once; not for a turn that starts after that day, and not after the due date" }
+    },
+    "summary": {
+      "name": "Annual summary",
+      "turn": { "when": "The audit chief issues it", "to": "The chairman", "note": "" },
+      "returned": { "when": "The chairman returns it", "to": "The audit chief who issued it", "note": "The mail gives the reason" },
+      "reminder": { "when": "It has waited 5 days", "to": "The chairman; after a return, the audit chief who issued it", "note": "Once" }
+    },
+    "template": {
+      "name": "Template approval",
+      "turn": { "when": "A version is submitted for approval", "to": "Every audit chief", "note": "Not the submitter, when the submitter is an audit chief" },
+      "returned": { "when": "The approval is refused", "to": "The submitter", "note": "The mail gives the reason" },
+      "reminder": { "when": "It has waited 5 days", "to": "The audit chiefs; after a return, the submitter", "note": "Once" }
+    },
+    "never": "No mail for: assigning signers, closing, approving, voiding, the previous signer after a replacement, a supervisor editing answers, or being added to CSA.",
+    "also": "Before sending, the mailer checks that the person still has to act; if not, nothing is sent. While automatic mail is off nothing is sent, and nothing is sent later for that time."
+  },
   "log": {
     "title": "Mail log",
     "statusFilter": "Status",
