@@ -62,22 +62,37 @@ export function mergeWaitsFor(branches: readonly Branch[]): string[] {
 }
 
 /**
- * Where an added 關卡 can go in a 分流: after any step but the last, so the 分流 stays 自行檢查人員 first and
- * 部門主管 last (Q116 (2)). A 分流 with only its 自行檢查人員 gets the step after it. `before` is the route position
- * to insert before, null＝at the end of the route.
+ * Where an added 關卡 can go in a 分流: after any of its steps, never before the 自行檢查人員 (Q116 (2)); the 部門主管 can
+ * be deleted (Q177), so a step may also go last. `before` is the route position to insert before, null＝at the end of
+ * the route.
  */
 export function branchInsertOptions(branch: readonly RouteStepRow[], stepCount: number): { after: RouteStepRow; before: number | null }[] {
-  const afters = branch.length > 1 ? branch.slice(0, -1) : branch
-  return afters.map((step, i) => {
+  return branch.map((step, i) => {
     const before = branch[i + 1]?.position ?? step.position + 1
     return { after: step, before: before > stepCount ? null : before }
   })
 }
 
-/** Only an added step can be deleted: the 自行檢查人員 (first) and the 部門主管 (last) stay. */
+/** Which of them 多加一關 offers first: right before the 分流's last step (its 部門主管, while it has one). */
+export function defaultBranchInsertOption(branch: readonly RouteStepRow[]): number {
+  return Math.max(branch.length - 2, 0)
+}
+
+/**
+ * Who answers the unit's control points once `step` is deleted (Q177): the next step of the 分流 when `step` is the one
+ * that answers now (the 自行檢查人員), null when it is not or nothing follows it.
+ */
+export function answerHeir(branch: readonly RouteStepRow[], step: RouteStepRow): RouteStepRow | null {
+  if (step.editable_unit_id === null) return null
+  return branch[branch.indexOf(step) + 1] ?? null
+}
+
+/**
+ * Any step of a 分流 can be deleted (Q177), the 部門主管 and the 自行檢查人員 too, as long as somebody is left to answer
+ * the unit's control points: the step that answers goes only when another takes over.
+ */
 export function canDeleteBranchStep(branch: readonly RouteStepRow[], step: RouteStepRow): boolean {
-  const i = branch.indexOf(step)
-  return i > 0 && i < branch.length - 1
+  return step.editable_unit_id === null || answerHeir(branch, step) !== null
 }
 
 /** The whole route's order after the 匯流後 steps were dragged into `mergedIds`: the 分流 steps keep theirs, first. */

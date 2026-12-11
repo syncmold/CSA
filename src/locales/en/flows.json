@@ -41,6 +41,7 @@
   "addStep": "Add step",
   "editStep": "Edit step",
   "deleteStepConfirm": "Delete this step?",
+  "deleteAnswerStepConfirm": "Delete \"{{step}}\"? \"{{heir}}\" will answer this unit's control points from then on.",
   "stepName": "Step name",
   "stepNamePlaceholder": "e.g. Plant manager",
   "group": "Group",

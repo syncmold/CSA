@@ -125,6 +125,29 @@ test('four units show four 分流, a 課長 goes into 財務 before its 部門�
   expect(insert.postDataJSON()).toMatchObject({ p_name: '課長', p_branch_unit_id: U.finance, p_before_position: 8, p_editable_unit_id: null, p_step_group: 'plant', p_signer_emp_id: null })
 })
 
+test('分流的關卡都能刪（Q177）：刪自行檢查人員時下一關先接手填寫，刪部門主管只刪那一關', async ({ page }) => {
+  const writes: Request[] = []
+  await signInAsAuditAdmin(page)
+  await mockApi(page, routeWith([unit(U.sales), unit(U.material), unit(U.quality), unit(U.finance)], READY), writes)
+  await openSyRoute(page, { branches: true })
+  const financeSteps = page.getByTestId('branch-財務').getByTestId('branch-step')
+  const id = (name: string) => STEPS.find((s) => s.name === name)!.id
+  const stepWrites = () => writes.filter((w) => new URL(w.url()).pathname.endsWith('/route_step'))
+  const sent = () => stepWrites().map((w) => `${w.method()} ${new URL(w.url()).searchParams.get('id')}`)
+
+  await financeSteps.last().getByRole('button', { name: '刪除' }).click()
+  await expect(page.getByText('刪除這個關卡？')).toBeVisible()
+  await page.getByRole('button', { name: /確\s*定|OK/ }).click()
+  await expect.poll(sent).toEqual([`DELETE eq.${id('部門主管－財務')}`])
+
+  writes.length = 0
+  await financeSteps.first().getByRole('button', { name: '刪除' }).click()
+  await expect(page.getByText('刪除「自行檢查人員－財務」？之後由「部門主管－財務」填寫這個單位的題目。')).toBeVisible()
+  await page.getByRole('button', { name: /確\s*定|OK/ }).last().click()
+  await expect.poll(sent).toEqual([`PATCH eq.${id('部門主管－財務')}`, `DELETE eq.${id('自行檢查人員－財務')}`])
+  expect(stepWrites()[0]!.postDataJSON()).toMatchObject({ name: '部門主管－財務', editable_unit_id: U.finance })
+})
+
 test('a 廠區端 step already 指派 shows who it is, and renaming it keeps them (Q147)', async ({ page }) => {
   const writes: Request[] = []
   await signInAsAuditAdmin(page)

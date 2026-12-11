@@ -356,7 +356,7 @@ export function RoutePanel({
                   signer={(step) => signer(step, editBranches)}
                   onAddStep={() => setDialog({ kind: 'addBranchStep', branch })}
                   onEditStep={(step) => setDialog({ kind: 'editBranchStep', branch, step })}
-                  onDeleteStep={(step) => withToast(edit.deleteStep.run(step.id))}
+                  onDeleteStep={(step, heir) => withToast(edit.deleteBranchStep.run(step, heir))}
                   onSetUp={() => withToast(edit.addBranch.run(branch.unit.id))}
                   onDeleteBranch={() => withToast(edit.deleteBranch.run(branch.unit.id))}
                 />

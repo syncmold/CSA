@@ -13,7 +13,9 @@ import {
   updateStep,
   type RouteTree,
   type NewStepInput,
+  type RouteStepRow,
 } from '../api/approvalRoutes'
+import { stepInput } from '../domain/routes'
 import { applyOrder } from '../domain/templates'
 import { useWrite } from './useWrite'
 
@@ -60,6 +62,14 @@ export function useRouteEditing(routeId: string) {
     ),
     updateStep: useWrite(updateStep, [LIST, ASSIGNMENT_ROUTES]),
     deleteStep: useWrite(deleteStep, [LIST, ASSIGNMENT_ROUTES]),
+    /**
+     * Deletes a 分流 step. When it was the one that answers the unit's control points, `heir` (the next step of the
+     * 分流) takes that over first (Q177), so the unit is never left with nobody to answer.
+     */
+    deleteBranchStep: useWrite(async (step: RouteStepRow, heir: RouteStepRow | null) => {
+      if (heir) await updateStep(heir.id, { ...stepInput(heir), editable_unit_id: step.editable_unit_id })
+      return deleteStep(step.id)
+    }, [LIST, ASSIGNMENT_ROUTES]),
     reorderSteps: useWrite((ids: string[]) => {
       queryClient.setQueryData<RouteTree | null>(['approval-routes', routeId], (current) =>
         current ? { ...current, route_step: applyOrder(current.route_step, ids) } : current,

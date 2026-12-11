@@ -1,14 +1,14 @@
 import { Form, Input, Select } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { RouteStepRow, StepInput } from '../api/approvalRoutes'
-import { branchInsertOptions, routeWriteError } from '../domain/routes'
+import { branchInsertOptions, defaultBranchInsertOption, routeWriteError } from '../domain/routes'
 import { FormModal } from './TemplateEditModals'
 
 type BranchStepValues = { name: string; after: number }
 
 /**
  * 多加一關 in a 分流, or 修改 one of its steps (Q116 (2)): its name, and for a new step which step of the 分流 it goes
- * after (by default right before the 部門主管, which stays last). The step's 群組 and 可編輯範圍 never change here: a 分流
+ * after (by default right before the 分流's last step, its 部門主管 while it has one). The step's 群組 and 可編輯範圍 never change here: a 分流
  * step is 廠區端, and only its 自行檢查人員 answers. Mount it only while open.
  */
 export function BranchStepModal({
@@ -36,7 +36,7 @@ export function BranchStepModal({
   return (
     <FormModal<BranchStepValues>
       title={step ? t('editStep') : t('addBranchStepTitle', { unit: unitName })}
-      initialValues={step ? { name: step.name } : { after: Math.max(options.length - 1, 0) }}
+      initialValues={step ? { name: step.name } : { after: defaultBranchInsertOption(branch) }}
       onSave={(v) =>
         onSave(
           {

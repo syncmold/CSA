@@ -7,7 +7,9 @@ import {
   launchProblems,
   branchInsertOptions,
   branchState,
+  answerHeir,
   canDeleteBranchStep,
+  defaultBranchInsertOption,
   linkedSignerText,
   mergeWaitsFor,
   reorderMerged,
@@ -148,16 +150,23 @@ describe('分流 layout (#98)', () => {
 
   it('offers to add a step after any step of the 分流, never before the 自行檢查人員', () => {
     const finance = branches[1]!.steps
-    // 部門主管一定是分流的最後一關，所以沒有「財務主管之後」
-    expect(branchInsertOptions(finance, 7).map((o) => [o.after.id, o.before])).toEqual([['財務自檢', 4], ['課長', 5]])
+    // 部門主管可以刪（Q177），所以也能排在分流的最後一關之後；預設仍在最後一關之前
+    expect(branchInsertOptions(finance, 7).map((o) => [o.after.id, o.before])).toEqual([['財務自檢', 4], ['課長', 5], ['財務主管', 6]])
+    expect(defaultBranchInsertOption(finance)).toBe(1)
     // 只有自行檢查人員的分流：排在它後面；它是整條流程的最後一關時排最後
     expect(branchInsertOptions([step('自檢', 1, 'x', true)], 1).map((o) => o.before)).toEqual([null])
+    expect(defaultBranchInsertOption([step('自檢', 1, 'x', true)])).toBe(0)
   })
 
-  it('keeps the 自行檢查人員 and the 部門主管 of a 分流: only an added step can be deleted', () => {
-    const [self, chief, manager] = branches[1]!.steps as [RouteStepRow, RouteStepRow, RouteStepRow]
-    expect([self, chief, manager].map((s) => canDeleteBranchStep(branches[1]!.steps, s))).toEqual([false, true, false])
-    expect(canDeleteBranchStep(branches[0]!.steps, branches[0]!.steps[1]!)).toBe(false)
+  it('lets any step of a 分流 go while somebody is left to answer (Q177)', () => {
+    const finance = branches[1]!.steps
+    const [self, chief, manager] = finance as [RouteStepRow, RouteStepRow, RouteStepRow]
+    expect([self, chief, manager].map((s) => canDeleteBranchStep(finance, s))).toEqual([true, true, true])
+    // 刪掉自行檢查人員：下一關接手填寫；其他關卡沒有接手的問題
+    expect([self, chief, manager].map((s) => answerHeir(finance, s)?.id ?? null)).toEqual(['課長', null, null])
+    // 分流只剩填寫的那一關：不能刪
+    const only = [step('主管', 1, 'x', true)]
+    expect(canDeleteBranchStep(only, only[0]!)).toBe(false)
   })
 
   it('puts the dragged 匯流後 order after the 分流 steps', () => {

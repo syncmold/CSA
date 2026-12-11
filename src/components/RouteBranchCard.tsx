@@ -2,7 +2,7 @@ import { Button, Flex, Popconfirm } from 'antd'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RouteStepRow } from '../api/approvalRoutes'
-import { type Branch, branchState, canDeleteBranchStep } from '../domain/routes'
+import { type Branch, answerHeir, branchState, canDeleteBranchStep } from '../domain/routes'
 import { INK, LINK_BUTTON, palette, textSize } from '../theme'
 import { InkDot } from './InkDot'
 
@@ -35,13 +35,15 @@ export function RouteBranchCard({
   signer: (step: RouteStepRow) => ReactNode
   onAddStep: () => void
   onEditStep: (step: RouteStepRow) => void
-  onDeleteStep: (step: RouteStepRow) => Promise<unknown>
+  /** `heir`: the step that answers the unit's control points from then on, when `step` was the one that did (Q177). */
+  onDeleteStep: (step: RouteStepRow, heir: RouteStepRow | null) => Promise<unknown>
   onSetUp: () => Promise<unknown>
   onDeleteBranch: () => Promise<unknown>
 }) {
   const { t } = useTranslation('flows')
   const state = branchState(branch)
   const { unit, steps } = branch
+  const heirOf = (step: RouteStepRow) => answerHeir(steps, step)
 
   const tag = {
     set: <span style={{ color: palette.textTertiary, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{t('stepCount', { count: steps.length })}</span>,
@@ -108,7 +110,10 @@ export function RouteBranchCard({
                       {t('editLink')}
                     </Button>
                     {canDeleteBranchStep(steps, step) && (
-                      <Popconfirm title={t('deleteStepConfirm')} onConfirm={() => onDeleteStep(step)}>
+                      <Popconfirm
+                        title={heirOf(step) ? t('deleteAnswerStepConfirm', { step: step.name, heir: heirOf(step)!.name }) : t('deleteStepConfirm')}
+                        onConfirm={() => onDeleteStep(step, heirOf(step))}
+                      >
                         <Button type="link" size="small" danger style={LINK_BUTTON}>
                           {t('delete')}
                         </Button>

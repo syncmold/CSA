@@ -151,6 +151,24 @@ describe('分流與多一關', () => {
     expect(byOther.error?.code).toBe('42501')
   })
 
+  it('a 分流 can be left with only its 部門主管, who then answers the unit (Q177), or only its 自行檢查人員', async () => {
+    const tpl = await makeTemplate(`${RUN}D`, 'control_activity', FACTORY, [['報價作業', [['報價是否核准？', UNIT_ID.sales], ['備料是否確認？', UNIT_ID.material]]]])
+    const route = ok(await boss.from('approval_route').insert({ template_id: tpl, plant_id: ID.plant }).select('id').single()) as { id: string }
+    ok(await addAuditSteps(route.id))
+    ok(await addBranch(route.id, 'sales'))
+    ok(await addBranch(route.id, 'material'))
+    const [salesSelf, salesManager, , materialManager] = (await steps(route.id)) as [Step, Step, Step, Step]
+    // 簽核設定的寫法：部門主管先接手填寫，再刪自行檢查人員
+    ok(await boss.from('route_step').update({ editable_unit_id: UNIT_ID.sales }).eq('id', salesManager.id))
+    ok(await boss.from('route_step').delete().eq('id', salesSelf.id))
+    ok(await boss.from('route_step').delete().eq('id', materialManager.id))
+    expect((await steps(route.id)).filter((s) => s.branch_unit_id).map((s) => [s.position, s.name, s.editable_unit_id])).toEqual([
+      [1, `部門主管－${UNITS.sales}`, UNIT_ID.sales],
+      [2, `自行檢查人員－${UNITS.material}`, UNIT_ID.material],
+    ])
+    expect(await assignedCheck(route.id)).toMatchObject({ ready: true, missing_units: [], branch_first_step_not_editable: [] })
+  })
+
   it('reports a 分流 whose first step is not the 自行檢查人員', async () => {
     const tpl = await makeTemplate(`${RUN}F`, 'control_activity', FACTORY, [['報價作業', [['報價是否核准？', UNIT_ID.sales]]]])
     const route = ok(await boss.from('approval_route').insert({ template_id: tpl, plant_id: ID.plant }).select('id').single()) as { id: string }

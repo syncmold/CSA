@@ -65,6 +65,7 @@
   "addStep": "新增關卡",
   "editStep": "修改關卡",
   "deleteStepConfirm": "刪除這個關卡？",
+  "deleteAnswerStepConfirm": "刪除「{{step}}」？之後由「{{heir}}」填寫這個單位的題目。",
   "stepName": "關卡名稱",
   "stepNamePlaceholder": "例如 廠區經理人",
   "group": "群組",
