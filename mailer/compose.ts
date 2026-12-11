@@ -22,7 +22,7 @@ export interface MailFacts {
   templateName: string | null
   stepName: string | null
   returnComment: string | null
-  /** 自評彙整：全廠區那一份、稽核主管選的整體結論。 */
+  /** 自評彙整：是不是全廠區那一份、稽核主管選的整體結論（全廠區的沒有）。 */
   allPlants?: boolean
   conclusion?: string | null
   /** 範本版本：範本的 id（連結用）、第幾版、評估類別（控制作業是循環名稱，其他是組成要素）。 */
@@ -100,7 +100,12 @@ function rowsOf(m: MailFacts, flow: MailFlow): Row[] {
     case 'assessment':
       return [['年度', m.year], ['廠區', plantOf(m)], ['自評範本', templateOf(m)], ['目前關卡', m.stepName], ['截止日', m.dueDate]]
     case 'summary':
-      return [['年度', m.year], ['廠區', plantOf(m)], ['整體結論', CONCLUSIONS[m.conclusion ?? ''] ?? m.conclusion], [returned ? '退回人' : '發出人', m.actorName]]
+      // 全廠區的沒有勾選的結論（集團整體自評結論是寫出來的說明），那一列不印。
+      return [
+        ['年度', m.year], ['廠區', plantOf(m)],
+        ...(m.conclusion ? [['整體結論', CONCLUSIONS[m.conclusion] ?? m.conclusion] as Row] : []),
+        [returned ? '退回人' : '發出人', m.actorName],
+      ]
     case 'template':
       return [
         ['評估類別', m.categoryCycle ?? COMPONENTS[m.categoryComponent ?? ''] ?? m.categoryComponent],

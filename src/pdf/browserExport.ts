@@ -140,9 +140,9 @@ export async function exportBlankForms(files: readonly BlankFormFile[]): Promise
 
 /** Builds and downloads one plant's 自評彙整 (Q174) as it stands in `detail`. */
 export async function exportSummaryPdf(detail: SummaryDetail): Promise<void> {
-  const [pdfEngine, group, company] = await Promise.all([browserEngine(), dataUrl(groupLogoUrl), companyLogo(detail.company.logo_path)])
+  const [pdfEngine, group] = await Promise.all([browserEngine(), dataUrl(groupLogoUrl)])
   const bytes = await renderSummaryPdf(
-    { detail, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, logos: { group, company } },
+    { detail, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, logos: { group } },
     pdfEngine,
   )
   download(bytes, summaryFileName(detail))

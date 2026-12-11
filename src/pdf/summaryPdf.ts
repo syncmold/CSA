@@ -1,5 +1,5 @@
 // 自評彙整的 PDF (Q174): one plant's 自評彙整 of one 年度 in, an A4 portrait page out: every 自評表's 整體結論 by
-// 自評單位, then the 簽核欄 (稽核主管 and 董事長, each with their 意見). 方案A (🔴 OPEN-1 暫行): the sign-offs are system
+// 自評單位, then the 整體自評結論, the 董事長意見 and the 簽核欄 (董事長 and 稽核主管). 方案A (🔴 OPEN-1 暫行): the sign-offs are system
 // records printed with their time and 簽核記錄編號; there is no digital signature on the file.
 import type { Content, TableCell, TableLayout, TDocumentDefinitions } from 'pdfmake/interfaces'
 import type { SummaryDetail, SummarySignoff } from '../api/summaryModel'
@@ -11,15 +11,14 @@ export interface SummaryPdfInput {
   detail: Pick<SummaryDetail, 'year' | 'plant' | 'forms' | 'plants' | 'conclusion' | 'signoffs' | 'chair'>
   /** IANA zone the sign-off times are printed in. */
   timeZone: string
-  /** Image data URLs for the header, as the 自評表's PDF: group logo left, the company's right. */
-  logos?: { group?: string; company?: string }
+  /** Image data URL for the header: the group logo on the left. No company logo: the header is the parent company's. */
+  logos?: { group?: string }
 }
 
 /** Width between the side margins of an A4 portrait page (595pt wide). */
 const CONTENT_WIDTH = 595 - 2 * PAGE_MARGIN
 const LOGO_WIDTH = 72
 const GROUP_LOGO: [number, number] = [66, 45]
-const COMPANY_LOGO: [number, number] = [68, 37]
 const HEADER_BAR = CONTENT_WIDTH * 0.585
 const HEADER_BAR_COLOR = '#cc0000'
 const GROUP_FILL = '#eeeeee'
@@ -51,7 +50,8 @@ function header(input: SummaryPdfInput): Content {
               { text: (input.detail.plant.factory_code === ALL_PLANTS ? SUMMARY_PDF_GROUP_TITLE : SUMMARY_PDF_TITLE)(input.detail.year), alignment: 'center', fontSize: HEADER_FONT_SIZE },
             ],
           },
-          logo(input.logos?.company, COMPANY_LOGO, 'right'),
+          // Nothing on the right; the empty column keeps the titles centred on the page.
+          logo(undefined, GROUP_LOGO, 'right'),
         ],
       },
       {
@@ -88,22 +88,23 @@ function conclusionTable(input: SummaryPdfInput): Content {
 
 /** 「尚屬滿意」, or 「除下列事項外，尚屬滿意」 with what the exceptions are under it. */
 const concluded = (conclusion: SummaryDetail['conclusion'], note: string | null | undefined): TableCell =>
-  conclusion ? { stack: [{ text: CONCLUSION[conclusion] }, ...(note ? [{ text: note }] : [])] } : { text: '—' }
+  conclusion ? { stack: [{ text: CONCLUSION[conclusion] }, ...(note && conclusion === 'satisfied_except' ? [{ text: note }] : [])] } : { text: '—' }
 
 /**
- * The 全廠區 彙整 (集團彙總報告): a row a company with the 整體結論 the 稽核主管 chose when issuing its 彙整, then the
- * 集團整體自評結論 chosen at this one's issue, and the 董事長's 意見 (「無」 when he signed without one).
+ * The 全廠區 彙整 (集團彙總報告): the 整體結論 the 稽核主管 chose when issuing each company's 彙整, two companies a
+ * row (the first half down the left, the rest down the right).
  */
 function groupReportTable(input: SummaryPdfInput): Content {
-  const { issue, approve } = standingSignoffs(input.detail.signoffs)
-  const label = (text: string): TableCell => ({ text })
+  const { plants } = input.detail
+  const head = (text: string): TableCell => ({ text, alignment: 'center', fillColor: GROUP_FILL })
+  const pair = (p: (typeof plants)[number] | undefined): TableCell[] =>
+    p ? [{ text: summaryPlantLabel(p.factory_code, p.plant_name) }, concluded(p.conclusion, p.exceptions)] : [{ text: '' }, { text: '' }]
+  const rows = Math.ceil(plants.length / 2)
   const body: TableCell[][] = [
-    [{ text: '公司別', alignment: 'center', fillColor: GROUP_FILL }, { text: '各公司整體自評結論', alignment: 'center', fillColor: GROUP_FILL }],
-    ...input.detail.plants.map((p) => [label(summaryPlantLabel(p.factory_code, p.plant_name)), concluded(p.conclusion, p.exceptions)]),
-    [label('集團整體自評結論'), concluded(input.detail.conclusion, issue?.comment)],
-    [label('董事長意見'), { text: approve ? (approve.comment ?? '無') : '' }],
+    [head('公司別'), head('各公司整體自評結論'), head('公司別'), head('各公司整體自評結論')],
+    ...Array.from({ length: rows }, (_, i) => [...pair(plants[i]), ...pair(plants[rows + i])]),
   ]
-  return { table: { headerRows: 1, dontBreakRows: true, widths: ['26%', '*'], body }, layout: PADDED }
+  return { table: { headerRows: 1, dontBreakRows: true, widths: ['19%', '31%', '19%', '*'], body }, layout: PADDED }
 }
 
 function signedCell(role: string, name: string | null | undefined, signoff: SummarySignoff | null, timeZone: string): TableCell {
@@ -120,27 +121,44 @@ function signedCell(role: string, name: string | null | undefined, signoff: Summ
   } as TableCell
 }
 
-function signatureTable(input: SummaryPdfInput): Content {
+/**
+ * What closes both PDFs, joined to the table above: the 稽核主管's 整體自評結論 (the plant's is the one chosen plus
+ * an optional 說明; the 集團's is written out, not chosen), the 董事長意見 (「無」 when he signed without one, empty
+ * until he signs), then the two signature boxes: 董事長 on the left, 稽核主管 on the right.
+ */
+function closingTable(input: SummaryPdfInput): Content {
   const all = input.detail.plant.factory_code === ALL_PLANTS
   const { issue, approve } = standingSignoffs(input.detail.signoffs)
-  const opinion = (g: SummarySignoff | null): TableCell => ({ text: `意見：${g?.comment ?? ''}` })
-  // The 稽核主管's 整體結論 for the plant heads their 意見.
   const { conclusion } = input.detail
-  const issuerOpinion: TableCell = conclusion && issue ? { stack: [{ text: `整體結論：${CONCLUSION[conclusion]}` }, { text: `意見：${issue.comment ?? ''}` }] } : opinion(issue)
+  const band = (text: string): TableCell => ({ text, alignment: 'center', fillColor: GROUP_FILL })
+  const padded = (cell: TableCell): TableCell => ({ ...(cell as object), margin: [0, 6, 0, 6] }) as TableCell
+  const statement = [...(conclusion ? [{ text: CONCLUSION[conclusion] }] : []), ...(issue?.comment ? [{ text: issue.comment }] : [])]
+  // Each table sits over the bottom rule of the one above, so they read as one table. The texts may run long and
+  // break across pages; the signature boxes stay in one piece.
+  const joined: [number, number, number, number] = [0, -RULE_WIDTH, 0, 0]
   return {
-    unbreakable: true,
-    margin: [0, 14, 0, 0],
     stack: [
       {
+        margin: joined,
+        table: {
+          widths: ['*'],
+          body: [
+            [band(all ? '集團整體自評結論' : '整體自評結論')],
+            [padded(statement.length ? { stack: statement } : { text: ' ' })],
+            [band('董事長意見')],
+            [padded(approve ? (approve.comment ? { text: approve.comment } : { text: '無', alignment: 'center' }) : { text: ' ' })],
+          ],
+        },
+        layout: PADDED,
+      },
+      {
+        unbreakable: true,
+        margin: joined,
         table: {
           widths: ['*', '*'],
           body: [
-            // 董事長 on the left, 稽核主管 on the right.
-            [{ text: '董事長', alignment: 'center', fillColor: GROUP_FILL }, { text: '稽核主管', alignment: 'center', fillColor: GROUP_FILL }],
+            [band('董事長'), band('稽核主管')],
             [signedCell('chair', input.detail.chair?.name, approve, input.timeZone), signedCell('issuer', null, issue, input.timeZone)],
-            // The 全廠區 report has the 結論 and the 董事長意見 as rows of its own table.
-            // A 董事長 who signed without an 意見 prints 「無」; the box stays empty until he signs.
-            ...(all ? [] : [[approve && !approve.comment ? { text: '意見：無' } : opinion(approve), issuerOpinion]]),
           ],
         },
         layout: PADDED,
@@ -175,7 +193,7 @@ export function summaryDocument(input: SummaryPdfInput): TDocumentDefinitions {
             },
             conclusionTable(input),
           ]),
-      signatureTable(input),
+      closingTable(input),
     ],
   }
 }

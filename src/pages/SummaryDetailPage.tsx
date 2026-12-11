@@ -94,7 +94,7 @@ function Detail({ detail: d, notify }: { detail: SummaryDetail; notify: Notify }
         <Col xs={24} xl={7}>
           <Flex vertical gap={16}>
             <FlowCard detail={d} plant={plant} notify={notify} />
-            {d.signoffs.length > 0 && <HistoryCard signoffs={d.signoffs} />}
+            {d.signoffs.length > 0 && <HistoryCard signoffs={d.signoffs} all={d.plant.factory_code === ALL_PLANTS} />}
           </Flex>
         </Col>
       </Row>
@@ -167,7 +167,8 @@ function PlantConclusions({ detail: d }: { detail: SummaryDetail }) {
         r.conclusion ? <InkDot ink={r.conclusion === 'satisfied' ? 'green' : 'orange'}>{t(`detail.conclusion.${r.conclusion}`)}</InkDot>
         : <InkDot ink="grey">{t('detail.plantNotIssued')}</InkDot>,
     },
-    { title: t('detail.columns.exceptions'), key: 'exceptions', render: (_, r) => <span style={{ whiteSpace: 'pre-line' }}>{r.exceptions ?? ''}</span> },
+    { title: t('detail.columns.exceptions'), key: 'exceptions', // As the PDF: a 說明 only counts as 改善措施 when the plant concluded 「除下列事項外」.
+      render: (_, r) => <span style={{ whiteSpace: 'pre-line' }}>{r.conclusion === 'satisfied_except' ? r.exceptions ?? '' : ''}</span> },
   ]
   return (
     <Card title={t('detail.plantConclusions')} style={CARD_STYLE} styles={{ header: { ...CARD_HEADER_STYLE, minHeight: HEAD_HEIGHT }, body: { padding: 0 } }}>
@@ -276,7 +277,7 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
   const [confirming, setConfirming] = useState(false)
   const [needsComment, setNeedsComment] = useState(false)
   const all = d.plant.factory_code === ALL_PLANTS
-  // The 稽核主管's 整體結論: for the plant, or (全廠區) for the group as a whole.
+  // The 稽核主管's 整體結論 for the plant; the 全廠區 one has none (its 集團整體自評結論 is the 說明 itself).
   const [conclusion, setConclusion] = useState<SummaryConclusion | null>(null)
   const [issueError, setIssueError] = useState<string | null>(null)
   const standing = standingSignoffs(d.signoffs)
@@ -287,14 +288,16 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
 
   const refuse = (error: unknown) => void notify.error(summaryErrorText(t, error))
   const doIssue = () =>
-    issue.run(d.year, d.plant.factory_code, comment, conclusion).then(() => {
+    issue.run(d.year, d.plant.factory_code, comment, all ? null : conclusion).then(() => {
       setConfirming(false)
       setComment('')
       setConclusion(null)
       void notify.success(t('flow.issued'))
     }, refuse)
   const askIssue = () => {
-    const missing = !conclusion ? t('flow.conclusionNeeded') : conclusion === 'satisfied_except' && !comment.trim() ? t('flow.exceptionsNeeded') : null
+    const missing = all
+      ? (comment.trim() ? null : t('flow.statementNeeded'))
+      : !conclusion ? t('flow.conclusionNeeded') : conclusion === 'satisfied_except' && !comment.trim() ? t('flow.exceptionsNeeded') : null
     setIssueError(missing)
     if (!missing) setConfirming(true)
   }
@@ -320,8 +323,10 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
         <div style={action}>
           {d.can_issue ? (
             <>
-              <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontSize: textSize(13), marginBottom: 4 }}>{t(all ? 'flow.conclusionAll' : 'flow.conclusion')}</div>
+              {/* The 集團's is written out below, not chosen. */}
+              {!all && (
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ fontSize: textSize(13), marginBottom: 4 }}>{t('flow.conclusion')}</div>
                   <Radio.Group
                     vertical
                     value={conclusion}
@@ -330,14 +335,15 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
                     data-testid="summary-issue-conclusion"
                   />
                 </div>
-              <label htmlFor="summary-issue-comment" style={{ fontSize: textSize(13) }}>{t('flow.issueComment')}</label>
+              )}
+              <label htmlFor="summary-issue-comment" style={{ fontSize: textSize(13) }}>{t(all ? 'flow.statementAll' : 'flow.issueComment')}</label>
               <Input.TextArea
                 id="summary-issue-comment"
-                rows={3}
+                rows={all ? 6 : 3}
                 maxLength={1000}
                 value={comment}
                 onChange={(e) => { setComment(e.target.value); setIssueError(null) }}
-                placeholder={t('flow.issueCommentPlaceholder')}
+                placeholder={t(all ? 'flow.statementAllPlaceholder' : 'flow.issueCommentPlaceholder')}
                 style={{ marginTop: 4 }}
                 data-testid="summary-issue-comment"
               />
@@ -391,7 +397,7 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
 }
 
 /** Every 發出, 核准 and 退回 in order, each with its 意見 under it: a record, so the name as it was signed under. */
-function HistoryCard({ signoffs }: { signoffs: readonly SummarySignoff[] }) {
+function HistoryCard({ signoffs, all }: { signoffs: readonly SummarySignoff[]; all: boolean }) {
   const { t } = useTranslation('summary')
   return (
     <Card title={t('history.title')} style={CARD_STYLE} styles={{ header: { ...CARD_HEADER_STYLE, minHeight: HEAD_HEIGHT }, body: { padding: 0 } }} data-testid="summary-history">
@@ -407,7 +413,7 @@ function HistoryCard({ signoffs }: { signoffs: readonly SummarySignoff[] }) {
           </div>
           {g.comment && (
             <div style={{ whiteSpace: 'pre-line' }}>
-              <span style={{ color: palette.textTertiary }}>{t('history.comment')}</span>
+              <span style={{ color: palette.textTertiary }}>{t(all && g.action === 'issue' ? 'history.statement' : 'history.comment')}</span>
               {g.comment}
             </div>
           )}

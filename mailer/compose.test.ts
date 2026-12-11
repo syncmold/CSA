@@ -52,6 +52,11 @@ describe('自評彙整、範本核定與截止日提醒（Q176）', () => {
     tplTemplateId: 't1', versionNo: 2, categoryComponent: 'control_activities', categoryCycle: '採購及付款循環', actorName: '許稽核',
   }
 
+  it('全廠區的彙整沒有勾選的結論：信裡不印「整體結論」那一列', () => {
+    expect(composeMail(SUMMARY, 'https://x').html).toContain('整體結論')
+    expect(composeMail({ ...SUMMARY, allPlants: true, conclusion: null }, 'https://x').html).not.toContain('整體結論')
+  })
+
   it.each([
     ['assessment', 'deadline', '自評表即將截止'],
     ['summary', 'turn', '待簽核自評彙整'],

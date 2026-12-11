@@ -197,12 +197,12 @@ describe('自評彙整', () => {
     ])
     expect(await get(chair, 'ALL')).toBeNull()
     expect((await issue(other, null, 'ALL')).error?.code).toBe('42501')
-    // 全廠區也要選結論：集團整體的。
-    expect(hint(await issue(boss, null, 'ALL', null))).toBe('conclusion_required')
-    ok(await issue(boss, '全廠區意見', 'ALL', 'satisfied_except'))
-    expect(hint(await issue(boss, null, 'ALL'))).toBe('already_issued')
+    // 全廠區不選結論：集團整體自評結論直接寫說明，沒寫不能發出。
+    expect(hint(await issue(boss, '  ', 'ALL', 'satisfied'))).toBe('statement_required')
+    ok(await issue(boss, '集團內部控制制度之設計及執行均屬有效', 'ALL', null))
+    expect(hint(await issue(boss, '再發一次', 'ALL'))).toBe('already_issued')
     const sent = await get(chair, 'ALL')
-    expect(sent).toMatchObject({ status: 'signing', can_sign: true, conclusion: 'satisfied_except', plant: { id: null, factory_code: 'ALL' }, plants: [{ factory_code: FACTORY, conclusion: 'satisfied' }] })
+    expect(sent).toMatchObject({ status: 'signing', can_sign: true, conclusion: null, plant: { id: null, factory_code: 'ALL' }, plants: [{ factory_code: FACTORY, conclusion: 'satisfied' }] })
     expect(((await chair.rpc('summary_mine')).data as { factory_code: string; status: string }[]).map((r) => [r.factory_code, r.status]).sort())
       .toEqual([['ALL', 'signing'], [FACTORY, 'approved']].sort())
     ok(await chair.rpc('summary_sign', { p_summary_id: sent!.summary_id, p_approve: true, p_comment: null }))

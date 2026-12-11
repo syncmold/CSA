@@ -88,8 +88,8 @@
     "issuer": "Head of Audit (issues)",
     "chair": "Chairman (signs)",
     "noChair": "No Chairman is set; set one on the annual summary page first",
-    "issueComment": "Auditor's comment (required with exceptions)",
-    "issueCommentPlaceholder": "A note for the Chairman, e.g. how the exceptions are being followed up",
+    "issueComment": "Remarks (required with \"satisfactory except\")",
+    "issueCommentPlaceholder": "e.g. the exceptions and their follow-up",
     "issue": "Issue to the Chairman",
     "reissue": "Reissue to the Chairman",
     "issueHelp": "Once issued, the content and comment cannot be changed; the Chairman will see it under My tasks.",
@@ -107,7 +107,9 @@
     "conclusion": "Overall conclusion",
     "conclusionNeeded": "Choose the overall conclusion",
     "exceptionsNeeded": "Describe the exceptions",
-    "conclusionAll": "Group overall conclusion"
+    "statementAll": "Group overall conclusion (required, written out)",
+    "statementAllPlaceholder": "Your statement on the group's self-assessment results for the year",
+    "statementNeeded": "Please write the group overall conclusion"
   },
   "history": {
     "title": "Sign-off history",
@@ -122,7 +124,8 @@
       "issue": "Head of Audit",
       "approve": "Chairman",
       "return": "Chairman"
-    }
+    },
+    "statement": "Group overall conclusion: "
   },
   "pdf": {
     "export": "Export PDF",
@@ -154,7 +157,8 @@
     "other": "It did not work: {{error}}",
     "plants_not_issued": "Some plant summaries are not issued yet",
     "conclusion_required": "Choose the overall conclusion",
-    "exceptions_required": "Describe the exceptions"
+    "exceptions_required": "Describe the exceptions",
+    "statement_required": "Please write the group overall conclusion"
   },
   "allPlants": "All plants"
 }

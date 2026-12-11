@@ -30,7 +30,10 @@ export function setSummaryChair(empId: string): Promise<void> {
   return check(supabase.rpc('summary_set_chair', { p_emp_id: empId }))
 }
 
-/** `conclusion` is the 稽核主管's 整體結論: for the plant, or for the group on the 全廠區 one. */
+/**
+ * `conclusion` is the 稽核主管's 整體結論 for the plant. The 全廠區 one has none (null): its 集團整體自評結論 is
+ * written out in `comment`, which it requires.
+ */
 export function issueSummary(year: number, factoryCode: string, comment: string, conclusion: SummaryConclusion | null): Promise<void> {
   return check(supabase.rpc('summary_issue', { p_year: year, p_factory_code: factoryCode, p_comment: comment, p_conclusion: conclusion }))
 }

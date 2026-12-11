@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 import { errorText } from '../domain/errors'
 
-const KNOWN = new Set(['not_all_closed', 'no_chair', 'chair_not_listed', 'already_issued', 'comment_required', 'plants_not_issued', 'conclusion_required', 'exceptions_required'])
+const KNOWN = new Set(['not_all_closed', 'no_chair', 'chair_not_listed', 'already_issued', 'comment_required', 'plants_not_issued', 'conclusion_required', 'exceptions_required', 'statement_required'])
 
 /**
  * How the 自評彙整 pages word a refusal of the database's summary_* functions: by the hint it sends for a rule

@@ -88,8 +88,8 @@
     "issuer": "稽核主管（發出）",
     "chair": "董事長（簽核）",
     "noChair": "尚未指定董事長，請先回自評彙整指定",
-    "issueComment": "稽核主管意見／說明（「除下列事項外」時必填）",
-    "issueCommentPlaceholder": "給董事長的說明，例如例外事項的追蹤情形",
+    "issueComment": "說明（選「除下列事項外」時必填）",
+    "issueCommentPlaceholder": "例如例外事項與追蹤情形",
     "issue": "發出給董事長簽核",
     "reissue": "重新發出給董事長簽核",
     "issueHelp": "發出後內容與意見不能再改；董事長會在「我的待辦」看到。",
@@ -104,10 +104,12 @@
     "approved": "已核准",
     "returned": "已退回給稽核主管",
     "cancel": "取消",
-    "conclusion": "整體結論",
+    "conclusion": "整體自評結論",
     "conclusionNeeded": "請選整體結論",
     "exceptionsNeeded": "「除下列事項外」請寫說明",
-    "conclusionAll": "集團整體自評結論"
+    "statementAll": "集團整體自評結論（必填，直接寫說明）",
+    "statementAllPlaceholder": "彙整集團各單位及子公司年度內控自評結果的說明",
+    "statementNeeded": "請寫集團整體自評結論"
   },
   "history": {
     "title": "簽核歷程",
@@ -122,7 +124,8 @@
       "issue": "稽核主管",
       "approve": "董事長",
       "return": "董事長"
-    }
+    },
+    "statement": "集團整體自評結論："
   },
   "pdf": {
     "export": "匯出 PDF",
@@ -154,7 +157,8 @@
     "other": "沒有成功：{{error}}",
     "plants_not_issued": "還有廠區的自評彙整沒發出，不能發出全廠區",
     "conclusion_required": "請選整體結論",
-    "exceptions_required": "「除下列事項外」請寫說明"
+    "exceptions_required": "「除下列事項外」請寫說明",
+    "statement_required": "請寫集團整體自評結論"
   },
   "allPlants": "全廠區"
 }
