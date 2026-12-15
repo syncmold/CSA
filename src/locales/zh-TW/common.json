@@ -2,6 +2,9 @@
   "app": {
     "title": "年度內部控制制度自行評估問卷 線上簽核及追蹤系統",
     "backToSyncHub": "回 SyncHub",
+    "crashed": "這個畫面出了問題",
+    "crashedHint": "已記錄這次錯誤。請重新整理；還是一樣的話，請洽系統維護員。",
+    "reload": "重新整理",
     "logout": "登出",
     "language": "語言",
     "navHome": "我的待辦",
@@ -27,6 +30,7 @@
     "password": "密碼",
     "submit": "登入",
     "devAccessAll": "開發期：放行條件全開（OPEN-2 尚未定案）",
+    "recorded": "登入與使用情形（時間、頁面、IP）會留存 180 天，供系統維護與資安檢查。",
     "error": {
       "invalidCredentials": "帳號或密碼錯誤",
       "network": "無法連線到 OMS，請稍後再試",

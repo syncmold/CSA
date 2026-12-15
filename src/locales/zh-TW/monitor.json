@@ -1,0 +1,189 @@
+{
+  "nav": "系統監控",
+  "maintainerOnly": "只有系統維護員能看系統監控。",
+  "tabs": {
+    "usage": "使用紀錄",
+    "mail": "Email 通知"
+  },
+  "flag": {
+    "suspicious": "可疑活動",
+    "surge": "錯誤暴增"
+  },
+  "tabFlag": {
+    "suspicious": "{{count}} 件嚴重",
+    "surge": "錯誤暴增"
+  },
+  "alert": {
+    "suspicious": "可疑活動：最近 24 小時有 {{count}} 個 IP 在短時間內大量登入失敗。",
+    "suspiciousDo": "請到「可疑活動」確認這些來源有沒有成功登入過。",
+    "surge": "錯誤暴增：最近 60 分鐘有 {{count}} 次錯誤。",
+    "surgeDo": "請到「錯誤」看是哪一種、哪一頁。",
+    "show": "查看"
+  },
+  "updated": "資料更新到 {{at}}",
+  "keep": "保留 180 天",
+  "tiles": {
+    "online": "目前在線",
+    "onlineNote": "最近 5 分鐘內有報到",
+    "users": "今天使用人數",
+    "usersNote": "昨天 {{count}} 人",
+    "peak": "今天尖峰同時在線",
+    "peakNone": "今天還沒有人使用",
+    "errors": "今天錯誤",
+    "errorsNote": "{{kinds}} 種，影響 {{people}} 人",
+    "errorsNone": "今天沒有錯誤",
+    "loginFailed": "今天登入失敗",
+    "loginFailedNote": "其中 {{count}} 次來自同一個 IP",
+    "loginFailedNone": "今天沒有登入失敗"
+  },
+  "traffic": {
+    "title": "流量",
+    "note": "同時在線＝分頁開著且在前景，每 5 分鐘報到一次的人數",
+    "daily": "每日使用人數",
+    "dailyNote": "近 30 天，點一天看它的同時在線",
+    "dailyAria": "近 30 天每日使用人數長條圖",
+    "dailyTip": "{{day}}（{{weekday}}）{{count}} 人使用",
+    "concurrency": "同時在線人數",
+    "concurrencyNote": "07:00–19:00（台北時間），每 5 分鐘一點",
+    "concurrencyAria": "{{day}} 同時在線人數折線圖",
+    "prevDay": "前一天",
+    "nextDay": "後一天",
+    "today": "今天",
+    "peak": "尖峰 {{count}} 人 {{at}}",
+    "now": "現在 {{count}} 人",
+    "at": "{{at}}　{{count}} 人同時在線",
+    "noOne": "這一天 07:00–19:00 沒有人使用",
+    "weekdays": [
+      "日",
+      "一",
+      "二",
+      "三",
+      "四",
+      "五",
+      "六"
+    ]
+  },
+  "pages": {
+    "title": "頁面（近 30 天）",
+    "views": "進入次數",
+    "users": "使用人數",
+    "errors": "錯誤次數",
+    "empty": "這段期間沒有頁面使用紀錄",
+    "name": {
+      "home": "首頁",
+      "assessment": "自評表（作答／簽核）",
+      "records": "自評表紀錄",
+      "tplmgmt": "自評範本管理",
+      "tplVersion": "自評範本管理（範本版本）",
+      "signoff": "簽核設定",
+      "launch": "發出自評表",
+      "summary": "自評彙整",
+      "summaryDetail": "自評彙整（一份）",
+      "tracking": "進度追蹤",
+      "access": "人員管理",
+      "monitor": "系統監控"
+    }
+  },
+  "errors": {
+    "title": "錯誤",
+    "note": "同一種錯誤合併成一列，點開看每一次是誰、幾點。寄信失敗不在這裡，看「Email 通知」頁籤",
+    "daily": "每日錯誤次數",
+    "dailyNote": "近 30 天",
+    "dailyAria": "近 30 天每日錯誤次數長條圖",
+    "dailyTip": "{{day}}（{{weekday}}）{{count}} 次錯誤",
+    "summary": "今天 {{kinds}} 種、共 {{count}} 次，影響 {{people}} 人",
+    "empty": "今天沒有錯誤",
+    "columns": {
+      "kind": "類型",
+      "message": "訊息",
+      "page": "頁面",
+      "n": "次數",
+      "people": "人數",
+      "last": "最後一次",
+      "version": "版本"
+    },
+    "kind": {
+      "crash": "畫面當掉",
+      "chunk": "載入失敗",
+      "export": "匯出失敗",
+      "denied": "資料庫拒絕",
+      "timeout": "資料庫逾時",
+      "session": "登入逾期",
+      "server": "伺服器錯誤",
+      "network": "連線錯誤",
+      "database": "資料庫錯誤",
+      "rule": "規則擋下"
+    },
+    "expand": "展開每一次",
+    "more": "還有 {{count}} 次…",
+    "unknownPage": "（不明）"
+  },
+  "suspicious": {
+    "title": "可疑活動",
+    "note": "最近 7 天，系統照規則自動標出來；門檻是暫定的",
+    "empty": "最近 7 天沒有可疑活動",
+    "columns": {
+      "level": "等級",
+      "what": "發生了什麼",
+      "source": "來源",
+      "when": "時間",
+      "advice": "建議處理"
+    },
+    "level": {
+      "critical": "嚴重",
+      "warning": "注意",
+      "info": "資訊"
+    },
+    "what": {
+      "ip_failures": "同一個 IP 在短時間內大量登入失敗，當天共 {{count}} 次",
+      "ip_failuresPeople": "同一個 IP 在短時間內大量登入失敗，當天共 {{count}} 次，其中有 {{people}} 個不同的工號",
+      "refused": "沒被放行的人一天內嘗試登入 {{count}} 次",
+      "denied": "同一人短時間內大量被資料庫拒絕寫入，當天共 {{count}} 次",
+      "night": "非上班時段登入"
+    },
+    "advice": {
+      "ip_failures": "確認這個 IP 沒有成功登入的紀錄；必要時請 OMS 查同時段的密碼錯誤",
+      "refused": "多半是同仁還沒被放行，問他是否需要使用",
+      "denied": "對照錯誤紀錄：可能是關卡已過還開著舊畫面",
+      "night": "不需處理，留作參考"
+    }
+  },
+  "logins": {
+    "title": "登入紀錄",
+    "note": "今天的登入，由換證服務寫入；成功的續期不列",
+    "all": "全部",
+    "failed": "只看失敗",
+    "count": "顯示 {{shown}} 筆，今天共 {{total}} 筆",
+    "empty": "今天沒有登入紀錄",
+    "emptyFailed": "今天沒有登入失敗",
+    "columns": {
+      "at": "時間",
+      "who": "工號",
+      "result": "結果",
+      "reason": "原因",
+      "ip": "IP",
+      "browser": "瀏覽器"
+    },
+    "ok": "成功",
+    "refused": "失敗",
+    "renewal": "續期",
+    "unknown": "（不明）",
+    "reason": {
+      "oms_token_invalid": "OMS 憑證無效或過期",
+      "profile_not_found": "OMS 查不到這個人",
+      "account_disabled": "帳號已停用",
+      "csa_not_enabled": "OMS 授權頁沒有勾 CSA",
+      "not_authorized": "不在放行名單",
+      "oms_unavailable": "OMS 連不上",
+      "dev_login_disabled": "開發期直接登入沒有開",
+      "exchange_failed": "換證服務出錯",
+      "other": "{{code}}"
+    }
+  },
+  "limits": {
+    "title": "這一頁看不到的",
+    "password": "猜密碼：密碼由 OMS 驗證，輸錯密碼的紀錄在 OMS，不會進到 CSA。",
+    "api": "繞過網站直接打資料庫 API：只有 Supabase 後台的短期紀錄有，這裡不會出現。",
+    "loginPage": "沒登入的人只看了登入頁就離開：不記錄。"
+  }
+}

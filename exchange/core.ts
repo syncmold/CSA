@@ -72,6 +72,8 @@ export interface ExchangeDeps {
     recordEmployee(ref: EmployeeRef): Promise<NameAndPlant>
     /** 放行名單 (Q97): is this 工號 on CSA's own access list? Asked only when accessAll is false. */
     isAdmitted(empId: string): Promise<boolean>
+    /** 使用紀錄 (Q163): keeps one sign-in or renewal, let in or not. Absent where nothing is kept (unit tests). */
+    recordAttempt?(attempt: LoginAttempt): Promise<void>
   }
   config: {
     /** Q62: 開發期放行全開. Must be false on anything other than a developer PC. */
@@ -101,10 +103,50 @@ export type ExchangeError =
   | 'dev_login_disabled'
   | 'oms_unavailable'
 
+/** One sign-in or renewal as the 使用紀錄 keeps it (Q163): who, if known, from where, and why not when refused. */
+export interface LoginAttempt {
+  ok: boolean
+  /** The ExchangeError, or `exchange_failed` when the exchange itself broke; null when let in. */
+  reason: string | null
+  /** Unknown while OMS has not said who the token is (an invalid token). */
+  empId: string | null
+  /** The browser says it is renewing a session it holds; a hint only, it lets nobody in. */
+  renewal: boolean
+  ip: string | null
+  userAgent: string | null
+}
+
+/** Where a request came from, as the adapter read it off the HTTP request. */
+export interface AttemptOrigin {
+  renewal: boolean
+  ip: string | null
+  userAgent: string | null
+}
+
+/**
+ * Keeps the outcome of one exchange in the 使用紀錄. It never throws and never changes the answer: a sign-in must not
+ * fail because its record could not be written.
+ */
+export async function noteAttempt(deps: ExchangeDeps, result: ExchangeResult | 'exchange_failed', origin: AttemptOrigin): Promise<void> {
+  if (!deps.csa.recordAttempt) return
+  const attempt: LoginAttempt =
+    result === 'exchange_failed'
+      ? { ok: false, reason: 'exchange_failed', empId: null, ...origin }
+      : result.ok
+        ? { ok: true, reason: null, empId: result.employee.emp_id, ...origin }
+        : { ok: false, reason: result.error, empId: result.empId ?? null, ...origin }
+  try {
+    await deps.csa.recordAttempt(attempt)
+  } catch (error) {
+    console.error('[csa-exchange] usage log:', error instanceof Error ? error.message : error)
+  }
+}
+
 export type ExchangeResult =
   /** `csaEnabled`: what OMS answered about the CSA tick, whether or not the switch asks for it; it lets an environment be checked before the switch is turned on. */
   | { ok: true; csaToken: string; expiresAt: string; employee: EmployeeRef; csaEnabled: boolean }
-  | { ok: false; status: 401 | 403 | 404 | 502; error: ExchangeError }
+  /** `empId`: who was refused, once OMS has said; for the 使用紀錄 only, never sent to the browser. */
+  | { ok: false; status: 401 | 403 | 404 | 502; error: ExchangeError; empId?: string }
 
 export async function exchange(omsAccessToken: string, deps: ExchangeDeps): Promise<ExchangeResult> {
   const user = await deps.oms.getUser(omsAccessToken)
@@ -115,7 +157,8 @@ export async function exchange(omsAccessToken: string, deps: ExchangeDeps): Prom
   if (!access || (!adminAccount && (access.emp_id == null || access.emp_id === ''))) {
     return { ok: false, status: 403, error: 'profile_not_found' }
   }
-  if (access.active === false) return { ok: false, status: 403, error: 'account_disabled' }
+  const refusedAs = access.emp_id == null || access.emp_id === '' ? undefined : String(access.emp_id)
+  if (access.active === false) return { ok: false, status: 403, error: 'account_disabled', empId: refusedAs }
   const csaEnabled = csaEnabledIn(access.systems)
 
   if (adminAccount) {
@@ -132,8 +175,8 @@ export async function exchange(omsAccessToken: string, deps: ExchangeDeps): Prom
   // override; and the 放行名單, which only a 系統維護員 fills (being assigned no longer lets anyone in). A renewal comes
   // through here too, so someone OMS unticks or the 系統維護員 removes is out at their next renewal (Q133 (1)).
   // 全開 (CSA_ACCESS_ALL, development only, refused when deployed) skips the 放行名單 but never the OMS tick.
-  if (deps.config.csaRequired && !csaEnabled) return { ok: false, status: 403, error: 'csa_not_enabled' }
-  if (!deps.config.accessAll && !(await deps.csa.isAdmitted(empId))) return { ok: false, status: 403, error: 'not_authorized' }
+  if (deps.config.csaRequired && !csaEnabled) return { ok: false, status: 403, error: 'csa_not_enabled', empId }
+  if (!deps.config.accessAll && !(await deps.csa.isAdmitted(empId))) return { ok: false, status: 403, error: 'not_authorized', empId }
 
   // 姓名 and 主檔廠區 from OMS's own answer (Q133 (5)), at every exchange: it costs none of the channel's daily 工號.
   // One OMS leaves empty keeps what CSA has (record_login).

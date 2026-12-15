@@ -117,6 +117,20 @@ export function depsFromEnv(env: ExchangeEnv, fetchImpl: typeof fetch = fetch): 
         if (!r.ok) throw new Error(`is_admitted failed: HTTP ${r.status} ${await r.text()}`)
         return (await r.json()) === true
       },
+      async recordAttempt(attempt) {
+        // 使用紀錄 (Q163): one row per sign-in or renewal. The status only: the body could quote what was sent.
+        // A database that does not answer must not keep the person waiting to sign in.
+        const r = await fetchImpl(`${restBase}/rpc/usage_record_login`, {
+          method: 'POST',
+          signal: AbortSignal.timeout(3000),
+          headers: await csaHeaders(),
+          body: JSON.stringify({
+            p_ok: attempt.ok, p_reason: attempt.reason, p_emp_id: attempt.empId, p_renewal: attempt.renewal,
+            p_ip: attempt.ip, p_user_agent: attempt.userAgent,
+          }),
+        })
+        if (!r.ok) throw new Error(`usage_record_login failed: HTTP ${r.status}`)
+      },
     },
     config: {
       accessAll,

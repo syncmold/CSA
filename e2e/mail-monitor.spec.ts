@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
-// Email 通知's monitoring (Q176) against made-up /rest/v1 answers: the status cells, the warning above them and in the
+// 系統監控's Email 通知 tab (Q176, Q178; the old address /admin/mail opens it) against made-up /rest/v1 answers: the status cells, the warning above them and in the
 // menu, the 寄送紀錄's filters and 重寄. What the database counts as stalled, failed or resendable, and who may see
 // any of it, is its own job (tests/db/mail_notifications.rls.test.ts).
 
@@ -63,7 +63,7 @@ test('all well: three green states, no warning, and the log of every kind of mai
   await expect(page.getByTestId('mail-auth')).toHaveText('有效')
   await expect(page.getByTestId('mail-secret')).toHaveText('授權密碼 2028-12-09 到期，前 60 天提醒')
   await expect(page.getByTestId('mail-alert')).toHaveCount(0)
-  await expect(page.getByTestId('nav-mail-flag')).toHaveCount(0)
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveCount(0)
 
   const rows = page.getByTestId('mail-log-table').locator('tbody tr.ant-table-row')
   await expect(rows).toHaveCount(7)
@@ -81,8 +81,9 @@ test('all well: three green states, no warning, and the log of every kind of mai
 test('failed mails: the warning and the menu count them, 只看失敗的 shows them, 重寄 puts one back', async ({ page }) => {
   const calls = await mockApi(page, { ...HEALTHY, failed: 2 })
   await page.goto('/')
-  await expect(page.getByTestId('nav-mail-flag')).toHaveText('2 封失敗')
-  await page.getByTestId('nav-mail').click()
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveText('2 封失敗')
+  await page.getByTestId('nav-monitor').click()
+  await page.getByTestId('monitor-tab-mail').click()
   await expect(page.getByTestId('mail-alert')).toContainText('有 2 封信寄失敗')
   await expect(page.getByTestId('mail-tab-failed')).toHaveText('失敗2')
 
@@ -97,7 +98,7 @@ test('failed mails: the warning and the menu count them, 只看失敗的 shows t
   expect(calls.resent).toEqual(['7'])
   await expect(rows).toHaveCount(1)
   await expect(page.getByTestId('mail-alert')).toContainText('有 1 封信寄失敗')
-  await expect(page.getByTestId('nav-mail-flag')).toHaveText('1 封失敗')
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveText('1 封失敗')
 })
 
 test('the filters: 種類, 搜尋 and 期間 narrow the list, and the tabs count within them', async ({ page }) => {
@@ -132,7 +133,7 @@ test('nothing goes out: 授權失效 and 寄信程式停擺 say so in red, with 
   await expect(page.getByTestId('mail-auth-says')).toContainText('起無法使用部門信箱寄信')
   await expect(page.getByTestId('mail-alert')).toHaveAttribute('data-kind', 'auth')
   await expect(page.getByTestId('mail-alert')).toContainText('部門信箱授權失效，寄信已暫停。有 3 封待寄。')
-  await expect(page.getByTestId('nav-mail-flag')).toHaveText('異常')
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveText('異常')
 })
 
 test('the mailer stopped, or the secret is about to expire', async ({ page }) => {
@@ -141,7 +142,7 @@ test('the mailer stopped, or the secret is about to expire', async ({ page }) =>
   await expect(page.getByTestId('mail-job')).toHaveText('停擺')
   await expect(page.getByTestId('mail-job-says')).toContainText('已 25 分鐘沒有執行')
   await expect(page.getByTestId('mail-alert')).toContainText('寄信程式停擺，寄信已暫停。請聯絡開發人員')
-  await expect(page.getByTestId('nav-mail-flag')).toHaveText('異常')
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveText('異常')
 })
 
 test('the secret about to expire is an orange reminder', async ({ page }) => {
@@ -149,7 +150,7 @@ test('the secret about to expire is an orange reminder', async ({ page }) => {
   await page.goto('/admin/mail')
   await expect(page.getByTestId('mail-alert')).toHaveAttribute('data-kind', 'secret')
   await expect(page.getByTestId('mail-alert')).toContainText('授權密碼剩 21 天到期。')
-  await expect(page.getByTestId('nav-mail-flag')).toHaveText('密碼到期')
+  await expect(page.getByTestId('nav-monitor-flag')).toHaveText('密碼到期')
   await expect(page.getByTestId('mail-job')).toHaveText('正常')
 })
 

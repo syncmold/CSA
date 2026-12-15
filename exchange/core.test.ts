@@ -1,7 +1,7 @@
 import { jwtVerify } from 'jose'
 import { describe, expect, it } from 'vitest'
 import { ADMIN_EMAIL } from './adminAccount'
-import { devLoginAs, exchange, type ExchangeDeps, type EmployeeRef, type OmsAccess } from './core'
+import { devLoginAs, exchange, noteAttempt, type ExchangeDeps, type EmployeeRef, type LoginAttempt, type OmsAccess } from './core'
 import { OmsChannelError, type ChannelRow, type OmsChannel } from './omsChannel'
 
 // 本機換證 (OPEN-2 / OPEN-4 暫行做法): an OMS access token goes in, an CSA
@@ -88,7 +88,7 @@ describe('exchange', () => {
     const { deps } = fakeDeps({
       getAccess: async () => ({ emp_id: 'FQ0123', name: '王小明', factory_code: 'FQ', active: false, systems: [] }),
     })
-    expect(await exchange('good-oms-token', deps)).toEqual({ ok: false, status: 403, error: 'account_disabled' })
+    expect(await exchange('good-oms-token', deps)).toMatchObject({ ok: false, status: 403, error: 'account_disabled' })
   })
 
   it('blocks an account OMS answers no oms_my_access row for', async () => {
@@ -98,7 +98,7 @@ describe('exchange', () => {
 
   it('with 全開 off, only emp_ids on CSA 自己的放行名單 get in (Q97)', async () => {
     const blocked = fakeDeps({}, { accessAll: false }, ['SH0001'])
-    expect(await exchange('good-oms-token', blocked.deps)).toEqual({ ok: false, status: 403, error: 'not_authorized' })
+    expect(await exchange('good-oms-token', blocked.deps)).toMatchObject({ ok: false, status: 403, error: 'not_authorized' })
     expect(blocked.recorded).toEqual([])
 
     const allowed = fakeDeps({}, { accessAll: false }, ['SH0001', 'FQ0123'])
@@ -148,7 +148,7 @@ describe('with CSA_REQUIRE_OMS_AUTH on, the CSA tick on the OMS 授權頁 is nee
   it('refuses someone OMS has not ticked CSA for, on the 放行名單 or not, 全開 or not, and records nothing', async () => {
     for (const accessAll of [true, false]) {
       const { deps, recorded } = fakeDeps(accessWith(['OMS']), { csaRequired: true, accessAll }, ['FQ0123'])
-      expect(await exchange('good-oms-token', deps)).toEqual({ ok: false, status: 403, error: 'csa_not_enabled' })
+      expect(await exchange('good-oms-token', deps)).toMatchObject({ ok: false, status: 403, error: 'csa_not_enabled' })
       expect(recorded).toEqual([])
     }
   })
@@ -158,7 +158,7 @@ describe('with CSA_REQUIRE_OMS_AUTH on, the CSA tick on the OMS 授權頁 is nee
     expect(await exchange('good-oms-token', listed.deps)).toMatchObject({ ok: true, csaEnabled: true })
     expect(listed.recorded).toEqual([{ emp_id: 'FQ0123', name: '王小明', factory_code: 'FQ' }])
     const unlisted = fakeDeps(accessWith(['OMS', 'CSA']), { csaRequired: true, accessAll: false }, [])
-    expect(await exchange('good-oms-token', unlisted.deps)).toEqual({ ok: false, status: 403, error: 'not_authorized' })
+    expect(await exchange('good-oms-token', unlisted.deps)).toMatchObject({ ok: false, status: 403, error: 'not_authorized' })
     expect(unlisted.recorded).toEqual([])
   })
 
@@ -168,13 +168,13 @@ describe('with CSA_REQUIRE_OMS_AUTH on, the CSA tick on the OMS 授權頁 is nee
     }
     for (const systems of [null, undefined, [], ['CSA2'], ['OMS-CSA'], 'OMSCSA', { CSA: true }, 7, [null, 3]]) {
       const refused = await exchange('good-oms-token', fakeDeps(accessWith(systems), { csaRequired: true }).deps)
-      expect(refused).toEqual({ ok: false, status: 403, error: 'csa_not_enabled' })
+      expect(refused).toMatchObject({ ok: false, status: 403, error: 'csa_not_enabled' })
     }
   })
 
   it('still says a disabled account is disabled, ticked or not', async () => {
     const { deps } = fakeDeps(accessWith(['CSA'], { active: false }), { csaRequired: true })
-    expect(await exchange('good-oms-token', deps)).toEqual({ ok: false, status: 403, error: 'account_disabled' })
+    expect(await exchange('good-oms-token', deps)).toMatchObject({ ok: false, status: 403, error: 'account_disabled' })
   })
 })
 
@@ -184,7 +184,7 @@ describe('with CSA_REQUIRE_OMS_AUTH off', () => {
     expect(unticked).toMatchObject({ ok: true, csaEnabled: false })
     const ticked = await exchange('good-oms-token', fakeDeps(accessWith(['CSA']), { accessAll: false }, ['FQ0123']).deps)
     expect(ticked).toMatchObject({ ok: true, csaEnabled: true })
-    expect(await exchange('good-oms-token', fakeDeps(accessWith(['CSA']), { accessAll: false }, []).deps)).toEqual({ ok: false, status: 403, error: 'not_authorized' })
+    expect(await exchange('good-oms-token', fakeDeps(accessWith(['CSA']), { accessAll: false }, []).deps)).toMatchObject({ ok: false, status: 403, error: 'not_authorized' })
   })
 })
 
@@ -229,14 +229,14 @@ describe('the 管理員帳號', () => {
 
   it('is still blocked when OMS disables it or answers no oms_my_access row for it', async () => {
     const disabled = fakeDeps(adminAccount({ getAccess: async () => ({ emp_id: null, name: 'DTO', factory_code: null, active: false, systems: [] }) }))
-    expect(await exchange('good-oms-token', disabled.deps)).toEqual({ ok: false, status: 403, error: 'account_disabled' })
+    expect(await exchange('good-oms-token', disabled.deps)).toMatchObject({ ok: false, status: 403, error: 'account_disabled' })
     const missing = fakeDeps(adminAccount({ getAccess: async () => null }))
     expect(await exchange('good-oms-token', missing.deps)).toEqual({ ok: false, status: 403, error: 'profile_not_found' })
   })
 
   it('an employee signing in from the 管理員 face is just an employee: the 放行名單 applies and no admin_account', async () => {
     const blocked = fakeDeps({}, { accessAll: false }, [])
-    expect(await exchange('good-oms-token', blocked.deps)).toEqual({ ok: false, status: 403, error: 'not_authorized' })
+    expect(await exchange('good-oms-token', blocked.deps)).toMatchObject({ ok: false, status: 403, error: 'not_authorized' })
     const allowed = fakeDeps({}, { accessAll: false }, ['FQ0123'])
     const result = await exchange('good-oms-token', allowed.deps)
     if (!result.ok) throw new Error(result.error)
@@ -246,7 +246,7 @@ describe('the 管理員帳號', () => {
 
   it('a 工號 of "admin" from OMS does not make anyone the 管理員帳號', async () => {
     const { deps } = fakeDeps({ getAccess: async () => ({ emp_id: 'admin', name: '某人', factory_code: 'FQ', active: true, systems: [] }) }, { accessAll: false }, [])
-    expect(await exchange('good-oms-token', deps)).toEqual({ ok: false, status: 403, error: 'not_authorized' })
+    expect(await exchange('good-oms-token', deps)).toMatchObject({ ok: false, status: 403, error: 'not_authorized' })
   })
 })
 
@@ -304,5 +304,54 @@ describe('devLoginAs with CSA_REQUIRE_OMS_AUTH on', () => {
     expect(await devLoginAs('FQ0123', fakeDeps({}, { devLogin: true, csaRequired: true }).deps)).toMatchObject({ ok: true, csaEnabled: true })
     // Off, the tick is not asked.
     expect((await devLoginAs('FQ0123', fakeDeps({ channel: channelOf({ csa: false }) }, { devLogin: true }).deps)).ok).toBe(true)
+  })
+})
+
+// 使用紀錄 (Q163): every exchange leaves one row saying who, from where and why not; writing it never changes the answer.
+describe('noteAttempt', () => {
+  const ORIGIN = { renewal: false, ip: '203.0.113.9', userAgent: 'TestBrowser/1' }
+  function recording(config: Partial<ExchangeDeps['config']> = {}, overrides: Partial<ExchangeDeps['oms']> = {}) {
+    const { deps } = fakeDeps(overrides, config)
+    const attempts: LoginAttempt[] = []
+    deps.csa.recordAttempt = async (attempt) => void attempts.push(attempt)
+    return { deps, attempts }
+  }
+
+  it('records who signed in', async () => {
+    const { deps, attempts } = recording()
+    await noteAttempt(deps, await exchange('good-oms-token', deps), { ...ORIGIN, renewal: true })
+    expect(attempts).toEqual([{ ok: true, reason: null, empId: 'FQ0123', renewal: true, ip: '203.0.113.9', userAgent: 'TestBrowser/1' }])
+  })
+
+  it('records a refusal with its reason, and the 工號 once OMS has said who it is', async () => {
+    const { deps, attempts } = recording({ accessAll: false })
+    await noteAttempt(deps, await exchange('good-oms-token', deps), ORIGIN)
+    await noteAttempt(deps, await exchange('bad-token', deps), ORIGIN)
+    expect(attempts.map((a) => [a.ok, a.reason, a.empId])).toEqual([
+      [false, 'not_authorized', 'FQ0123'],
+      [false, 'oms_token_invalid', null],
+    ])
+  })
+
+  it('never sends the refused 工號 to the browser', async () => {
+    const { deps } = recording({ accessAll: false })
+    const result = await exchange('good-oms-token', deps)
+    // The adapters answer `{ error }` only; the 工號 rides on the result for the 使用紀錄 alone.
+    expect(result).toEqual({ ok: false, status: 403, error: 'not_authorized', empId: 'FQ0123' })
+  })
+
+  it('records an exchange that broke', async () => {
+    const { deps, attempts } = recording()
+    await noteAttempt(deps, 'exchange_failed', ORIGIN)
+    expect(attempts).toEqual([{ ok: false, reason: 'exchange_failed', empId: null, ...ORIGIN }])
+  })
+
+  it('swallows a record that cannot be written, and does nothing where none is kept', async () => {
+    const { deps } = fakeDeps()
+    await expect(noteAttempt(deps, 'exchange_failed', ORIGIN)).resolves.toBeUndefined()
+    deps.csa.recordAttempt = async () => {
+      throw new Error('database down')
+    }
+    await expect(noteAttempt(deps, await exchange('good-oms-token', deps), ORIGIN)).resolves.toBeUndefined()
   })
 })

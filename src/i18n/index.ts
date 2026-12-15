@@ -33,6 +33,8 @@ import zhTWSummary from '../locales/zh-TW/summary.json'
 import enSummary from '../locales/en/summary.json'
 import zhTWMail from '../locales/zh-TW/mail.json'
 import enMail from '../locales/en/mail.json'
+import zhTWMonitor from '../locales/zh-TW/monitor.json'
+import enMonitor from '../locales/en/monitor.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
 export const LANGUAGE_STORAGE_KEY = 'csa.language'
@@ -123,5 +125,7 @@ i18n.addResourceBundle('en', 'summary', enSummary)
 // Email 通知 (Q173)
 i18n.addResourceBundle('zh-TW', 'mail', zhTWMail)
 i18n.addResourceBundle('en', 'mail', enMail)
+i18n.addResourceBundle('zh-TW', 'monitor', zhTWMonitor)
+i18n.addResourceBundle('en', 'monitor', enMonitor)
 
 export default i18n

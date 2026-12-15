@@ -1,7 +1,7 @@
 // Fetch-API adapter for the exchange core (Q97, #56): the demo environments run it as a Supabase Edge Function
 // (supabase/functions/csa-exchange), called cross-origin from the GitHub Pages site. Same contract as the Vite
 // middleware in node.ts, except that 開發期直接登入 (Q82) does not exist here at all: GET always reports it off.
-import { exchange, type ExchangeDeps } from './core.ts'
+import { exchange, noteAttempt, type AttemptOrigin, type ExchangeDeps } from './core.ts'
 import { omsMatchResponse, type OmsMatchDeps } from './omsMatch.ts'
 import { omsPeopleResponse, type OmsPeopleDeps } from './omsPeople.ts'
 
@@ -46,20 +46,32 @@ export function createWebExchangeHandler(deps: ExchangeDeps, options: WebExchang
     }
 
     let omsToken = ''
+    let renewal = false
     try {
       const body = (await req.json()) as Record<string, unknown>
       omsToken = typeof body.oms_token === 'string' ? body.oms_token : ''
+      renewal = body.renewal === true
     } catch {
       return json(400, { error: 'invalid json' })
     }
     if (!omsToken) return json(400, { error: 'missing oms_token' })
 
+    // 使用紀錄 (Q163): who asked, from where. The gateway's own header first: the start of x-forwarded-for is whatever
+    // the caller sent, so someone guessing would change it on every try (the database reads it the same way,
+    // usage_request_ip).
+    const from: AttemptOrigin = {
+      renewal,
+      ip: req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+      userAgent: req.headers.get('user-agent'),
+    }
     try {
       const result = await exchange(omsToken, deps)
+      await noteAttempt(deps, result, from)
       if (!result.ok) return json(result.status, { error: result.error })
       return json(200, { csa_token: result.csaToken, expires_at: result.expiresAt, employee: result.employee, csa_enabled: result.csaEnabled })
     } catch (error) {
       console.error('[csa-exchange]', error)
+      await noteAttempt(deps, 'exchange_failed', from)
       return json(502, { error: 'exchange_failed' })
     }
   }

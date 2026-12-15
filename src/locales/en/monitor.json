@@ -1,0 +1,189 @@
+{
+  "nav": "System monitor",
+  "maintainerOnly": "Only a system maintainer can see the system monitor.",
+  "tabs": {
+    "usage": "Usage log",
+    "mail": "Email notifications"
+  },
+  "flag": {
+    "suspicious": "Suspicious",
+    "surge": "Error surge"
+  },
+  "tabFlag": {
+    "suspicious": "{{count}} critical",
+    "surge": "Error surge"
+  },
+  "alert": {
+    "suspicious": "Suspicious activity: {{count}} IP address(es) had a burst of failed sign-ins in the last 24 hours.",
+    "suspiciousDo": "See Suspicious activity and check that none of them signed in.",
+    "surge": "Error surge: {{count}} errors in the last 60 minutes.",
+    "surgeDo": "See Errors for which kind and which page.",
+    "show": "Show"
+  },
+  "updated": "Updated {{at}}",
+  "keep": "Kept for 180 days",
+  "tiles": {
+    "online": "Online now",
+    "onlineNote": "Seen in the last 5 minutes",
+    "users": "Users today",
+    "usersNote": "{{count}} yesterday",
+    "peak": "Peak online today",
+    "peakNone": "Nobody yet today",
+    "errors": "Errors today",
+    "errorsNote": "{{kinds}} kinds, {{people}} people",
+    "errorsNone": "No errors today",
+    "loginFailed": "Failed sign-ins today",
+    "loginFailedNote": "{{count}} from one IP address",
+    "loginFailedNone": "No failed sign-ins today"
+  },
+  "traffic": {
+    "title": "Traffic",
+    "note": "Online = people whose tab is open and in front, counted every 5 minutes",
+    "daily": "Users per day",
+    "dailyNote": "Last 30 days; click a day for its online curve",
+    "dailyAria": "Bar chart of users per day, last 30 days",
+    "dailyTip": "{{day}} ({{weekday}}): {{count}} users",
+    "concurrency": "People online",
+    "concurrencyNote": "07:00–19:00 (Taipei time), a point every 5 minutes",
+    "concurrencyAria": "Line chart of people online on {{day}}",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "peak": "Peak {{count}} at {{at}}",
+    "now": "Now {{count}}",
+    "at": "{{at}}  {{count}} online",
+    "noOne": "Nobody used CSA between 07:00 and 19:00 that day",
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
+  },
+  "pages": {
+    "title": "Page (last 30 days)",
+    "views": "Visits",
+    "users": "Users",
+    "errors": "Errors",
+    "empty": "No page visits in this period",
+    "name": {
+      "home": "Home",
+      "assessment": "Assessment (answering / sign-off)",
+      "records": "Assessment records",
+      "tplmgmt": "Template management",
+      "tplVersion": "Template management (version)",
+      "signoff": "Sign-off settings",
+      "launch": "Issue assessments",
+      "summary": "Annual summary",
+      "summaryDetail": "Annual summary (one)",
+      "tracking": "Tracking",
+      "access": "People",
+      "monitor": "System monitor"
+    }
+  },
+  "errors": {
+    "title": "Errors",
+    "note": "The same error is one row; open it for who met it and when. Failed mails are on the Email notifications tab",
+    "daily": "Errors per day",
+    "dailyNote": "Last 30 days",
+    "dailyAria": "Bar chart of errors per day, last 30 days",
+    "dailyTip": "{{day}} ({{weekday}}): {{count}} errors",
+    "summary": "Today: {{kinds}} kinds, {{count}} errors, {{people}} people",
+    "empty": "No errors today",
+    "columns": {
+      "kind": "Kind",
+      "message": "Message",
+      "page": "Page",
+      "n": "Count",
+      "people": "People",
+      "last": "Last",
+      "version": "Version"
+    },
+    "kind": {
+      "crash": "Page crashed",
+      "chunk": "Load failed",
+      "export": "Export failed",
+      "denied": "Refused by database",
+      "timeout": "Database timeout",
+      "session": "Session expired",
+      "server": "Server error",
+      "network": "Connection error",
+      "database": "Database error",
+      "rule": "Stopped by a rule"
+    },
+    "expand": "Show each one",
+    "more": "{{count}} more…",
+    "unknownPage": "(unknown)"
+  },
+  "suspicious": {
+    "title": "Suspicious activity",
+    "note": "Last 7 days, flagged by rules; the thresholds are provisional",
+    "empty": "Nothing suspicious in the last 7 days",
+    "columns": {
+      "level": "Level",
+      "what": "What happened",
+      "source": "Source",
+      "when": "When",
+      "advice": "What to do"
+    },
+    "level": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "what": {
+      "ip_failures": "A burst of failed sign-ins from one IP address, {{count}} that day",
+      "ip_failuresPeople": "A burst of failed sign-ins from one IP address, {{count}} that day, for {{people}} different employee numbers",
+      "refused": "Someone not admitted tried to sign in {{count}} times in a day",
+      "denied": "One person was refused by the database many times in a short while, {{count}} that day",
+      "night": "Sign-in outside working hours"
+    },
+    "advice": {
+      "ip_failures": "Check that this address never signed in; ask OMS for wrong passwords at the same time if needed",
+      "refused": "Usually a colleague not admitted yet; ask whether they need CSA",
+      "denied": "Compare with the errors: probably an old screen left open after their step passed",
+      "night": "Nothing to do; for reference"
+    }
+  },
+  "logins": {
+    "title": "Sign-ins",
+    "note": "Today's sign-ins, written by the exchange; successful renewals are left out",
+    "all": "All",
+    "failed": "Failed only",
+    "count": "Showing {{shown}} of {{total}} today",
+    "empty": "No sign-ins today",
+    "emptyFailed": "No failed sign-ins today",
+    "columns": {
+      "at": "Time",
+      "who": "Employee",
+      "result": "Result",
+      "reason": "Reason",
+      "ip": "IP",
+      "browser": "Browser"
+    },
+    "ok": "Signed in",
+    "refused": "Failed",
+    "renewal": "renewal",
+    "unknown": "(unknown)",
+    "reason": {
+      "oms_token_invalid": "OMS token invalid or expired",
+      "profile_not_found": "OMS does not know this person",
+      "account_disabled": "Account disabled",
+      "csa_not_enabled": "CSA not ticked in OMS",
+      "not_authorized": "Not on the access list",
+      "oms_unavailable": "OMS unreachable",
+      "dev_login_disabled": "Dev login is off",
+      "exchange_failed": "The exchange failed",
+      "other": "{{code}}"
+    }
+  },
+  "limits": {
+    "title": "What this page cannot see",
+    "password": "Password guessing: OMS checks passwords, so wrong ones are recorded there and never reach CSA.",
+    "api": "Calls to the database API that bypass the site: only in Supabase's own short-lived logs, not here.",
+    "loginPage": "People who only looked at the sign-in page and left: not recorded."
+  }
+}

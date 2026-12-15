@@ -1,5 +1,5 @@
 import {
-  AuditOutlined, BarChartOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MailOutlined, MenuOutlined,
+  AuditOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -10,10 +10,12 @@ import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
 import { useAuth } from '../auth/AuthContext'
 import { actsAsAuditAdmin, managesAccess, readsSettings, switchesMail } from '../domain/access'
-import { flagIsUrgent, mailFlagText, mailNavFlag, type MailNavFlag } from '../domain/mail'
+import { mailFlagText, mailNavFlag } from '../domain/mail'
+import { monitorFlagIsUrgent, monitorNavFlag, type MonitorNavFlag } from '../domain/monitor'
 import { env } from '../env'
 import { useMailHealth } from '../hooks/useMailMonitor'
 import { useMailSwitch } from '../hooks/useMailSwitch'
+import { useUsageAlerts } from '../hooks/useUsage'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useAssignsSigners, useMyAuditRole, useSeesTracking } from '../hooks/useMyAuditRole'
 import { useMyTasks } from '../hooks/useMyTasks'
@@ -49,7 +51,7 @@ const SECTION_RULE = { type: 'divider', style: { margin: '8px', borderColor: pal
 /**
  * The menu's parts, top to bottom, each after a thin rule (Q124 (3)): 首頁; the steps of sending the forms out
  * (範本 → 流程 → 分派填寫人 → 年度發起, Q147), headed 發出自評表 and numbered when someone has two or more of them; the
- * pages that show data, headed 紀錄; the system's settings (人員管理, Email 通知), headed 系統設定, last (Q169, Q173).
+ * pages that show data, headed 紀錄; the system's settings (人員管理, 系統監控), headed 系統設定, last (Q169, Q178).
  * The headings say what the pages are about, not whose things they are: 我的／管理 misled (Q124 (3)), 進度追蹤, which
  * someone who only views a plant gets too, sat under 管理.
  */
@@ -88,10 +90,11 @@ const settingsReader = (me: Me) => readsSettings(me.role)
 const accessManager = (me: Me) => managesAccess(me.role)
 
 /**
- * Email 通知 (Q173, Q176): its entry says what is wrong with the mails (異常, how many failed, the 密碼 about to expire), so a
- * 系統維護員 sees it from any page; else 「已關閉」 while the mails are off, so nobody forgets to turn them back on.
+ * 系統監控 (Q178; Email 通知 until then, Q173, Q176): its entry says the most serious thing of its two tabs (the mails:
+ * 異常, how many failed, the 密碼 about to expire; the 使用紀錄: 可疑活動, 錯誤暴增), so a 系統維護員 sees it from any page;
+ * else 「已關閉」 while the mails are off, so nobody forgets to turn them back on.
  */
-const MAIL_PATH = '/admin/mail'
+const MONITOR_PATH = '/admin/monitor'
 
 /**
  * In the menu's order, which is the order of use: 自評範本管理 (in place of 題庫管理 since Q165) → 簽核設定（流程與指派）→
@@ -107,14 +110,14 @@ const NAV: readonly NavEntry[] = [
   // 自評彙整 (Q174): after the year's 自評表 are 結案, the 稽核主管 issues each plant's to the 董事長.
   { path: '/admin/summary', section: 'steps', step: 4, label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
   { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
-  { path: MAIL_PATH, section: 'settings', label: 'mail:nav', icon: <MailOutlined />, testId: 'nav-mail', shows: (me) => switchesMail(me.role) },
+  { path: MONITOR_PATH, section: 'settings', label: 'monitor:nav', icon: <DashboardOutlined />, testId: 'nav-monitor', shows: (me) => switchesMail(me.role) },
   { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
   { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
 ]
 const HOME = NAV[0]!
 
-/** The mails are not arriving (red), or something to see to in time (orange). */
-const flagInk = (flag: MailNavFlag) => INK[flagIsUrgent(flag) ? 'red' : 'orange'].color
+/** Something is wrong now (red), or there is something to see to in time (orange). */
+const flagInk = (flag: MonitorNavFlag) => INK[monitorFlagIsUrgent(flag) ? 'red' : 'orange'].color
 
 /**
  * A 發出表單 step's number in place of its icon: a square with the app's 4px corners, purple on pale purple, and solid
@@ -163,6 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const assigns = useAssignsSigners()
   const mailSwitch = useMailSwitch()
   const mailHealth = useMailHealth()
+  const usageAlerts = useUsageAlerts()
   const tasks = useMyTasks(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
   // A 董事長's 自評彙整 waiting to be signed count with the 待簽 (Q174).
   const summaries = useMySummaries(session?.employee.emp_id, PENDING_COUNT_STALE_MS)
@@ -181,8 +185,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Only 首頁 carries a count (我的待簽); the steps show none (使用者 2026-11-24).
   const pending = (tasks.data?.length ?? 0) + waitingSummaries(summaries.data ?? []).length
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
-  const mailFlag = mailNavFlag(mailHealth.data, mailSwitch.data?.enabled)
-  const flagOf = (n: NavEntry) => (n.path === MAIL_PATH ? mailFlag : null)
+  const monitorFlag = monitorNavFlag(mailNavFlag(mailHealth.data, mailSwitch.data?.enabled), usageAlerts.data)
+  const flagOf = (n: NavEntry) => (n.path === MONITOR_PATH ? monitorFlag : null)
+  const flagText = (flag: MonitorNavFlag) => (flag.kind === 'suspicious' || flag.kind === 'surge' ? t(`monitor:flag.${flag.kind}`) : mailFlagText(t, flag))
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the
@@ -195,8 +200,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {t(n.label)}
           </span>
           {flagOf(n) && (
-            <span data-testid={flagOf(n)!.kind === 'off' ? 'nav-mail-off' : 'nav-mail-flag'} style={{ fontSize: textSize(12), fontWeight: 400, color: flagInk(flagOf(n)!) }}>
-              {mailFlagText(t, flagOf(n)!)}
+            <span data-testid={flagOf(n)!.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'} style={{ fontSize: textSize(12), fontWeight: 400, color: flagInk(flagOf(n)!) }}>
+              {flagText(flagOf(n)!)}
             </span>
           )}
           {countOf(n) > 0 && (

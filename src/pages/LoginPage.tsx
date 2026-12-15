@@ -176,6 +176,11 @@ export function LoginPage() {
         </>
       )}
 
+      {/* 使用紀錄 (Q163): people are told before they sign in that it is kept. */}
+      <Typography.Paragraph data-testid="login-recorded" style={{ margin: '10px 0 0', textAlign: 'center', fontSize: textSize(11), color: palette.textTertiary }}>
+        {t('login.recorded')}
+      </Typography.Paragraph>
+
       {face === 'employee' && exchangeStatus.data?.devLogin && (
         // An orange edge, as 方向 A marks a reminder; the title wraps rather than cut off at phone width in English.
         <Card

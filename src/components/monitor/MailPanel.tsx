@@ -1,27 +1,24 @@
 import { QuestionCircleOutlined, SearchOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Flex, Input, Modal, Segmented, Select, Skeleton, Switch, Table, Typography } from 'antd'
+import { Alert, Button, Card, Flex, Input, Modal, Segmented, Select, Switch, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ADMIN_EMP_ID } from '../../exchange/adminAccount'
-import type { MailHealth, MailLogKind, MailLogRow, MailLogStatus } from '../api/mailMonitor'
-import type { MailSwitch } from '../api/mailSwitch'
-import { AppShell } from '../components/AppShell'
-import { PageHeader } from '../components/PageHeader'
-import { useFillToBottom } from '../components/useFillToBottom'
-import { useWriteToast } from '../components/useWriteToast'
-import { personLabel, switchesMail } from '../domain/access'
-import { errorText } from '../domain/errors'
+import { ADMIN_EMP_ID } from '../../../exchange/adminAccount'
+import type { MailHealth, MailLogKind, MailLogRow, MailLogStatus } from '../../api/mailMonitor'
+import type { MailSwitch } from '../../api/mailSwitch'
+import { useFillToBottom } from '../useFillToBottom'
+import { useWriteToast } from '../useWriteToast'
+import { personLabel } from '../../domain/access'
+import { errorText } from '../../domain/errors'
 import {
-  alertIsUrgent, filterMailLog, MAIL_LOG_KINDS, MAIL_LOG_SHOWN, MAIL_LOG_TABS, mailAlert, mailFormText, mailLogCounts, mailResendError, minutesSince, NO_MAIL_LOG_FILTER, withMailStatus,
+  alertIsUrgent, filterMailLog, MAIL_LOG_KINDS, MAIL_LOG_SHOWN, MAIL_LOG_TABS, mailFormText, mailLogCounts, mailResendError, minutesSince, NO_MAIL_LOG_FILTER, withMailStatus,
   type MailAlert, type MailLogFilter, type MailLogTab,
-} from '../domain/mail'
-import { useMailHealth, useMailLog, useResendMail } from '../hooks/useMailMonitor'
-import { useMailSwitch, useSetMailSwitch } from '../hooks/useMailSwitch'
-import { useMediaQuery } from '../hooks/useMediaQuery'
-import { useMyAuditRole } from '../hooks/useMyAuditRole'
-import { ACCESS_CARD_BODY, ACCESS_CARD_STYLE, INK, palette, ROW_STRIPE_BG, textSize, VISUALLY_HIDDEN, type Ink } from '../theme'
+} from '../../domain/mail'
+import { useMailLog, useResendMail } from '../../hooks/useMailMonitor'
+import { useSetMailSwitch } from '../../hooks/useMailSwitch'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { ACCESS_CARD_BODY, ACCESS_CARD_STYLE, INK, palette, ROW_STRIPE_BG, textSize, VISUALLY_HIDDEN, type Ink } from '../../theme'
 
 /**
  * The four status cells: in one row from STRIP_ROW, where the last three are never narrower than their words and 自動寄信
@@ -53,44 +50,18 @@ const EVENT_ROWS = MAIL_EVENTS.flatMap(({ subject, kinds }) => kinds.map((kind, 
 type EventRow = (typeof EVENT_ROWS)[number]
 
 /**
- * Email 通知 (Q173, Q176), for a 系統維護員: whether the mails go out and which did. Along the top the switch that stops
- * every automatic mail, whether the mailer runs, and whether the 部門信箱's authorization works; a warning above them
- * only when something is wrong; below, the 寄送紀錄, where a failed mail can be sent again. Where the mails go (the
- * 寄信模式) is a deployment setting, not here. Not hidden behind a front-end check: anyone else sees that it is not
- * theirs, and the database gives them nothing.
+ * The Email 通知 tab of 系統監控 (Q173, Q176, Q178), for a 系統維護員: whether the mails go out and which did. Along the
+ * top the switch that stops every automatic mail, whether the mailer runs, and whether the 部門信箱's authorization
+ * works; below, the 寄送紀錄, where a failed mail can be sent again. What is wrong with the mails is said by the page's
+ * one alert, above the tabs (MailAlertBar), which is why the 寄送紀錄's 狀態 tab is the page's to set. Where the mails
+ * go (the 寄信模式) is a deployment setting, not here.
  */
-export function MailPage() {
-  const { t } = useTranslation('mail')
-  const role = useMyAuditRole()
-  const state = useMailSwitch()
-  const health = useMailHealth()
-  const error = role.error ?? state.error ?? health.error
-  const notMine = role.isSuccess && !switchesMail(role.data)
-  return (
-    <AppShell>
-      <PageHeader title={t('nav')} />
-      {error ? (
-        <Alert type="error" showIcon title={errorText(error)} />
-      ) : notMine ? (
-        <Alert type="info" showIcon title={t('maintainerOnly')} data-testid="mail-not-mine" />
-      ) : state.data && health.data ? (
-        <Monitor state={state.data} refreshing={state.isFetching} health={health.data} />
-      ) : (
-        <Card><Skeleton active title={false} /></Card>
-      )}
-    </AppShell>
-  )
-}
-
-function Monitor({ state, refreshing, health }: { state: MailSwitch; refreshing: boolean; health: MailHealth }) {
+export function MailPanel({ state, refreshing, health, tab, onTab }: { state: MailSwitch; refreshing: boolean; health: MailHealth; tab: MailLogTab; onTab: (tab: MailLogTab) => void }) {
   const { t } = useTranslation('mail')
   const stripRow = useMediaQuery(STRIP_ROW)
   const stripPairs = useMediaQuery(STRIP_PAIRS)
-  const [tab, setTab] = useState<MailLogTab>('all')
-  const alert = mailAlert(health)
   return (
     <Flex vertical gap={12}>
-      {alert && <AlertBar alert={alert} onShowFailed={() => setTab('failed')} />}
       <Card styles={{ body: { padding: 0, overflow: 'hidden', borderRadius: 'inherit' } }} role="group" aria-label={t('status')} data-testid="mail-status">
         <div style={{ display: 'grid', gap: 1, background: palette.rowLine, gridTemplateColumns: STRIP_COLUMNS[stripRow ? 'row' : stripPairs ? 'pairs' : 'stacked'] }}>
           <div style={STRIP_CELL}><SwitchCell state={state} refreshing={refreshing} /></div>
@@ -99,7 +70,7 @@ function Monitor({ state, refreshing, health }: { state: MailSwitch; refreshing:
           <div style={STRIP_CELL} data-testid="mail-events"><EventsCell /></div>
         </div>
       </Card>
-      <MailLog tab={tab} onTab={setTab} />
+      <MailLog tab={tab} onTab={onTab} />
     </Flex>
   )
 }
@@ -227,8 +198,8 @@ function EventsCell() {
   )
 }
 
-/** The warning above the status: what is wrong in bold, then what to do; 失敗 offers to show only those mails. */
-function AlertBar({ alert, onShowFailed }: { alert: MailAlert; onShowFailed: () => void }) {
+/** The mails' warning, above the tabs: what is wrong in bold, then what to do; 失敗 offers to show only those mails. */
+export function MailAlertBar({ alert, onShowFailed }: { alert: MailAlert; onShowFailed: () => void }) {
   const { t } = useTranslation('mail')
   const ink = INK[alertIsUrgent(alert) ? 'red' : 'orange']
   const [lead, rest] = alert.kind === 'failed' ? [t('alert.failed', { count: alert.failed }), t('alert.failedDo')]

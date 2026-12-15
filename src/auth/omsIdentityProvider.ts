@@ -1,5 +1,5 @@
 // Dev-period 身分提供者: OMS Auth (password grant) + 本機換證, plus 開發期直接登入 (Q82).
-import { devLoginAs, exchangeOmsToken, type ExchangeResponse } from '../api/exchange'
+import { devLoginAs, exchangeOmsToken, renewDevLogin, type ExchangeResponse } from '../api/exchange'
 import { omsPasswordLogin, omsRefresh, type OmsTokens } from '../api/omsAuth'
 import { resolveLoginEmail } from './identity'
 import { loginFailureKey } from './omsErrors'
@@ -71,7 +71,7 @@ export const omsIdentityProvider: IdentityProvider = {
 
   async renew(session): Promise<RenewOutcome> {
     if (session.devLogin) {
-      const result = await devLoginAs(session.employee.emp_id)
+      const result = await renewDevLogin(session.employee.emp_id)
       if (result.ok) {
         const outcome = sessionFromDevLogin(result)
         return outcome.kind === 'ok' ? { kind: 'renewed', session: outcome.session } : { kind: 'unavailable' }
@@ -85,7 +85,7 @@ export const omsIdentityProvider: IdentityProvider = {
       return status === 400 || status === 401 || status === 403 ? { kind: 'rejected' } : { kind: 'unavailable' }
     }
     // One exchange per renewal (#218): the refreshed OMS token is exchanged once, not twice.
-    const exchanged = await exchangeOmsToken(refreshed.tokens.access_token)
+    const exchanged = await exchangeOmsToken(refreshed.tokens.access_token, true)
     if (!exchanged.ok) {
       return REJECTING_EXCHANGE_ERRORS.has(exchanged.error) ? { kind: 'rejected' } : { kind: 'unavailable' }
     }

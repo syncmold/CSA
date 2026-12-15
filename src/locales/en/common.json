@@ -2,6 +2,9 @@
   "app": {
     "title": "Annual Internal Control Self-Assessment Questionnaire — Online Sign-off & Tracking",
     "backToSyncHub": "Back to SyncHub",
+    "crashed": "Something went wrong on this page",
+    "crashedHint": "The error has been recorded. Reload the page; if it happens again, contact the system maintainer.",
+    "reload": "Reload",
     "logout": "Sign out",
     "language": "Language",
     "navHome": "My to-dos",
@@ -27,6 +30,7 @@
     "password": "Password",
     "submit": "Sign in",
     "devAccessAll": "Development: access checks are fully open (OPEN-2 undecided)",
+    "recorded": "Sign-ins and usage (time, page, IP address) are kept for 180 days, for upkeep and security checks.",
     "error": {
       "invalidCredentials": "Incorrect account or password",
       "network": "Cannot reach OMS, please try again later",

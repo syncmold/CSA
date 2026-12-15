@@ -2,6 +2,8 @@
 // files a tab opened earlier asks for are gone, so the import fails ("Failed to fetch dynamically imported module").
 // Reloading the page gets the new build; the next click works (Q135 (3)).
 
+import { reportError } from './usage/tracker'
+
 const RELOADED_AT = 'csa.chunkReloadAt'
 /** A second failure this soon after reloading is not a stale tab, so it is reported instead of reloading again. */
 export const RELOAD_GAP_MS = 30_000
@@ -60,6 +62,8 @@ export async function loadChunk<T>(load: () => Promise<T>, page: () => Reloading
   try {
     return await load()
   } catch (error) {
+    // 使用紀錄 (Q163): said before the reload, which may still cut the request off.
+    reportError('chunk', error)
     if (!reloadForNewBuild(page())) throw error
     return new Promise<T>((_, reject) => setTimeout(() => reject(error), RELOAD_WAIT_MS))
   }

@@ -18,6 +18,7 @@ import { useExportablePlants } from '../hooks/useMyAuditRole'
 import { useTracking } from '../hooks/useTracking'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { loadChunk } from '../loadChunk'
+import { reportExportError } from '../usage/tracker'
 import { CARD_BODY_STYLE, CARD_STYLE, palette } from '../theme'
 
 const STATUSES: StatusFilter[] = ['all', 'in_progress', 'closed']
@@ -79,6 +80,7 @@ export function TrackingPage() {
         t('fileName', { year }),
       )
     } catch (error) {
+      reportExportError('tracking Excel', error)
       void notify.error(t('exportFailed', { message: errorText(error) }))
     } finally {
       setExporting(false)

@@ -1,5 +1,4 @@
-{
-  "nav": "Email notifications",
+{
   "switch": "Automatic emails",
   "on": "On",
   "off": "Off",
@@ -9,8 +8,7 @@
   "offConsequence": "No notification emails will be sent. Notifications missed while this is off are not sent when you turn it back on.",
   "offConfirm": "Turn off",
   "cancel": "Cancel",
-  "changed": "Last changed: {{at}}, {{who}}",
-  "maintainerOnly": "Only a system maintainer can see the email notifications' status and switch.",
+  "changed": "Last changed: {{at}}, {{who}}",
   "status": "Mail status",
   "flag": {
     "problem": "Problem",

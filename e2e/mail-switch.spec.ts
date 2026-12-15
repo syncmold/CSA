@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
-// Email 通知's switch (Q173) against made-up /rest/v1 answers: turning it off asks first, and the menu says so while it
+// The switch on 系統監控's Email 通知 tab (Q173, Q178) against made-up /rest/v1 answers: turning it off asks first, and the menu says so while it
 // is off. Who may read and change it, and that nothing is sent meanwhile, is the database's job
 // (tests/db/mail_notifications.rls.test.ts).
 
@@ -35,11 +35,12 @@ async function mockApi(page: Page, role: 'system_maintainer' | 'audit_admin') {
 test('a 系統維護員 turns the mails off after being asked, and on again at once; the menu says 已關閉 meanwhile', async ({ page }) => {
   const sets = await mockApi(page, 'system_maintainer')
   await page.goto('/')
-  await page.getByTestId('nav-mail').click()
-  await expect(page).toHaveURL(/\/admin\/mail$/)
+  await page.getByTestId('nav-monitor').click()
+  await page.getByTestId('monitor-tab-mail').click()
+  await expect(page).toHaveURL(/\/admin\/monitor\?tab=mail$/)
   const toggle = page.getByTestId('mail-switch')
   await expect(toggle).toBeChecked()
-  await expect(page.getByTestId('nav-mail-off')).toHaveCount(0)
+  await expect(page.getByTestId('nav-monitor-off')).toHaveCount(0)
   await expect(page.getByTestId('mail-switch-changed')).toHaveCount(0)
 
   await toggle.click()
@@ -53,19 +54,19 @@ test('a 系統維護員 turns the mails off after being asked, and on again at o
   await expect(toggle).not.toBeChecked()
   await expect(page.getByTestId('mail-switch-says')).toContainText('目前不寄任何通知信')
   await expect(page.getByTestId('mail-switch-changed')).toContainText('測試維護（ZZ0001）')
-  await expect(page.getByTestId('nav-mail-off')).toHaveText('已關閉')
+  await expect(page.getByTestId('nav-monitor-off')).toHaveText('已關閉')
 
   await toggle.click()
   await expect(toggle).toBeChecked()
-  await expect(page.getByTestId('nav-mail-off')).toHaveCount(0)
+  await expect(page.getByTestId('nav-monitor-off')).toHaveCount(0)
   expect(sets).toEqual([false, true])
 })
 
 test('anyone else has no entry, and is told so at the address', async ({ page }) => {
   await mockApi(page, 'audit_admin')
   await page.goto('/admin/mail')
-  await expect(page.getByTestId('mail-not-mine')).toBeVisible()
+  await expect(page.getByTestId('monitor-not-mine')).toBeVisible()
   await expect(page.getByTestId('nav-access')).toBeVisible()
-  await expect(page.getByTestId('nav-mail')).toHaveCount(0)
+  await expect(page.getByTestId('nav-monitor')).toHaveCount(0)
   await expect(page.getByTestId('mail-switch')).toHaveCount(0)
 })

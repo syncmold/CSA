@@ -29,8 +29,14 @@ async function postForSession(url: string, body: Record<string, string | boolean
   return { ok: true, csaToken: payload.csa_token, expiresAt: payload.expires_at, employee: payload.employee }
 }
 
-export function exchangeOmsToken(omsToken: string): Promise<ExchangeResponse> {
-  return postForSession(env.exchangeUrl, { oms_token: omsToken })
+/** `renewal`: the tab is renewing a session it holds, which the 使用紀錄 keeps apart from signing in (Q163). */
+export function exchangeOmsToken(omsToken: string, renewal = false): Promise<ExchangeResponse> {
+  return postForSession(env.exchangeUrl, { oms_token: omsToken, renewal })
+}
+
+/** 開發期直接登入 again, for a session that came from it. */
+export function renewDevLogin(empId: string): Promise<ExchangeResponse> {
+  return postForSession(env.devLoginUrl, { emp_id: empId, renewal: true })
 }
 
 /** 開發期直接登入 (Q82): a session for a 工號 OMS has as 在職, no password. The server answers 404 unless CSA_DEV_LOGIN=true. */

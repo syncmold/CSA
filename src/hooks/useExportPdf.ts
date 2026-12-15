@@ -8,6 +8,7 @@ import { fetchPlantElementUnits, fetchPlantPerPoint, fetchPlantUnits, fetchVersi
 import { blankAssessment, blankFormFileName, formUnitIds } from '../domain/blankForm'
 import { layoutOf, unitsPerPoint } from '../domain/templateVersions'
 import { loadChunk } from '../loadChunk'
+import { reportExportError } from '../usage/tracker'
 
 let exporter: Promise<typeof import('../pdf/browserExport')> | null = null
 
@@ -32,6 +33,8 @@ export function useExportPdf(assessmentId: string) {
       await exportAssessmentPdf(source, withSignedAt)
       return true
     },
+    // 使用紀錄 (Q163): a failed export shows on the 系統監控 page; the caller still tells the person.
+    onError: (error) => reportExportError('assessment PDF', error),
   })
 }
 
@@ -48,6 +51,7 @@ export function useExportSummaryPdf(year: number, factoryCode: string) {
       await exportSummaryPdf(detail)
       return true
     },
+    onError: (error) => reportExportError('summary PDF', error),
   })
 }
 
@@ -92,6 +96,7 @@ export function useExportBlankForms() {
       const { exportBlankForms } = await loadChunk(loadExporter)
       await exportBlankForms(files)
     },
+    onError: (error) => reportExportError('blank forms PDF', error),
   })
 }
 
