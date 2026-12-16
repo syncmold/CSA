@@ -43,9 +43,9 @@ import { rebuildTemplates, templateDefinitions } from '../templates/rebuild.mjs'
 import { carryRoutes } from '../tpl/carry-routes.mjs'
 import { MAIL_FROM_MAIN_ONLY, mailSteps } from './mail.mjs'
 
-/** name: what the command prints; badge: the tag on the login card and side menu ('' shows none, as on prod); destructive: reset and rebuild are allowed. */
+/** name: what the command prints; badge: the tag on the login card and side menu ('' shows none: the site runs as the official one, so test has none either); destructive: reset and rebuild are allowed. */
 const ENVIRONMENTS = {
-  test: { name: '測試環境', badge: '測試環境', destructive: true },
+  test: { name: '測試環境', badge: '', destructive: true },
   prod: { name: '正式環境', badge: '', destructive: false },
 }
 /** Pinned so a CLI release can't change deploy behaviour under us. */
