@@ -92,7 +92,8 @@ const accessManager = (me: Me) => managesAccess(me.role)
 /**
  * 系統監控 (Q178; Email 通知 until then, Q173, Q176): its entry says the most serious thing of its two tabs (the mails:
  * 異常, how many failed, the 密碼 about to expire; the 使用紀錄: 可疑活動, 錯誤暴增), so a 系統維護員 sees it from any page;
- * else 「已關閉」 while the mails are off, so nobody forgets to turn them back on.
+ * else 「寄信已關閉」 while the mails are off, so nobody forgets to turn them back on: beside 系統監控 a bare 「已關閉」 would
+ * read as the monitoring being off (the Email 通知 tab, where it is clear, keeps 「已關閉」).
  */
 const MONITOR_PATH = '/admin/monitor'
 
@@ -187,7 +188,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
   const monitorFlag = monitorNavFlag(mailNavFlag(mailHealth.data, mailSwitch.data?.enabled), usageAlerts.data)
   const flagOf = (n: NavEntry) => (n.path === MONITOR_PATH ? monitorFlag : null)
-  const flagText = (flag: MonitorNavFlag) => (flag.kind === 'suspicious' || flag.kind === 'surge' ? t(`monitor:flag.${flag.kind}`) : mailFlagText(t, flag))
+  const flagText = (flag: MonitorNavFlag) =>
+    flag.kind === 'suspicious' || flag.kind === 'surge' ? t(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? t('monitor:flag.mailOff') : mailFlagText(t, flag)
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the

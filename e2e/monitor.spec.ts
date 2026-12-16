@@ -73,7 +73,7 @@ async function mockApi(page: Page, alerts: object, health: object = HEALTHY) {
 test('使用紀錄: the numbers, the errors, the suspicious activity and the sign-ins', async ({ page }) => {
   await mockApi(page, { critical: 0, error_surge: false, errors_last_hour: 0 })
   await page.goto('/')
-  await expect(page.getByTestId('nav-monitor-off')).toHaveText('已關閉')
+  await expect(page.getByTestId('nav-monitor-off')).toHaveText('寄信已關閉')
   await page.getByTestId('nav-monitor').click()
   await expect(page).toHaveURL(/\/admin\/monitor$/)
   await expect(page.getByTestId('usage-alert')).toHaveCount(0)

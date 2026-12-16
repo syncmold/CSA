@@ -7,6 +7,7 @@
   },
   "flag": {
     "suspicious": "可疑活動",
+    "mailOff": "寄信已關閉",
     "surge": "錯誤暴增"
   },
   "tabFlag": {

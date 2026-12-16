@@ -7,6 +7,7 @@
   },
   "flag": {
     "suspicious": "Suspicious",
+    "mailOff": "Mail off",
     "surge": "Error surge"
   },
   "tabFlag": {

@@ -32,7 +32,7 @@ async function mockApi(page: Page, role: 'system_maintainer' | 'audit_admin') {
   return sets
 }
 
-test('a 系統維護員 turns the mails off after being asked, and on again at once; the menu says 已關閉 meanwhile', async ({ page }) => {
+test('a 系統維護員 turns the mails off after being asked, and on again at once; the menu says 寄信已關閉 meanwhile', async ({ page }) => {
   const sets = await mockApi(page, 'system_maintainer')
   await page.goto('/')
   await page.getByTestId('nav-monitor').click()
@@ -54,7 +54,7 @@ test('a 系統維護員 turns the mails off after being asked, and on again at o
   await expect(toggle).not.toBeChecked()
   await expect(page.getByTestId('mail-switch-says')).toContainText('目前不寄任何通知信')
   await expect(page.getByTestId('mail-switch-changed')).toContainText('測試維護（ZZ0001）')
-  await expect(page.getByTestId('nav-monitor-off')).toHaveText('已關閉')
+  await expect(page.getByTestId('nav-monitor-off')).toHaveText('寄信已關閉')
 
   await toggle.click()
   await expect(toggle).toBeChecked()
