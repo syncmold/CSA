@@ -1,5 +1,5 @@
 import {
-  AuditOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
+  ArrowLeftOutlined, AuditOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
   NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
@@ -16,17 +16,30 @@ import { env } from '../env'
 import { useMailHealth } from '../hooks/useMailMonitor'
 import { useMailSwitch } from '../hooks/useMailSwitch'
 import { useUsageAlerts } from '../hooks/useUsage'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useMediaQuery, usePhone } from '../hooks/useMediaQuery'
 import { useAssignsSigners, useMyAuditRole, useSeesTracking } from '../hooks/useMyAuditRole'
 import { useMyTasks } from '../hooks/useMyTasks'
 import { useMySummaries } from '../hooks/useSummary'
 import { waitingSummaries } from '../domain/summary'
 import { useSiderCollapsed } from '../hooks/useSiderCollapsed'
-import { INK, PAGE_CHROME_Z, palette, textSize, VISUALLY_HIDDEN } from '../theme'
+import { INK, PAGE_CHROME_Z, palette, textSize, TOP_BAR_HEIGHT, VISUALLY_HIDDEN } from '../theme'
 import { AccountMenu } from './AccountMenu'
 
 /** Space around the page content, in px (useFillToBottom keeps the same gap below a stretched card). */
 export const CONTENT_PADDING = 24
+
+/**
+ * A page's own top bar on a phone, in place of the menu button and 「CSA」: the way back, the page's title over a line of
+ * facts, and its own buttons. For a page one goes into and comes back from (a 自評表): the menu is one tap away, on the
+ * page it came from.
+ */
+export interface PhoneBar {
+  backTo: string
+  backLabel: string
+  title: ReactNode
+  subtitle?: ReactNode
+  extra?: ReactNode
+}
 
 const SIDER_WIDTH = 216
 /** The side menu folded to its icons. */
@@ -41,6 +54,11 @@ const TOGGLE_SIZE = 24
 const TOGGLE_TOP = NAV_TOP + (BRAND_LINE - TOGGLE_SIZE) / 2
 /** antd's `lg` (992px): below it the menu folds into a drawer. */
 const WIDE = '(min-width: 992px)'
+/** The phone bar's way back: a square as tall as a fingertip around the arrow. */
+const PHONE_BACK_STYLE: CSSProperties = { flex: 'none', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: palette.text, fontSize: textSize(16) }
+const ELLIPSIS: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+const PHONE_TITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(15), fontWeight: 700, color: palette.text }
+const PHONE_SUBTITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(11), color: palette.textSecondary }
 /** The menu's 我的待簽 count may be this old; 首頁's 我的自評表 always loads afresh. */
 const PENDING_COUNT_STALE_MS = 5 * 60_000
 
@@ -159,7 +177,7 @@ function activeEntry(pathname: string): NavEntry {
  * from the round button on its edge (#86, #119), the foot to its avatar, and each browser remembers it. Narrow screens keep a
  * slim bar whose button opens the menu as a drawer.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar?: PhoneBar }) {
   const { t } = useTranslation()
   const { session } = useAuth()
   const role = useMyAuditRole()
@@ -176,6 +194,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Read on the first render, so a phone does not flash the side menu.
   const wide = useMediaQuery(WIDE)
   const narrow = !wide
+  const phone = usePhone()
   const [menuOpen, setMenuOpen] = useState(false)
   const [storedCollapsed, setCollapsed] = useSiderCollapsed()
   const collapsed = wide && storedCollapsed
@@ -307,7 +326,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     // The cards' padding (antd: paddingLG, small cards paddingSM) for the edge-to-edge tables in global.css.
-    <Layout style={{ minHeight: '100vh', '--csa-card-pad-lg': `${token.paddingLG}px`, '--csa-card-pad-sm': `${token.paddingSM}px` } as CSSProperties}>
+    <Layout
+      style={{
+        minHeight: '100vh',
+        '--csa-card-pad-lg': `${token.paddingLG}px`,
+        '--csa-card-pad-sm': `${token.paddingSM}px`,
+        // For a page that runs something to the window's edges or sticks it under the top bar (the phone's answer page).
+        '--csa-gutter': typeof gutter === 'number' ? `${gutter}px` : gutter,
+        '--csa-content-pad': `${CONTENT_PADDING}px`,
+        '--csa-top-bar': narrow ? `${TOP_BAR_HEIGHT}px` : '0px',
+      } as CSSProperties}
+    >
       {narrow ? (
         <Drawer
           placement="left"
@@ -341,12 +370,29 @@ export function AppShell({ children }: { children: ReactNode }) {
               position: 'sticky', top: 0, zIndex: PAGE_CHROME_Z,
             }}
           >
-            <Button type="text" icon={<MenuOutlined />} aria-label={t('app.openMenu')} onClick={() => setMenuOpen(true)} data-testid="open-menu" />
-            <Link to="/" style={{ fontSize: textSize(17), fontWeight: 700, color: palette.text }}>
-              CSA
-            </Link>
-            <span style={{ flex: 1 }} />
-            {envTag}
+            {phone && phoneBar ? (
+              <>
+                <Link to={phoneBar.backTo} aria-label={phoneBar.backLabel} data-testid="phone-back" style={PHONE_BACK_STYLE}>
+                  <ArrowLeftOutlined />
+                </Link>
+                <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+                  <div style={PHONE_TITLE_STYLE} data-testid="phone-title">
+                    {phoneBar.title}
+                  </div>
+                  {phoneBar.subtitle && <div style={PHONE_SUBTITLE_STYLE}>{phoneBar.subtitle}</div>}
+                </div>
+                {phoneBar.extra}
+              </>
+            ) : (
+              <>
+                <Button type="text" icon={<MenuOutlined />} aria-label={t('app.openMenu')} onClick={() => setMenuOpen(true)} data-testid="open-menu" />
+                <Link to="/" style={{ fontSize: textSize(17), fontWeight: 700, color: palette.text }}>
+                  CSA
+                </Link>
+                <span style={{ flex: 1 }} />
+                {envTag}
+              </>
+            )}
           </Layout.Header>
         )}
         {/* Side gutters grow with the window, as the design's 22–44px; the bottom stays CONTENT_PADDING for useFillToBottom. */}

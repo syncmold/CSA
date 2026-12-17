@@ -89,7 +89,9 @@
     "controlPoint": "控制要點",
     "assessingUnit": "自評單位",
     "notFound": "找不到這張自評表，或你沒有權限檢視",
-    "unassigned": "待指派"
+    "unassigned": "待指派",
+    "backHome": "回我的待辦",
+    "phoneSubtitle": "{{year}} 年度・{{plant}}"
   },
   "years": {
     "label": "年度",

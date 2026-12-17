@@ -171,3 +171,71 @@ html {
 .csa-access-scroll .ant-table-wrapper .ant-table .ant-table-tbody > tr.csa-row-stripe:hover > td {
   background: var(--csa-stripe-hover-bg);
 }
+
+/*
+ * An option of the 自評表 on a phone (AnswerPhone's PhoneChoice): a button as tall as a fingertip that fills its column of
+ * the group's grid, the native radio button inside it left out of sight (it still takes the keyboard and says the option
+ * to a screen reader). A name too long for its column breaks onto a second line. The one chosen is purple; the one the
+ * keyboard is on gets a ring (a tap does not leave one). The colours and sizes come from theme.ts through the --csa-pc-*.
+ */
+.csa-phone-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--csa-pc-height);
+  padding: 4px 2px;
+  border: 1px solid var(--csa-pc-border);
+  border-radius: var(--csa-pc-radius);
+  background: var(--csa-pc-bg);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.csa-phone-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.csa-phone-choice-on {
+  border-color: var(--csa-pc-on-border);
+  background: var(--csa-pc-on-bg);
+  color: var(--csa-pc-on-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--csa-pc-on-border);
+}
+.csa-phone-choice:has(input:focus-visible) {
+  outline: 2px solid var(--csa-pc-on-border);
+  outline-offset: 1px;
+}
+/* A choice that is a sentence (整體結論): a row with its radio mark at the start, the words after it. */
+.csa-phone-choice-row {
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  text-align: start;
+}
+/* The chapter buttons under the phone's top bar scroll sideways without a scrollbar. */
+.csa-phone-strip {
+  scrollbar-width: none;
+}
+.csa-phone-strip::-webkit-scrollbar {
+  display: none;
+}
+/*
+ * The phone's control point cards fold and open as one is answered; the page keeps the tapped card where it is itself
+ * (AnswerSheet), so the browser must not also move the page for it.
+ */
+.csa-phone-cards {
+  overflow-anchor: none;
+}

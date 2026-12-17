@@ -89,7 +89,9 @@
     "controlPoint": "Control point",
     "assessingUnit": "Assessing unit",
     "notFound": "This assessment does not exist or you are not allowed to view it",
-    "unassigned": "To be assigned"
+    "unassigned": "To be assigned",
+    "backHome": "Back to my tasks",
+    "phoneSubtitle": "{{year}} · {{plant}}"
   },
   "years": {
     "label": "Year",

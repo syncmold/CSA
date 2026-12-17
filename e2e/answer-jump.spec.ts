@@ -98,7 +98,7 @@ async function open(page: Page, a: ReturnType<typeof assessment>, onSubmit?: (ro
   await expect(page.getByTestId('assessment-section')).toHaveCount(3)
 }
 
-const row = (page: Page, key: string) => page.locator(`tr[data-row-key="${key}"]`)
+const row = (page: Page, key: string) => page.locator(`[data-row-key="${key}"]`)
 const myConclusion = (page: Page) => page.locator(`[data-testid="conclusion"][data-unit="${MINE}"]`)
 /** A row by its control point id, or 'conclusion' for 品保單位's 整體結論. */
 const stop = (page: Page, key: string) => (key === 'conclusion' ? myConclusion(page) : row(page, `${key}:${MINE}`))
@@ -109,7 +109,8 @@ const radio = (page: Page, section: number, number: number, field: string, optio
 
 /**
  * The row is fully on screen from top to bottom, between the top of the window (or the phone's top bar) and the bottom
- * bar. Only the height counts: the table is wider than the window and scrolls sideways.
+ * bar. Only the height counts: the desktop table is wider than the window and scrolls sideways. On a phone the row is
+ * the unit’s block (a div, not a tr), so rows are found by their key alone.
  */
 async function expectClear(page: Page, target: Locator) {
   await expect
@@ -256,7 +257,7 @@ for (const [name, a] of [
   })
 }
 
-test('works on a phone: the bar wraps, the page does not scroll sideways, the row is clear of both bars', async ({ page }) => {
+test('works on a phone: the page does not scroll sideways, the card being answered is clear of both bars', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await open(page, assessment())
   await expectClear(page, row(page, `p2:${MINE}`))
@@ -267,18 +268,26 @@ test('works on a phone: the bar wraps, the page does not scroll sideways, the ro
   await expectClear(page, row(page, `r1:${MINE}`))
 })
 
-test('on a phone, 到整體結論 brings 整體結論 up below the top bar', async ({ page }) => {
+test('on a phone, 到整體結論 brings 整體結論 up below the strip; with nothing left the bar is 暫存 and 送出 alone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await open(page, assessment({ saved: ALL_DONE, concluded: true }))
+  await open(page, assessment({ saved: ALL_DONE }))
+  await page.evaluate(() => window.scrollTo(0, 0))
   await page.getByTestId('next-unanswered').click()
-  const title = page.getByTestId('conclusions').getByText('整體結論', { exact: true })
-  await expect(title).toBeInViewport()
+  const mine = myConclusion(page)
+  await expect(mine).toBeInViewport()
   await expect
     .poll(async () => {
-      const topBar = (await page.getByTestId('top-bar').boundingBox())!
-      return (await title.boundingBox())!.y >= topBar.y + topBar.height
+      const strip = (await page.getByTestId('answer-strip').boundingBox())!
+      return (await mine.boundingBox())!.y >= strip.y + strip.height
     })
     .toBe(true)
+  await mine.getByText('尚屬滿意', { exact: true }).click()
+  await expect(progress(page)).toHaveText('✓ 已答 4／4 題')
+  await expect(page.getByTestId('next-unanswered')).toHaveCount(0)
+  await expect(page.getByTestId('save-answers')).toBeInViewport()
+  // 品保單位's 分流 ends with this 關卡: the answers go on to the first one after the 匯流.
+  await expect(page.getByTestId('submit-answers')).toHaveText('送出給稽核主管')
+  await expect(page.getByTestId('submit-answers')).toBeInViewport()
 })
 
 test('works from the keyboard: Space ticks 只看我的題目, Enter on 下一題未填 jumps and the arrows answer', async ({ page }) => {

@@ -219,6 +219,18 @@ export function myRevisableUnit(a: Pick<AssessmentView, 'my_current_steps'>): st
   return mySignStep(a)?.revisable_unit_name ?? null
 }
 
+/**
+ * The 關卡 that gets a 分流's answers after `step` is signed: the next one in the same 分流, or, when `step` is its last,
+ * the first after the 匯流 (which also waits for the other 分流). None when `step` is the route's last.
+ */
+export function stepAfter(
+  a: Pick<AssessmentView, 'assessment_step'>,
+  step: Pick<AssessmentStep, 'position' | 'branch_unit_name'>,
+): AssessmentStep | undefined {
+  const later = a.assessment_step.filter((s) => s.position > step.position).sort((x, y) => x.position - y.position)
+  return later.find((s) => s.branch_unit_name === step.branch_unit_name) ?? later.find((s) => s.branch_unit_name === null)
+}
+
 /** The 自行檢查人員 關卡 the answer sheet works on now; like mySignStep, one unit at a time. */
 export function myAnswerStep(a: Pick<AssessmentView, 'my_current_steps'>): MyCurrentStep | null {
   return a.my_current_steps.find((s) => s.editable_unit_name !== null) ?? null

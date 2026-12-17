@@ -104,6 +104,8 @@ export const textSize = (px: number) => px + FONT_STEP
  * table's column count (the 自評表's 「#」 column measured 18), and below antd's overlays (Modal and Drawer 1000,
  * Select's drop-down 1150), so a dialog or a drop-down still opens over the bar.
  */
+/** The slim top bar of a narrow screen; a page that sticks something under it reads `--csa-top-bar` (AppShell). */
+export const TOP_BAR_HEIGHT = 52
 export const PAGE_CHROME_Z = 100
 
 const FONT_FAMILY = '"Noto Sans TC", "Microsoft JhengHei", "PingFang TC", -apple-system, "Segoe UI", Roboto, sans-serif'
@@ -151,7 +153,7 @@ export const antdTheme: ThemeConfig = {
   },
   components: {
     Affix: { zIndexPopup: PAGE_CHROME_Z },
-    Layout: { bodyBg: palette.bg, headerBg: palette.surface, siderBg: palette.surface, headerHeight: 52, headerPadding: '0 12px' },
+    Layout: { bodyBg: palette.bg, headerBg: palette.surface, siderBg: palette.surface, headerHeight: TOP_BAR_HEIGHT, headerPadding: '0 12px' },
     Menu: {
       itemBg: 'transparent',
       itemColor: palette.textSecondary,

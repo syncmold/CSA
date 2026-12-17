@@ -7,13 +7,17 @@ import {
   answerKey,
   answerProgress,
   answerRows,
+  answerSummary,
   assessingUnits,
   buildPayload,
   cardUnitRows,
   choiceFields,
   clearViolations,
+  flaggedFields,
   indexViolations,
   isAnswered,
+  isRowDone,
+  lacksImprovement,
   matrixHeader,
   nextUnanswered,
   notApplicableRows,
@@ -331,5 +335,53 @@ describe('nextUnanswered (下一題未填, #134)', () => {
 
   it('gives null when every row is answered (the button goes to 整體結論)', () => {
     expect(nextUnanswered(rows, [], 'r3')).toBeNull()
+  })
+})
+
+describe('改善措施 asked before 送出 (the phone answer page)', () => {
+  const answer = (patch: Partial<Answer>): Answer => ({ ...EMPTY_ANSWER, ...patch })
+  const fine = answer({ design: 'has_rule', execution: 'yes', satisfaction: 'satisfied' })
+
+  it('flags 否, 無內控規範, 需要加強 and 不滿意, as 送出 in the database does', () => {
+    expect([...flaggedFields(fine, false)]).toEqual([])
+    expect([...flaggedFields(answer({ design: 'no_rule', execution: 'no', satisfaction: 'dissatisfied' }), false)]).toEqual(['design', 'execution', 'satisfaction'])
+    expect([...flaggedFields(answer({ satisfaction: 'needs_improvement' }), false)]).toEqual(['satisfaction'])
+    expect([...flaggedFields(answer({ execution: 'not_applicable', satisfaction: 'adequate' }), false)]).toEqual([])
+    expect([...flaggedFields(undefined, false)]).toEqual([])
+  })
+
+  it('flags 是 instead of 否 on a 反向題 (Q148)', () => {
+    expect([...flaggedFields(answer({ execution: 'yes' }), true)]).toEqual(['execution'])
+    expect([...flaggedFields(answer({ execution: 'no' }), true)]).toEqual([])
+  })
+
+  it('a flagged answer lacks its text until something other than spaces is written', () => {
+    const flagged = answer({ design: 'has_rule', execution: 'no', satisfaction: 'satisfied' })
+    expect(lacksImprovement(flagged, false)).toBe(true)
+    expect(lacksImprovement({ ...flagged, improvement: '  ' }, false)).toBe(true)
+    expect(lacksImprovement({ ...flagged, improvement: '補訓練' }, false)).toBe(false)
+    expect(lacksImprovement(fine, false)).toBe(false)
+  })
+
+  it('a row is done when every choice is made and the text it asks for is written', () => {
+    expect(isRowDone('control_activity', fine, false)).toBe(true)
+    expect(isRowDone('control_activity', answer({ design: 'has_rule', execution: 'yes' }), false)).toBe(false)
+    expect(isRowDone('control_activity', answer({ design: 'has_rule', execution: 'no', satisfaction: 'satisfied' }), false)).toBe(false)
+    expect(isRowDone('control_activity', answer({ design: 'has_rule', execution: 'no', satisfaction: 'satisfied', improvement: '補訓練' }), false)).toBe(true)
+    expect(isRowDone('element', answer({ execution: 'yes', satisfaction: 'adequate' }), false)).toBe(true)
+  })
+
+  it('作答摘要 counts the flagged rows and the 不適用 ones (ticked or 整組不適用), and lists those lacking their text', () => {
+    const rows = ['a', 'b', 'c', 'd', 'e'].map((key) => ({ key, isReverse: key === 'e' }))
+    const answers = {
+      a: fine,
+      b: answer({ design: 'has_rule', execution: 'yes', satisfaction: 'needs_improvement' }),
+      c: answer({ design: 'has_rule', execution: 'not_applicable', satisfaction: 'adequate' }),
+      d: answer({ design: 'no_rule', execution: 'no', satisfaction: 'dissatisfied' }),
+      e: answer({ design: 'has_rule', execution: 'yes', satisfaction: 'satisfied', improvement: '已有控管' }),
+    }
+    expect(answerSummary(rows, answers)).toEqual({ flagged: 3, notApplicable: 1, lacking: ['b', 'd'] })
+    // 整組不適用 covers d: nothing is asked of it.
+    expect(answerSummary(rows, answers, new Set(['d']))).toEqual({ flagged: 2, notApplicable: 2, lacking: ['b'] })
   })
 })

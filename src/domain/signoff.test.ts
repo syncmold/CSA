@@ -10,6 +10,7 @@ import {
   myAnswerStep,
   mySignStep,
   nameInBranch,
+  stepAfter,
   returnTargets,
   routeLayout,
   routeProgress,
@@ -186,6 +187,22 @@ describe('nameInBranch', () => {
       '自行檢查人員', '自行檢查人員', '部門主管', '課長', '部門主管', '廠區經理人', '子公司擔當稽核', '稽核主管',
     ])
     expect(nameInBranch({ name: '資材單位', branch_unit_name: '資材單位' })).toBe('資材單位')
+  })
+})
+
+describe('stepAfter', () => {
+  const step = (position: number, branch: string | null) => ({ position, branch_unit_name: branch }) as AssessmentStep
+  const a = { assessment_step: [step(4, null), step(1, '資材單位'), step(2, '品保單位'), step(3, '資材單位'), step(5, null)] }
+  it('is the next 關卡 of the same 分流', () => {
+    expect(stepAfter(a, step(1, '資材單位'))?.position).toBe(3)
+  })
+  it('is the first 關卡 after the 匯流 when the 分流 has no more', () => {
+    expect(stepAfter(a, step(2, '品保單位'))?.position).toBe(4)
+    expect(stepAfter(a, step(3, '資材單位'))?.position).toBe(4)
+  })
+  it('follows the order after the 匯流, and is nothing after the last 關卡', () => {
+    expect(stepAfter(a, step(4, null))?.position).toBe(5)
+    expect(stepAfter(a, step(5, null))).toBeUndefined()
   })
 })
 

@@ -296,3 +296,53 @@ export function buildPayload(
     }),
   }
 }
+
+/**
+ * The choices of an answer that ask for 改善措施／補充說明: 「否」 (a 反向題: 「是」, Q148), 「無內控規範」, 「需要加強」 and
+ * 「不滿意」. The same rule as the database's 送出 (answer_violations); the page only uses it to say so before 送出.
+ */
+export function flaggedFields(answer: Answer | undefined, isReverse: boolean): ReadonlySet<ChoiceField['field']> {
+  const flagged = new Set<ChoiceField['field']>()
+  if (!answer) return flagged
+  if (answer.design === 'no_rule') flagged.add('design')
+  if (answer.execution === (isReverse ? 'yes' : 'no')) flagged.add('execution')
+  if (answer.satisfaction === 'needs_improvement' || answer.satisfaction === 'dissatisfied') flagged.add('satisfaction')
+  return flagged
+}
+
+/** Whether 送出 will ask this answer for its 改善措施／補充說明: something is flagged and nothing is written. */
+export function lacksImprovement(answer: Answer | undefined, isReverse: boolean): boolean {
+  return flaggedFields(answer, isReverse).size > 0 && !answer?.improvement?.trim()
+}
+
+/** A row with nothing left to do before 送出: every choice made, and its 改善措施／補充說明 written where one is asked. */
+export function isRowDone(layout: TemplateLayout, answer: Answer | undefined, isReverse: boolean): boolean {
+  return isAnswered(layout, answer) && !lacksImprovement(answer, isReverse)
+}
+
+/** 作答摘要 on a phone, over one 自評單位's rows: how many are flagged, how many are 不適用, and which still lack their text. */
+export interface AnswerSummary {
+  flagged: number
+  notApplicable: number
+  /** Rows flagged with no 改善措施／補充說明 yet, in paper order. */
+  lacking: string[]
+}
+
+export function answerSummary(
+  rows: readonly { key: string; isReverse: boolean }[],
+  answers: Readonly<Record<string, Answer>>,
+  notApplicable: ReadonlySet<string> = new Set(),
+): AnswerSummary {
+  const summary: AnswerSummary = { flagged: 0, notApplicable: 0, lacking: [] }
+  for (const { key, isReverse } of rows) {
+    if (notApplicable.has(key)) {
+      summary.notApplicable++
+      continue
+    }
+    const answer = answers[key]
+    if (answer?.execution === 'not_applicable') summary.notApplicable++
+    if (flaggedFields(answer, isReverse).size > 0) summary.flagged++
+    if (lacksImprovement(answer, isReverse)) summary.lacking.push(key)
+  }
+  return summary
+}

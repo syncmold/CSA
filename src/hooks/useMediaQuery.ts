@@ -16,3 +16,11 @@ export function useMediaQuery(query: string): boolean {
   )
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches)
 }
+
+/** A phone held upright (antd's `md` starts at 768px): the pages that have a phone layout switch to it below this. */
+export const PHONE = '(max-width: 767px)'
+
+/** Whether the window is as narrow as a phone; see PHONE. */
+export function usePhone(): boolean {
+  return useMediaQuery(PHONE)
+}
