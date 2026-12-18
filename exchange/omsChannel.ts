@@ -106,23 +106,28 @@ export function isOfPlant(row: ChannelRow, factoryCode: string): boolean {
 /** Whether OMS lets them use CSA: 授權頁 has CSA ticked, and their SyncHub account exists and is active. */
 export const mayUseCsa = (row: ChannelRow): boolean => row.csa === true && row.has_account === true && row.account_active === true
 
-/** Someone's name to keep in CSA's 員工參照, under the 工號 as OMS's 主檔 writes it. */
-export interface PersonName {
+/**
+ * Someone's name and 主檔廠區 to keep in CSA's 員工參照, under the 工號 as OMS's 主檔 writes it. The 廠區 is what the
+ * 權限管理 list shows before they have ever signed in (Q182); null when OMS gives none, which keeps what CSA had.
+ */
+export interface PersonToKeep {
   emp_id: string
   name: string
+  factory_code: string | null
 }
 
-/** The names of those OMS has as 在職 among these rows: what CSA keeps a copy of (Q133 (6)). */
-export function namesToKeep(rows: Iterable<ChannelRow>): PersonName[] {
+/** The names and 主檔廠區 of those OMS has as 在職 among these rows: what CSA keeps a copy of (Q133 (6), Q182). */
+export function namesToKeep(rows: Iterable<ChannelRow>): PersonToKeep[] {
   return [...rows].flatMap((row) => {
     const empId = row.emp_id?.trim()
     const name = row.name?.trim()
-    return employmentOf(row) === 'active' && empId && name ? [{ emp_id: empId, name }] : []
+    const factoryCode = row.factory_code?.trim() || null
+    return employmentOf(row) === 'active' && empId && name ? [{ emp_id: empId, name, factory_code: factoryCode }] : []
   })
 }
 
-/** Keeps names in CSA; never fails what it is part of (OMS has answered and counted the 工號 by then), only logs. */
-export async function keepNames(record: (people: PersonName[]) => Promise<void>, rows: Iterable<ChannelRow>): Promise<void> {
+/** Keeps names and 廠區 in CSA; never fails what it is part of (OMS has answered and counted the 工號 by then), only logs. */
+export async function keepNames(record: (people: PersonToKeep[]) => Promise<void>, rows: Iterable<ChannelRow>): Promise<void> {
   const people = namesToKeep(rows)
   if (!people.length) return
   await record(people).catch((error: unknown) => console.error('[csa-record-people]', error instanceof Error ? error.message : error))

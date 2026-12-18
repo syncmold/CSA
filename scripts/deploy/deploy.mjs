@@ -28,6 +28,8 @@
 //   carry-routes  自評範本管理取代題庫管理時跑一次（scripts/tpl/carry-routes.mjs）：先 backup，把題庫的簽核流程照抄到
 //             各廠選用的自評範本、題庫全部改成停用；要加 --yes。--dry-run 做完再退回、不備份，只看結果；--fit-units 另外照
 //             各廠的自評單位調整分流
+//   fill-plants  權限名單上的人補一次廠區（Q182，scripts/db/fill-plants.mjs）：廠區空白的人向 OMS 通道問主檔廠區補上；要加 --yes，
+//             先 backup。--dry-run 做完再退回、不備份，只看結果
 //   update    合併後更新環境：db drafts function web（日常用這個）
 //   all       第一次建環境：check db seed docs function web
 // prod 的 reset、restore 要加 --confirm-prod；rebuild 在 prod 不能執行。
@@ -41,6 +43,8 @@ import { SignJWT } from 'jose'
 import { pgBin } from '../db/env.mjs'
 import { rebuildTemplates, templateDefinitions } from '../templates/rebuild.mjs'
 import { carryRoutes } from '../tpl/carry-routes.mjs'
+import { fillPlants } from '../db/fill-plants.mjs'
+import { omsChannelFromEnv } from '../../exchange/omsChannel.ts'
 import { MAIL_FROM_MAIN_ONLY, mailSteps } from './mail.mjs'
 
 /** name: what the command prints; badge: the tag on the login card and side menu ('' shows none: the site runs as the official one, so test has none either); destructive: reset and rebuild are allowed. */
@@ -55,7 +59,7 @@ const BUCKET = 'control-docs'
 const SYNCHUB_URL = 'https://synchub.syncmold.com.tw'
 const ALIASES = { all: ['check', 'db', 'seed', 'docs', 'function', 'web'], update: ['db', 'drafts', 'function', 'web'], 'update-pages': ['db', 'drafts', 'function', 'pages', 'publish'] }
 /** Steps that change what an environment runs; they must come from main as merged. */
-const FROM_MAIN_ONLY = new Set(['db', 'drafts', 'seed', 'docs', 'function', 'web', 'pages', 'publish', 'reset', 'restore', 'master', 'rebuild', 'carry-routes'])
+const FROM_MAIN_ONLY = new Set(['db', 'drafts', 'seed', 'docs', 'function', 'web', 'pages', 'publish', 'reset', 'restore', 'master', 'rebuild', 'carry-routes', 'fill-plants'])
 
 const [envName, ...rest] = process.argv.slice(2)
 const yes = rest.includes('--yes')
@@ -73,7 +77,7 @@ if (asMaintainer && !args.includes('allow')) {
 }
 const environment = ENVIRONMENTS[envName]
 if (!environment || args.length === 0) {
-  console.error('用法：npm run deploy -- <test|prod> <update|update-pages|all|check|db|drafts|seed|allow 工號... [--maintainer]|docs|function|web|pages|publish|reset|backup|restore 備份檔|rebuild [--dry-run] [--overwrite-edits]|master|carry-routes [--dry-run] [--fit-units]> [--yes] [--allow-branch]')
+  console.error('用法：npm run deploy -- <test|prod> <update|update-pages|all|check|db|drafts|seed|allow 工號... [--maintainer]|docs|function|web|pages|publish|reset|backup|restore 備份檔|rebuild [--dry-run] [--overwrite-edits]|master|carry-routes [--dry-run] [--fit-units]|fill-plants [--dry-run]> [--yes] [--allow-branch]')
   process.exit(2)
 }
 
@@ -559,6 +563,17 @@ ${r.stderr}`
     if (!dryRun) await steps.backup()
     step(`題庫停用、簽核流程帶到自評範本${dryRun ? '（--dry-run，最後退回）' : ''}`)
     await withDb((c) => carryRoutes(c, { dryRun, fitUnits }))
+  },
+
+  // 權限名單上的人補一次廠區（Q182）：#218 起加入人員只記姓名，在那之前進來、還沒登入過的人廠區是空的。
+  async 'fill-plants'() {
+    if (!config.OMS_CHANNEL_KEY) fail(`${configFile} 沒有 OMS_CHANNEL_KEY：補廠區要問 OMS 的專用查詢通道`)
+    if (!process.env.VITE_OMS_URL) fail('補廠區需要 VITE_OMS_URL：這個資料夾的 .env 沒有')
+    if (!dryRun && !yes) fail(`${environment.name}廠區空白的人會補上 OMS 的主檔廠區；確定的話加上 --yes（先看結果用 --dry-run）`)
+    if (!dryRun) await steps.backup()
+    step(`權限名單上的人補一次廠區${dryRun ? '（--dry-run，最後退回）' : ''}`)
+    const channel = omsChannelFromEnv({ OMS_URL: process.env.VITE_OMS_URL, OMS_CHANNEL_KEY: config.OMS_CHANNEL_KEY })
+    await withDb((c) => fillPlants(c, { channel, dryRun }))
   },
 
   // Email 通知（Q168）：mail、mail-authorize、mail-test、mail-status，說明在 scripts/deploy/mail.mjs 開頭。

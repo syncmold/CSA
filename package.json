@@ -21,6 +21,7 @@
     "db:seed-route": "node scripts/db/seed-route.mjs",
     "db:launch": "node scripts/db/launch-cycle.mjs",
     "db:restore": "node scripts/db/restore.mjs",
+    "db:fill-plants": "node scripts/db/fill-plants.mjs",
     "env:clone": "node scripts/db/clone-env.mjs",
     "templates:convert": "node scripts/templates/convert.mjs",
     "templates:verify": "node scripts/templates/convert.mjs --check",

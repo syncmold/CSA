@@ -1,5 +1,5 @@
 // 資料 API 接縫: 用工號查人與姓名的保密規則（工單 #218；Q133 (6)）。people_lookup_limit 是 CSA 後端向 OMS 查人之前問的；
-// record_people 只給後端記姓名；visible_people 決定每個人看得到誰的姓名（整份名單只有稽核主管與系統維護員）。
+// record_people 只給後端記姓名與主檔廠區（Q182）；visible_people 決定每個人看得到誰的姓名（整份名單只有稽核主管與系統維護員）。
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { admin, insertRow, loginAs, makeRoute, makeTemplate, ok, promoteToAuditAdmin, promoteToSystemMaintainer, requirePostgrest, restClient } from './helpers'
@@ -105,7 +105,7 @@ describe('people_lookup_limit：誰能用工號向 OMS 查人、一次幾個', (
   })
 })
 
-describe('record_people：只有 CSA 後端能記姓名，而且只動姓名', () => {
+describe('record_people：只有 CSA 後端能記姓名與主檔廠區，角色與放行都不動', () => {
   it('登入的人（連稽核主管）都不能呼叫', async () => {
     expect((await clients.chief.rpc('record_people', { p_people: [{ emp_id: EMP.manager, name: '偷改' }] })).error?.code).toBe('42501')
     expect((await clients.checker.rpc('record_people', { p_people: [{ emp_id: EMP.manager, name: '偷改' }] })).error?.code).toBe('42501')
@@ -135,6 +135,48 @@ describe('record_people：只有 CSA 後端能記姓名，而且只動姓名', (
     expect(await listedNow()).toEqual(listedBefore)
     // 記姓名不進異動紀錄。
     expect(await loggedNow()).toBe(loggedBefore)
+  })
+
+  it('帶了 OMS 主檔廠區就一起記（Q182：沒登入過的人在權限管理也看得到廠區）；沒帶就留著原本的；不進異動紀錄', async () => {
+    // 只用這裡新建的人，最後刪掉：下面 visible_people 的「看得到全部」是固定名單。
+    const [had, fresh] = ['ZZ182A', 'ZZ182B']
+    const plantsNow = async () => Object.fromEntries(
+      (ok(await admin.from('employee_ref').select('emp_id,factory_code,audit_role').in('emp_id', [had, fresh])) as { emp_id: string }[]).map((r) => [r.emp_id, r]),
+    )
+    const loggedNow = async () => (ok(await admin.from('access_change_log').select('id').in('target_emp_id', [had, fresh])) as unknown[]).length
+    try {
+      // #218 時先記了姓名、沒有廠區的人（加入人員時查人那一步就是這樣建出來的）。
+      ok(await admin.rpc('record_people', { p_people: [{ emp_id: had, name: '先記姓名' }] }))
+      expect(await plantsNow()).toMatchObject({ [had]: { factory_code: null } })
+      ok(await admin.rpc('record_people', {
+        p_people: [{ emp_id: had, name: '先記姓名', factory_code: ' FQ ' }, { emp_id: fresh, name: '新人', factory_code: 'GT' }],
+      }))
+      expect(await plantsNow()).toMatchObject({ [had]: { factory_code: 'FQ', audit_role: 'signer' }, [fresh]: { factory_code: 'GT', audit_role: 'signer' } })
+      // 這次沒帶廠區（或空白）時不洗掉記過的；OMS 改了主檔廠區就跟著改。
+      ok(await admin.rpc('record_people', { p_people: [{ emp_id: had, name: '先記姓名' }, { emp_id: fresh, name: '新人', factory_code: ' ' }] }))
+      expect(await plantsNow()).toMatchObject({ [had]: { factory_code: 'FQ' }, [fresh]: { factory_code: 'GT' } })
+      ok(await admin.rpc('record_people', { p_people: [{ emp_id: fresh, name: '新人', factory_code: 'TC' }] }))
+      expect(await plantsNow()).toMatchObject({ [fresh]: { factory_code: 'TC' } })
+      expect(await loggedNow()).toBe(0)
+    } finally {
+      ok(await admin.from('employee_ref').delete().in('emp_id', [had, fresh]))
+    }
+  })
+
+  it('加入人員遇到查人時只記了姓名的那一列：補上畫面送來的廠區（record_people 沒記成時的保險），已有的廠區不蓋掉', async () => {
+    const [nameOnly, withPlant] = ['ZZ182C', 'ZZ182D']
+    try {
+      ok(await admin.rpc('record_people', { p_people: [{ emp_id: nameOnly, name: '只記姓名' }, { emp_id: withPlant, name: '有廠區', factory_code: 'FQ' }] }))
+      ok(await clients.maint.rpc('add_access_members', {
+        p_people: [{ emp_id: nameOnly, name: '只記姓名', factory_code: 'GT' }, { emp_id: withPlant, name: '有廠區', factory_code: 'SY' }],
+        p_role: 'signer', p_viewer_plant_ids: [], p_note: null,
+      }))
+      const rows = ok(await admin.from('access_member').select('emp_id,factory_code').in('emp_id', [nameOnly, withPlant])) as { emp_id: string; factory_code: string }[]
+      expect(Object.fromEntries(rows.map((r) => [r.emp_id, r.factory_code]))).toEqual({ [nameOnly]: 'GT', [withPlant]: 'FQ' })
+    } finally {
+      ok(await admin.from('access_allowlist').delete().in('emp_id', [nameOnly, withPlant]))
+      ok(await admin.from('employee_ref').delete().in('emp_id', [nameOnly, withPlant]))
+    }
   })
 })
 

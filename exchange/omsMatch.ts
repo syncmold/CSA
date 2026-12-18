@@ -1,6 +1,6 @@
 // OMS 比對 (#180, Q130 (3)④(6)): what OMS says about each 工號 of a 分派表, for this 廠區, asked through OMS's CSA
 // 專用查詢通道 (omsChannel.ts). The browser only gets a status and one yes/no per 工號.
-import { bearer, employmentOf, isOfPlant, keepNames, mayUseCsa, OmsChannelError, type ChannelRow, type OmsChannel, type PersonName } from './omsChannel.ts'
+import { bearer, employmentOf, isOfPlant, keepNames, mayUseCsa, OmsChannelError, type ChannelRow, type OmsChannel, type PersonToKeep } from './omsChannel.ts'
 
 export { ANY_PLANT_CODES, bearer, CHANNEL_BATCH, LOOKABLE, OmsChannelError, type ChannelRow } from './omsChannel.ts'
 
@@ -38,7 +38,7 @@ export function answerOf(row: ChannelRow, factoryCode: string): OmsMatchAnswer {
  * those 在職 go to `recordPeople` (CSA's 員工參照, #218), so whoever a 分派表 brings in has a name on screen before they
  * first log in; the names themselves are not part of the answer.
  */
-export function channelMatcher(channel: OmsChannel, recordPeople?: (people: PersonName[]) => Promise<void>): OmsMatcher {
+export function channelMatcher(channel: OmsChannel, recordPeople?: (people: PersonToKeep[]) => Promise<void>): OmsMatcher {
   return {
     async match(factoryCode, empIds) {
       const rows = await channel(empIds)

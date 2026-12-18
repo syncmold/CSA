@@ -4,9 +4,10 @@
 // (people_lookup_limit): 稽核主管 and 系統維護員 a pasted batch, 稽核人員 and 廠區管理員 a few.
 //
 // The browser gets, per 工號: the employment status, whether OMS lets them use CSA, and, only for someone 在職, the
-// name and 主檔廠區 (what the 權限管理 and 簽核流程 screens show before a person is added or picked). The names of
-// those found 在職 are kept in CSA's 員工參照, which is what the screens read afterwards (visible_people).
-import { bearer, employmentOf, isOfPlant, keepNames, mayUseCsa, OmsChannelError, type Employment, type OmsChannel, type PersonName } from './omsChannel.ts'
+// name and 主檔廠區 (what the 權限管理 and 簽核流程 screens show before a person is added or picked). The names and
+// 主檔廠區 of those found 在職 are kept in CSA's 員工參照, which is what the screens read afterwards (visible_people, and
+// the 權限管理 list's 廠區 before they have ever signed in, Q182).
+import { bearer, employmentOf, isOfPlant, keepNames, mayUseCsa, OmsChannelError, type Employment, type OmsChannel, type PersonToKeep } from './omsChannel.ts'
 
 /** One 工號 as asked, and what OMS says. `name` and `factory_code` are null unless `status` is active. */
 export interface OmsPerson {
@@ -33,8 +34,8 @@ export interface OmsPeopleDeps {
    */
   lookupLimit(csaToken: string): Promise<number | null>
   channel: OmsChannel
-  /** Keeps the names in CSA's 員工參照 (service role). */
-  recordPeople(people: PersonName[]): Promise<void>
+  /** Keeps the names and 主檔廠區 in CSA's 員工參照 (service role). */
+  recordPeople(people: PersonToKeep[]): Promise<void>
   /**
    * CSA_REQUIRE_OMS_AUTH (Q133 (4)): on, someone OMS has not let use CSA cannot be brought in; off (until OMS has ticked
    * everyone), they are only pointed out. The browser is told which, as the import's preview is.

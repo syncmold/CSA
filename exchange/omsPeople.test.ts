@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { omsPeopleDepsFromEnv, readExchangeEnv } from './deps'
-import { OmsChannelError, type ChannelRow, type OmsChannel } from './omsChannel'
+import { OmsChannelError, type ChannelRow, type OmsChannel, type PersonToKeep } from './omsChannel'
 import { MAX_LOOKUP, omsPeople, omsPeopleResponse, type OmsPeopleDeps } from './omsPeople'
 
 // 用工號查人 (#218): the CSA backend asks OMS's channel about complete 工號 for someone who manages people. Made-up people.
@@ -12,7 +12,7 @@ const row = (asked: string, over: Partial<ChannelRow> = {}): ChannelRow => ({
 
 function fake(people: Record<string, Partial<ChannelRow>>, limit: number | null = 200) {
   const asked: string[][] = []
-  const recorded: { emp_id: string; name: string }[][] = []
+  const recorded: PersonToKeep[][] = []
   const channel: OmsChannel = async (ids) => {
     asked.push([...ids])
     return new Map(ids.flatMap((id) => (people[id] ? [[id, row(id, people[id])] as const] : [[id, { ...row(id), found: false, name: null, status: null }] as const])))
@@ -45,7 +45,7 @@ describe('omsPeople', () => {
         { asked: 'ZZ0000', emp_id: 'ZZ0000', status: 'not_found', name: null, factory_code: null, csa: false, other_plant: false },
       ],
     })
-    expect(recorded).toEqual([[{ emp_id: 'SY0140', name: '李大華' }, { emp_id: 'FQ0031', name: '陳小美' }]])
+    expect(recorded).toEqual([[{ emp_id: 'SY0140', name: '李大華', factory_code: 'SY' }, { emp_id: 'FQ0031', name: '陳小美', factory_code: 'FQ' }]])
   })
 
   it('refuses whoever the database says may not look people up, before asking OMS', async () => {
@@ -97,7 +97,7 @@ describe('omsPeople', () => {
   it('keeps the 工號 as OMS writes it, and still answers when the names cannot be kept', async () => {
     const { deps, recorded } = fake({ AB12: { emp_id: 'Ab12', name: '混寫' } })
     expect(await omsPeople('token', { emp_ids: ['ab12'] }, deps)).toMatchObject({ ok: true, people: [{ asked: 'AB12', emp_id: 'Ab12', name: '混寫' }] })
-    expect(recorded).toEqual([[{ emp_id: 'Ab12', name: '混寫' }]])
+    expect(recorded).toEqual([[{ emp_id: 'Ab12', name: '混寫', factory_code: 'SY' }]])
     const broken: OmsPeopleDeps = { ...deps, recordPeople: () => Promise.reject(new Error('database down')) }
     expect(await omsPeople('token', { emp_ids: ['ab12'] }, broken)).toMatchObject({ ok: true, people: [{ emp_id: 'Ab12' }] })
   })
@@ -129,10 +129,10 @@ describe('omsPeople', () => {
     expect(await real.lookupLimit('someone')).toBe(0)
     expect(await real.lookupLimit('bad')).toBeNull()
     expect(calls[0]).toEqual({ url: 'http://rest.test/rpc/people_lookup_limit', auth: 'Bearer manager', body: {} })
-    await real.recordPeople([{ emp_id: 'SY0140', name: '李大華' }])
+    await real.recordPeople([{ emp_id: 'SY0140', name: '李大華', factory_code: 'SY' }])
     const record = calls.at(-1)!
     expect(record.url).toBe('http://rest.test/rpc/record_people')
-    expect(record.body).toEqual({ p_people: [{ emp_id: 'SY0140', name: '李大華' }] })
+    expect(record.body).toEqual({ p_people: [{ emp_id: 'SY0140', name: '李大華', factory_code: 'SY' }] })
     expect(record.auth).not.toBe('Bearer manager')
     // No key in the settings: OMS is not asked at all.
     await expect(real.channel(['SY0140'])).rejects.toMatchObject({ code: 'oms_not_configured' })

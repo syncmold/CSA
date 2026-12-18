@@ -3,7 +3,7 @@
 // `.ts` extension because Deno requires it.
 import { SignJWT } from 'jose'
 import type { EmployeeRef, ExchangeDeps, NameAndPlant, OmsAccess, OmsUser } from './core.ts'
-import { omsChannelFromEnv, type PersonName } from './omsChannel.ts'
+import { omsChannelFromEnv, type PersonToKeep } from './omsChannel.ts'
 import { channelMatcher, type OmsMatchDeps } from './omsMatch.ts'
 import type { OmsPeopleDeps } from './omsPeople.ts'
 
@@ -193,10 +193,10 @@ export function omsPeopleDepsFromEnv(env: ExchangeEnv, fetchImpl: typeof fetch =
  */
 const csaRequiredIn = (env: ExchangeEnv): boolean => env.CSA_REQUIRE_OMS_AUTH.trim().toLowerCase() === 'true'
 
-/** Keeps names in CSA's 員工參照 (record_people) with a short service token; only the backend can. */
+/** Keeps names and 主檔廠區 in CSA's 員工參照 (record_people) with a short service token; only the backend can. */
 function recordPeopleWith(env: ExchangeEnv, fetchImpl: typeof fetch) {
   const restBase = env.CSA_REST_URL.replace(/\/$/, '')
-  return async (people: PersonName[]): Promise<void> => {
+  return async (people: PersonToKeep[]): Promise<void> => {
     const headers: Record<string, string> = { Authorization: `Bearer ${await mintServiceToken(env.CSA_JWT_SECRET)}`, 'Content-Type': 'application/json' }
     if (env.CSA_REST_APIKEY) headers.apikey = env.CSA_REST_APIKEY
     const r = await fetchImpl(`${restBase}/rpc/record_people`, { method: 'POST', headers, body: JSON.stringify({ p_people: people }) })

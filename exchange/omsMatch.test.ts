@@ -145,12 +145,12 @@ describe('channelMatcher: OMS’s CSA 專用查詢通道', () => {
     expect(calls).toEqual([{ headers: { 'x-channel-code': 'secret', 'Content-Type': 'application/json' }, ids: ['SY2211', 'FQ0031', 'SY1352', 'SSA79'] }])
   })
 
-  it('keeps the names of those 在職 in CSA, and answers all the same when that fails', async () => {
+  it('keeps the names and 主檔廠區 of those 在職 in CSA, and answers all the same when that fails', async () => {
     const { fetchImpl } = channel({ SY2211: { name: '李大華' }, SY1352: { status: '離職', name: '離職的人' } })
-    const kept: { emp_id: string; name: string }[][] = []
+    const kept: { emp_id: string; name: string; factory_code: string | null }[][] = []
     const matcher = channelMatcher(omsChannel(URL_, 'secret', fetchImpl), async (people) => void kept.push(people))
     expect((await matcher.match('SY', ['SY2211', 'SY1352', 'SSA79'])).get('SY2211')).toEqual(ok())
-    expect(kept).toEqual([[{ emp_id: 'SY2211', name: '李大華' }]])
+    expect(kept).toEqual([[{ emp_id: 'SY2211', name: '李大華', factory_code: 'SY' }]])
     const failing = channelMatcher(omsChannel(URL_, 'secret', fetchImpl), () => Promise.reject(new Error('database down')))
     expect((await failing.match('SY', ['SY2211'])).get('SY2211')).toEqual(ok())
   })
