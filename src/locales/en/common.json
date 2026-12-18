@@ -21,12 +21,7 @@
     "navSettings": "System settings",
     "closeMenu": "Close menu",
     "languageNow": "Language: {{language}}. Tap to switch",
-    "backToSyncHubShort": "SyncHub",
-    "phoneNav": {
-      "mine": "Mine",
-      "audit": "Audit work",
-      "settings": "Settings"
-    }
+    "backToSyncHubShort": "SyncHub"
   },
   "login": {
     "systemName": "📋 CSA Internal Control Sign-off System",

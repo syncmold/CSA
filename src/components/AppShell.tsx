@@ -75,13 +75,6 @@ const PHONE_NAV_ITEM: CSSProperties = { display: 'flex', alignItems: 'center', g
 const PHONE_NAV_ITEM_ON: CSSProperties = { ...PHONE_NAV_ITEM, background: palette.selectedBg, color: palette.selectedText, fontWeight: 700 }
 const PHONE_FOOT_BUTTON: CSSProperties = { ...PHONE_BUTTON_SMALL, flex: 1, minWidth: 0, paddingInline: 6 }
 
-/**
- * The phone's menu groups the pages by who uses them (mockup 02, 使用者 2026-12-17): 我的 for everyone, 稽核作業 for
- * running the year's 自評, 設定 for what is set up before it. A 填單者 sees 我的 alone. The desktop's menu keeps its own
- * parts and numbered steps.
- */
-type PhoneSection = 'mine' | 'audit' | 'settings'
-const PHONE_SECTIONS: readonly PhoneSection[] = ['mine', 'audit', 'settings']
 const PHONE_TITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(15), fontWeight: 700, color: palette.text }
 const PHONE_SUBTITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(11), color: palette.textSecondary }
 /** The menu's 我的待簽 count may be this old; 首頁's 我的自評表 always loads afresh. */
@@ -108,8 +101,6 @@ interface NavEntry {
   section: NavSection
   /** Its place among the 發出表單 steps, the same for everyone who sees it. */
   step?: number
-  /** Its group in the phone's menu, and its place in it. */
-  phone: readonly [PhoneSection, number]
   label: string
   icon: ReactNode
   testId: string
@@ -147,18 +138,18 @@ const MONITOR_PATH = '/admin/monitor'
  * 自評表發起 (Q147, Q164). A 系統維護員 gets every entry a 稽核主管 does (Q129).
  */
 const NAV: readonly NavEntry[] = [
-  { path: '/', section: 'home', phone: ['mine', 1], label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
-  { path: '/admin/template-mgmt', section: 'steps', step: 1, phone: ['settings', 1], label: 'tplmgmt:nav', icon: <FileTextOutlined />, testId: 'nav-template-mgmt', shows: settingsReader },
+  { path: '/', section: 'home', label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
+  { path: '/admin/template-mgmt', section: 'steps', step: 1, label: 'tplmgmt:nav', icon: <FileTextOutlined />, testId: 'nav-template-mgmt', shows: settingsReader },
   // 簽核設定 (Q159; since Q164 in place of 簽核流程管理 and 指派簽核人): for whoever sees the 簽核流程 and whoever 指派s
   // (a 廠區管理員, for their plants).
-  { path: '/admin/signoff-settings', section: 'steps', step: 2, phone: ['settings', 2], label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
-  { path: '/admin/launch', section: 'steps', step: 3, phone: ['audit', 2], label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
+  { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
+  { path: '/admin/launch', section: 'steps', step: 3, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
   // 自評彙整 (Q174): after the year's 自評表 are 結案, the 稽核主管 issues each plant's to the 董事長.
-  { path: '/admin/summary', section: 'steps', step: 4, phone: ['audit', 3], label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
-  { path: '/admin/access', section: 'settings', phone: ['settings', 3], label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
-  { path: MONITOR_PATH, section: 'settings', phone: ['settings', 4], label: 'monitor:nav', icon: <DashboardOutlined />, testId: 'nav-monitor', shows: (me) => switchesMail(me.role) },
-  { path: '/records', section: 'data', phone: ['mine', 2], label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
-  { path: '/admin/tracking', section: 'data', phone: ['audit', 1], label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
+  { path: '/admin/summary', section: 'steps', step: 4, label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
+  { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
+  { path: MONITOR_PATH, section: 'settings', label: 'monitor:nav', icon: <DashboardOutlined />, testId: 'nav-monitor', shows: (me) => switchesMail(me.role) },
+  { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
+  { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
 ]
 const HOME = NAV[0]!
 
@@ -295,8 +286,9 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
     </Flex>
   )
 
-  // The phone's own menu (mockup 02): the pages in three groups, each entry a row as tall as a fingertip; who is signed
-  // in, the language, 回 SyncHub and 登出 stay at the bottom, in reach without opening anything.
+  // The phone's own menu (mockup 02) with the desktop's parts, headings and order (使用者 2026-12-18) in the phone's own
+  // look: icons, no numbers or rules, each entry a row as tall as a fingertip; who is signed in, the language, 回 SyncHub and 登出 stay at the bottom, in reach
+  // without opening anything.
   const employee = session?.employee
   const employeeName = employee?.name ?? employee?.emp_id ?? ''
   const language = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.language) ? (i18n.language as Language) : SUPPORTED_LANGUAGES[0]
@@ -318,15 +310,19 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           <CloseOutlined />
         </button>
       </div>
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {PHONE_SECTIONS.map((section) => {
-          const entries = visible.filter((n) => n.phone[0] === section).sort((a, b) => a.phone[1] - b.phone[1])
-          if (entries.length === 0) return null
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {SECTIONS.map((section) => ({ section, entries: visible.filter((n) => n.section === section) }))
+          .filter(({ entries }) => entries.length > 0)
+          .map(({ section, entries }) => {
+          // As the desktop: 發出自評表 has its heading only over two or more steps.
+          const title = SECTION_TITLE[section]
           return (
             <Fragment key={section}>
-              <div style={PHONE_NAV_TITLE} data-testid={`nav-${section}-title`}>
-                {t(`app.phoneNav.${section}`)}
-              </div>
+              {title && (section !== 'steps' || entries.length > 1) && (
+                <div style={PHONE_NAV_TITLE} data-testid={`nav-${section}-title`}>
+                  {t(title)}
+                </div>
+              )}
               {entries.map((n) => {
                 const flag = flagOf(n)
                 return (

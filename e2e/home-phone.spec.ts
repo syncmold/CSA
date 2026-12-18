@@ -118,17 +118,20 @@ test('whoever sees 進度追蹤 gets their role and three tiles, then 各廠填�
   await expect(page).toHaveURL(/\/admin\/tracking$/)
 })
 
-test('the menu slides in with its pages in three groups and the account, language, SyncHub and 登出 at its foot', async ({ page }) => {
+test('the menu slides in with the desktop menu’s parts and order, and the account, language, SyncHub and 登出 at its foot', async ({ page }) => {
   await signInAsAuditAdmin(page)
   await mockApi(page, 'audit_admin')
   await page.goto('/')
   await expect(page.getByTestId('logout')).toHaveCount(0)
   await page.getByTestId('open-menu').click()
   const menu = page.getByTestId('side-nav')
-  for (const section of ['mine', 'audit', 'settings']) await expect(menu.getByTestId(`nav-${section}-title`)).toBeVisible()
-  // 我的: 首頁 then 歷年自評表; 稽核作業: 進度追蹤, 自評表發起, 自評彙整.
+  // The desktop menu's parts and order (使用者 2026-12-18): 我的待辦; 發出自評表; 紀錄; 系統設定. The phone keeps its icons.
+  await expect(menu.getByTestId('nav-steps-title')).toHaveText('發出自評表')
+  await expect(menu.getByTestId('nav-data-title')).toHaveText('紀錄')
+  await expect(menu.getByTestId('nav-settings-title')).toHaveText('系統設定')
   const order = await menu.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('data-testid') ?? '').filter((id) => id.startsWith('nav-')))
-  expect(order).toEqual(['nav-home', 'nav-records', 'nav-tracking', 'nav-launch', 'nav-summary', 'nav-template-mgmt', 'nav-signoff-settings', 'nav-access'])
+  expect(order).toEqual(['nav-home', 'nav-template-mgmt', 'nav-signoff-settings', 'nav-launch', 'nav-summary', 'nav-records', 'nav-tracking', 'nav-access'])
+  await expect(menu.getByTestId('nav-step-1')).toHaveCount(0)
   await expect(menu.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page')
   await expect(menu.getByTestId('nav-pending-count')).toContainText('2')
   // Each entry is as tall as a fingertip.
@@ -140,7 +143,7 @@ test('the menu slides in with its pages in three groups and the account, languag
   await expect(menu.getByTestId('language-switcher')).toHaveText('繁中')
   await menu.getByTestId('language-switcher').click()
   await expect(menu.getByTestId('language-switcher')).toHaveText('English')
-  await expect(menu.getByTestId('nav-mine-title')).toHaveText('Mine')
+  await expect(menu.getByTestId('nav-data-title')).toHaveText('Records')
   await menu.getByTestId('language-switcher').click()
 
   await menu.getByTestId('nav-records').click()
@@ -148,14 +151,14 @@ test('the menu slides in with its pages in three groups and the account, languag
   await expect(page.getByTestId('side-nav')).toBeHidden()
 })
 
-test('a 填單者 has 我的 alone in the menu', async ({ page }) => {
+test('a 填單者 has 我的待辦 and 紀錄 alone in the menu', async ({ page }) => {
   await signInAsAuditAdmin(page)
   await mockApi(page, null)
   await page.goto('/')
   await page.getByTestId('open-menu').click()
   const menu = page.getByTestId('side-nav')
-  await expect(menu.getByTestId('nav-mine-title')).toBeVisible()
-  await expect(menu.getByTestId('nav-audit-title')).toHaveCount(0)
+  await expect(menu.getByTestId('nav-data-title')).toBeVisible()
+  await expect(menu.getByTestId('nav-steps-title')).toHaveCount(0)
   await expect(menu.getByTestId('nav-settings-title')).toHaveCount(0)
   await menu.getByTestId('close-menu').click()
   await expect(page.getByTestId('side-nav')).toBeHidden()
