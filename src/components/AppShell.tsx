@@ -1,10 +1,10 @@
 import {
-  ArrowLeftOutlined, AuditOutlined, BarChartOutlined, DashboardOutlined, FileTextOutlined, FolderOpenOutlined, HomeOutlined, KeyOutlined, LeftOutlined, MenuOutlined,
-  NodeIndexOutlined, RightOutlined, SendOutlined,
+  ArrowLeftOutlined, AuditOutlined, BarChartOutlined, CloseOutlined, DashboardOutlined, ExportOutlined, FileTextOutlined, FolderOpenOutlined, GlobalOutlined, HomeOutlined,
+  KeyOutlined, LeftOutlined, LogoutOutlined, MenuOutlined, NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
 import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
@@ -13,6 +13,8 @@ import { actsAsAuditAdmin, managesAccess, readsSettings, switchesMail } from '..
 import { mailFlagText, mailNavFlag } from '../domain/mail'
 import { monitorFlagIsUrgent, monitorNavFlag, type MonitorNavFlag } from '../domain/monitor'
 import { env } from '../env'
+import { applyLanguage } from '../i18n'
+import { LANGUAGE_LABELS, SUPPORTED_LANGUAGES, type Language } from '../i18n/chooseLanguage'
 import { useMailHealth } from '../hooks/useMailMonitor'
 import { useMailSwitch } from '../hooks/useMailSwitch'
 import { useUsageAlerts } from '../hooks/useUsage'
@@ -24,18 +26,24 @@ import { waitingSummaries } from '../domain/summary'
 import { useSiderCollapsed } from '../hooks/useSiderCollapsed'
 import { INK, PAGE_CHROME_Z, palette, textSize, TOP_BAR_HEIGHT, VISUALLY_HIDDEN } from '../theme'
 import { AccountMenu } from './AccountMenu'
+import { ICON_BUTTON, PHONE_BUTTON_SMALL, PHONE_ELLIPSIS, PHONE_SUB, PhoneAvatar, PhoneChip } from './phone/kit'
 
 /** Space around the page content, in px (useFillToBottom keeps the same gap below a stretched card). */
 export const CONTENT_PADDING = 24
 
 /**
- * A page's own top bar on a phone, in place of the menu button and 「CSA」: the way back, the page's title over a line of
- * facts, and its own buttons. For a page one goes into and comes back from (a 自評表): the menu is one tap away, on the
- * page it came from.
+ * A page's own top bar on a phone, in place of 「CSA」: the page's title over a line of facts, and its own buttons. With
+ * `backTo` the menu button gives way to the way back, for a page one goes into and comes back from (a 自評表, one
+ * 自評範本's 簽核流程): the menu is one tap away, on the page it came from.
  */
 export interface PhoneBar {
-  backTo: string
-  backLabel: string
+  backTo?: string
+  backLabel?: string
+  /**
+   * Instead of following backTo: for a screen opened from the page it goes back to (a 自評表's 簽核流程), one step back
+   * in the history, so the phone's own back does not bring the screen up again.
+   */
+  onBack?: () => void
   title: ReactNode
   subtitle?: ReactNode
   extra?: ReactNode
@@ -56,7 +64,24 @@ const TOGGLE_TOP = NAV_TOP + (BRAND_LINE - TOGGLE_SIZE) / 2
 const WIDE = '(min-width: 992px)'
 /** The phone bar's way back: a square as tall as a fingertip around the arrow. */
 const PHONE_BACK_STYLE: CSSProperties = { flex: 'none', width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', color: palette.text, fontSize: textSize(16) }
-const ELLIPSIS: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
+const ELLIPSIS = PHONE_ELLIPSIS
+/** The phone's menu, sliding in from the left (mockup 02). */
+const PHONE_MENU_WIDTH = 304
+/** The page's own padding above and below on a phone, and the gap between its parts. */
+const PHONE_CONTENT_PADDING = 16
+const PHONE_CONTENT_GAP = 12
+const PHONE_NAV_TITLE: CSSProperties = { margin: '14px 12px 6px', fontSize: textSize(11), fontWeight: 700, color: palette.textTertiary }
+const PHONE_NAV_ITEM: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, flex: 'none', height: 44, padding: '0 12px', borderRadius: 8, fontSize: textSize(13), color: palette.textSecondary }
+const PHONE_NAV_ITEM_ON: CSSProperties = { ...PHONE_NAV_ITEM, background: palette.selectedBg, color: palette.selectedText, fontWeight: 700 }
+const PHONE_FOOT_BUTTON: CSSProperties = { ...PHONE_BUTTON_SMALL, flex: 1, minWidth: 0, paddingInline: 6 }
+
+/**
+ * The phone's menu groups the pages by who uses them (mockup 02, 使用者 2026-12-17): 我的 for everyone, 稽核作業 for
+ * running the year's 自評, 設定 for what is set up before it. A 填單者 sees 我的 alone. The desktop's menu keeps its own
+ * parts and numbered steps.
+ */
+type PhoneSection = 'mine' | 'audit' | 'settings'
+const PHONE_SECTIONS: readonly PhoneSection[] = ['mine', 'audit', 'settings']
 const PHONE_TITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(15), fontWeight: 700, color: palette.text }
 const PHONE_SUBTITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(11), color: palette.textSecondary }
 /** The menu's 我的待簽 count may be this old; 首頁's 我的自評表 always loads afresh. */
@@ -83,6 +108,8 @@ interface NavEntry {
   section: NavSection
   /** Its place among the 發出表單 steps, the same for everyone who sees it. */
   step?: number
+  /** Its group in the phone's menu, and its place in it. */
+  phone: readonly [PhoneSection, number]
   label: string
   icon: ReactNode
   testId: string
@@ -120,18 +147,18 @@ const MONITOR_PATH = '/admin/monitor'
  * 自評表發起 (Q147, Q164). A 系統維護員 gets every entry a 稽核主管 does (Q129).
  */
 const NAV: readonly NavEntry[] = [
-  { path: '/', section: 'home', label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
-  { path: '/admin/template-mgmt', section: 'steps', step: 1, label: 'tplmgmt:nav', icon: <FileTextOutlined />, testId: 'nav-template-mgmt', shows: settingsReader },
+  { path: '/', section: 'home', phone: ['mine', 1], label: 'app.navHome', icon: <HomeOutlined />, testId: 'nav-home', shows: everyone },
+  { path: '/admin/template-mgmt', section: 'steps', step: 1, phone: ['settings', 1], label: 'tplmgmt:nav', icon: <FileTextOutlined />, testId: 'nav-template-mgmt', shows: settingsReader },
   // 簽核設定 (Q159; since Q164 in place of 簽核流程管理 and 指派簽核人): for whoever sees the 簽核流程 and whoever 指派s
   // (a 廠區管理員, for their plants).
-  { path: '/admin/signoff-settings', section: 'steps', step: 2, label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
-  { path: '/admin/launch', section: 'steps', step: 3, label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
+  { path: '/admin/signoff-settings', section: 'steps', step: 2, phone: ['settings', 2], label: 'signoffSettings:nav', icon: <NodeIndexOutlined />, testId: 'nav-signoff-settings', shows: (me) => settingsReader(me) || me.assigns },
+  { path: '/admin/launch', section: 'steps', step: 3, phone: ['audit', 2], label: 'launch:nav', icon: <SendOutlined />, testId: 'nav-launch', shows: auditAdmin },
   // 自評彙整 (Q174): after the year's 自評表 are 結案, the 稽核主管 issues each plant's to the 董事長.
-  { path: '/admin/summary', section: 'steps', step: 4, label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
-  { path: '/admin/access', section: 'settings', label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
-  { path: MONITOR_PATH, section: 'settings', label: 'monitor:nav', icon: <DashboardOutlined />, testId: 'nav-monitor', shows: (me) => switchesMail(me.role) },
-  { path: '/records', section: 'data', label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
-  { path: '/admin/tracking', section: 'data', label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
+  { path: '/admin/summary', section: 'steps', step: 4, phone: ['audit', 3], label: 'summary:nav', icon: <AuditOutlined />, testId: 'nav-summary', shows: auditAdmin },
+  { path: '/admin/access', section: 'settings', phone: ['settings', 3], label: 'access:nav', icon: <KeyOutlined />, testId: 'nav-access', shows: accessManager },
+  { path: MONITOR_PATH, section: 'settings', phone: ['settings', 4], label: 'monitor:nav', icon: <DashboardOutlined />, testId: 'nav-monitor', shows: (me) => switchesMail(me.role) },
+  { path: '/records', section: 'data', phone: ['mine', 2], label: 'records:nav', icon: <FolderOpenOutlined />, testId: 'nav-records', shows: everyone },
+  { path: '/admin/tracking', section: 'data', phone: ['audit', 1], label: 'tracking:nav', icon: <BarChartOutlined />, testId: 'nav-tracking', shows: (me) => me.seesTracking },
 ]
 const HOME = NAV[0]!
 
@@ -178,8 +205,8 @@ function activeEntry(pathname: string): NavEntry {
  * slim bar whose button opens the menu as a drawer.
  */
 export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar?: PhoneBar }) {
-  const { t } = useTranslation()
-  const { session } = useAuth()
+  const { t, i18n } = useTranslation()
+  const { session, logout } = useAuth()
   const role = useMyAuditRole()
   const tracking = useSeesTracking()
   const assigns = useAssignsSigners()
@@ -268,7 +295,89 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
     </Flex>
   )
 
+  // The phone's own menu (mockup 02): the pages in three groups, each entry a row as tall as a fingertip; who is signed
+  // in, the language, 回 SyncHub and 登出 stay at the bottom, in reach without opening anything.
+  const employee = session?.employee
+  const employeeName = employee?.name ?? employee?.emp_id ?? ''
+  const language = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.language) ? (i18n.language as Language) : SUPPORTED_LANGUAGES[0]
+  const otherLanguage = SUPPORTED_LANGUAGES.find((l) => l !== language) ?? language
+  const closeMenu = () => setMenuOpen(false)
+  const phoneNav = (
+    <nav aria-label={t('app.menu')} style={{ display: 'flex', flexDirection: 'column', height: '100%' }} data-testid="side-nav">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none', height: TOP_BAR_HEIGHT, padding: '0 8px 0 16px', borderBottom: `1px solid ${palette.rowLine}` }}>
+        <Link to="/" onClick={closeMenu} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: textSize(16), fontWeight: 700, color: palette.text }}>
+          {/* The square mark of mockup 02: the system's colour around a form. */}
+          <span aria-hidden style={{ width: 30, height: 30, borderRadius: 9, background: palette.primary, color: palette.surface, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: textSize(16) }}>
+            <FileTextOutlined />
+          </span>
+          CSA
+        </Link>
+        <span style={{ ...PHONE_SUB, ...ELLIPSIS, flex: 1, minWidth: 0 }}>{t('app.brandSub')}</span>
+        {envTag}
+        <button type="button" onClick={closeMenu} aria-label={t('app.closeMenu')} style={ICON_BUTTON} data-testid="close-menu">
+          <CloseOutlined />
+        </button>
+      </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {PHONE_SECTIONS.map((section) => {
+          const entries = visible.filter((n) => n.phone[0] === section).sort((a, b) => a.phone[1] - b.phone[1])
+          if (entries.length === 0) return null
+          return (
+            <Fragment key={section}>
+              <div style={PHONE_NAV_TITLE} data-testid={`nav-${section}-title`}>
+                {t(`app.phoneNav.${section}`)}
+              </div>
+              {entries.map((n) => {
+                const flag = flagOf(n)
+                return (
+                  <Link key={n.path} to={n.path} onClick={closeMenu} aria-current={n === active ? 'page' : undefined} style={n === active ? PHONE_NAV_ITEM_ON : PHONE_NAV_ITEM} data-testid={n.testId}>
+                    <span aria-hidden style={{ display: 'inline-flex', fontSize: textSize(16) }}>{n.icon}</span>
+                    <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0 }}>{t(n.label)}</span>
+                    {flag && (
+                      <PhoneChip tone={flag.kind === 'off' ? undefined : monitorFlagIsUrgent(flag) ? 'red' : 'orange'} testId={flag.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'}>
+                        {flagText(flag)}
+                      </PhoneChip>
+                    )}
+                    {countOf(n) > 0 && (
+                      <PhoneChip tone="orange" testId="nav-pending-count">
+                        {countOf(n)}
+                        <span style={VISUALLY_HIDDEN}>{t('app.pendingCount')}</span>
+                      </PhoneChip>
+                    )}
+                  </Link>
+                )
+              })}
+            </Fragment>
+          )
+        })}
+      </div>
+      <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 16px calc(16px + env(safe-area-inset-bottom))', borderTop: `1px solid ${palette.rowLine}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }} data-testid="signed-in-as">
+          <PhoneAvatar name={employeeName} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ ...ELLIPSIS, fontWeight: 700, color: palette.text }}>{employeeName}</div>
+            <div style={{ ...PHONE_SUB, ...ELLIPSIS }}>
+              {[role.data ? t(`access:role.${role.data}`) : null, employee?.factory_code, employee?.name ? employee.emp_id : null].filter(Boolean).join('・')}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button icon={<GlobalOutlined />} style={PHONE_FOOT_BUTTON} onClick={() => applyLanguage(otherLanguage)} aria-label={t('app.languageNow', { language: LANGUAGE_LABELS[language] })} data-testid="language-switcher">
+            {LANGUAGE_LABELS[language]}
+          </Button>
+          <Button icon={<ExportOutlined />} style={PHONE_FOOT_BUTTON} href={env.synchubUrl} data-testid="back-to-synchub">
+            {t('app.backToSyncHubShort')}
+          </Button>
+          <Button icon={<LogoutOutlined />} style={PHONE_FOOT_BUTTON} onClick={logout} data-testid="logout">
+            {t('app.logout')}
+          </Button>
+        </div>
+      </div>
+    </nav>
+  )
+
   const gutter = narrow ? 16 : 'clamp(24px, 3vw, 44px)'
+  const contentPad = phone ? PHONE_CONTENT_PADDING : CONTENT_PADDING
   const toggleLabel = collapsed ? t('app.expandMenu') : t('app.collapseMenu')
   const toggle = (
     <Tooltip title={toggleLabel} placement="right">
@@ -333,7 +442,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
         '--csa-card-pad-sm': `${token.paddingSM}px`,
         // For a page that runs something to the window's edges or sticks it under the top bar (the phone's answer page).
         '--csa-gutter': typeof gutter === 'number' ? `${gutter}px` : gutter,
-        '--csa-content-pad': `${CONTENT_PADDING}px`,
+        '--csa-content-pad': `${contentPad}px`,
         '--csa-top-bar': narrow ? `${TOP_BAR_HEIGHT}px` : '0px',
       } as CSSProperties}
     >
@@ -342,12 +451,12 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           placement="left"
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
-          size={SIDER_WIDTH + 24}
+          size={phone ? PHONE_MENU_WIDTH : SIDER_WIDTH + 24}
           closable={false}
           aria-label={t('app.menu')}
           styles={{ body: { padding: 0 } }}
         >
-          {nav}
+          {phone ? phoneNav : nav}
         </Drawer>
       ) : (
         <Layout.Sider
@@ -372,9 +481,22 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           >
             {phone && phoneBar ? (
               <>
-                <Link to={phoneBar.backTo} aria-label={phoneBar.backLabel} data-testid="phone-back" style={PHONE_BACK_STYLE}>
-                  <ArrowLeftOutlined />
-                </Link>
+                {phoneBar.backTo ? (
+                  <Link
+                    to={phoneBar.backTo}
+                    onClick={
+                      phoneBar.onBack &&
+                      ((e) => {
+                        e.preventDefault()
+                        phoneBar.onBack!()
+                      })
+                    }
+                    aria-label={phoneBar.backLabel} data-testid="phone-back" style={PHONE_BACK_STYLE}>
+                    <ArrowLeftOutlined />
+                  </Link>
+                ) : (
+                  <Button type="text" icon={<MenuOutlined />} aria-label={t('app.openMenu')} onClick={() => setMenuOpen(true)} data-testid="open-menu" />
+                )}
                 <div style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
                   <div style={PHONE_TITLE_STYLE} data-testid="phone-title">
                     {phoneBar.title}
@@ -391,6 +513,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
                 </Link>
                 <span style={{ flex: 1 }} />
                 {envTag}
+                {phone && <PhoneAvatar name={employeeName} size={32} />}
               </>
             )}
           </Layout.Header>
@@ -398,11 +521,11 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
         {/* Side gutters grow with the window, as the design's 22–44px; the bottom stays CONTENT_PADDING for useFillToBottom. */}
         <Layout.Content
           style={{
-            paddingBlock: CONTENT_PADDING,
+            paddingBlock: contentPad,
             paddingInline: gutter,
           }}
         >
-          <Flex vertical gap={16}>
+          <Flex vertical gap={phone ? PHONE_CONTENT_GAP : 16}>
             {children}
           </Flex>
         </Layout.Content>

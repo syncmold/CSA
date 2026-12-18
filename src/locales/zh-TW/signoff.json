@@ -61,5 +61,39 @@
       "current": "目前關卡",
       "todo": "未開始"
     }
+  },
+  "phone": {
+    "yours": "等你簽核",
+    "yourStep": "你這一關",
+    "stepOf": "第 {{n}}／{{total}} 關",
+    "lastAction": "{{who}} {{action}}",
+    "noRecords": "還沒有任何簽核紀錄",
+    "openFlow": "簽核流程與歷程",
+    "revise": "改答案",
+    "reviseDone": "結束修改",
+    "returnTitle": "退回這張自評表",
+    "redoAnswer": "重新作答",
+    "redoSign": "重新簽核",
+    "reasonHint": "原因會記在簽核歷程，退回通知信也會附上。",
+    "required": "必填",
+    "optional": "選填",
+    "commentLabel": "意見",
+    "cancel": "取消",
+    "close": "關閉",
+    "confirmReturn": "確認退回",
+    "confirmApprove": "確認核准",
+    "flowSubtitle": "{{sheet}}・{{year}} 年度",
+    "backToSheet": "回自評表",
+    "chart": "流程圖",
+    "legend": {
+      "done": "完成",
+      "current": "目前",
+      "todo": "未到"
+    },
+    "merge": "匯流：{{total}} 個單位都完成才往下（已完成 {{done}}）",
+    "currentChip": "目前關卡",
+    "waiting": "等待中",
+    "waitingDays": "等待中，已 {{count}} 天",
+    "serial": "編號 {{no}}"
   }
 }

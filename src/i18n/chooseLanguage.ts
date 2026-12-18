@@ -3,6 +3,8 @@ export const SUPPORTED_LANGUAGES = ['zh-TW', 'en'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
 export const DEFAULT_LANGUAGE: Language = 'zh-TW'
+/** Each language's own name, the same whatever language the page is in. */
+export const LANGUAGE_LABELS: Record<Language, string> = { 'zh-TW': '繁中', en: 'English' }
 
 /**
  * 廠區 code prefix → language, used only when the user has not chosen one.

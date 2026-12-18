@@ -43,5 +43,13 @@
   "collapseAll": "全部收合",
   "closedOn": "結案 {{date}}",
   "empty": "目前沒有你看得到的自評表",
-  "emptyFiltered": "沒有符合條件的自評表"
+  "emptyFiltered": "沒有符合條件的自評表",
+  "phone": {
+    "search": "搜尋自評範本",
+    "closeSearch": "關閉搜尋",
+    "yearTitle": "{{year}} 年度",
+    "count": "{{count}} 張",
+    "closedOn": "{{date}} 結案",
+    "more": "再看 {{count}} 張"
+  }
 }

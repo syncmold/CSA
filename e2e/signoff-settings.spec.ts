@@ -119,7 +119,8 @@ test('稽核主管在簽核設定選人、改結構、新增流程；廠區管�
   await page.getByTestId(`signoff-row-${T2}`).click()
   await expect(page.getByTestId('signoff-route-line')).toContainText('還沒有簽核流程')
   await page.getByTestId('signoff-create-route').click()
-  await expect(page.getByTestId('signoff-edit-branches')).toHaveText('完成')
+  // The new route shows once the list has read every route again, slower on a database with every plant's routes.
+  await expect(page.getByTestId('signoff-edit-branches')).toHaveText('完成', { timeout: 20_000 })
   await expect(page.getByTestId(`signoff-row-${T2}`)).not.toContainText('尚未建立流程')
   expect(ok(await admin.from('approval_route').select('id').eq('tpl_template_id', ID.t2!).eq('plant_id', ID.plant!))).toHaveLength(1)
 

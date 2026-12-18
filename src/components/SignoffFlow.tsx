@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next'
 import type { AssessmentView } from '../api/assessments'
 import { branchColumns, maxBranchColumns, nameInBranch, routeLayout, stepLabel, type RouteStep } from '../domain/signoff'
 import { useSignerNames } from '../hooks/useEmployeeSearch'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSignoffHistory } from '../hooks/useSignoff'
 import { CARD_HEADER_STYLE, CARD_STYLE, INK, palette, textSize } from '../theme'
 import { InkDot } from './InkDot'
+import { SignFlowPhone } from './phone/SignFlowPhone'
 import { useElementWidth } from './useElementWidth'
 
 /**
@@ -67,7 +69,8 @@ const ZoneLabel = ({ children }: { children: ReactNode }) => (
  * in its own card, the 匯流 that waits for every card, then the 廠區 關卡 after it and 稽核室覆核 in order. Every 關卡
  * shows its name and 簽核人; its outline says where it stands, as the database left it (assessment_step.state): green
  * done, purple its turn, dashed not yet, orange 待分派, with a legend underneath (方向 A, #131). The 工號 and the time
- * are in its tooltip and in the 簽核歷程. Signing happens in the panel, not here.
+ * are in its tooltip and in the 簽核歷程. Signing happens in the panel, not here. A phone gets the same route drawn top to
+ * bottom with lines and the 匯流's diamond (SignFlowPhone, mockup 10).
  */
 export function SignoffFlow({ assessment: a }: { assessment: AssessmentView }) {
   const { t } = useTranslation('signoff')
@@ -75,6 +78,8 @@ export function SignoffFlow({ assessment: a }: { assessment: AssessmentView }) {
   const signerNames = useSignerNames(a)
   const layout = routeLayout({ ...a, signerNames }, history.data ?? [])
   const { ref, width } = useElementWidth<HTMLDivElement>()
+  const phone = usePhone()
+  if (phone) return <SignFlowPhone layout={layout} closed={a.status === 'closed'} />
 
   const stepBox = (r: RouteStep, title: string) => (
     <div

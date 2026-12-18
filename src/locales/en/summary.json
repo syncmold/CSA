@@ -160,5 +160,40 @@
     "exceptions_required": "Describe the exceptions",
     "statement_required": "Please write the group overall conclusion"
   },
-  "allPlants": "All plants"
+  "allPlants": "All plants",
+  "phone": {
+    "changeYear": "Change year",
+    "close": "Close",
+    "chairLabel": "Signer (Chairman)",
+    "plants": "Plants",
+    "state": {
+      "open": "{{count}} not closed yet",
+      "waiting": "Waiting for the plants"
+    },
+    "issuedOf": "{{issued}} of {{total}} plants issued",
+    "closedOf": "{{closed}} of {{total}} closed",
+    "facts": {
+      "closed": "{{closed}} of {{total}} assessments closed",
+      "issued": "issued {{date}}",
+      "signed": "signed {{date}}",
+      "separator": " · "
+    },
+    "preview": "Preview",
+    "view": "View",
+    "issue": "Issue",
+    "fillAndIssue": "Conclude and issue",
+    "reissue": "Reissue",
+    "which": "See the {{count}}",
+    "download": "Download PDF",
+    "detailSubtitle": "{{year}} annual summary",
+    "show": {
+      "all": "All",
+      "open": "Not closed",
+      "exceptions": "With exceptions"
+    },
+    "showLabel": "Which assessments to show",
+    "closedAt": "Closed {{date}}",
+    "issueTitle": "Conclude and issue",
+    "noOpen": "Every assessment is closed"
+  }
 }

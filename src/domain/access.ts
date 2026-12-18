@@ -232,6 +232,21 @@ export function filterMembers(members: AccessMember[], { query, identity, plantC
   )
 }
 
+/**
+ * The 人員 list's default order (使用者 2026-12-18): by 廠區 in the order of the plant master (the 廠區 filter's order),
+ * then by 工號. A 廠區 not in the master comes after those that are, by code; no 廠區 at all comes last.
+ */
+export function byMemberPlant(plantCodes: readonly string[]): (a: AccessMember, b: AccessMember) => number {
+  const rank = new Map(plantCodes.map((code, i) => [code, i]))
+  const place = (m: AccessMember): [number, string] =>
+    !m.factory_code ? [2, ''] : rank.has(m.factory_code) ? [0, String(rank.get(m.factory_code)!).padStart(6, '0')] : [1, m.factory_code]
+  return (a, b) => {
+    const [ga, ka] = place(a)
+    const [gb, kb] = place(b)
+    return ga - gb || ka.localeCompare(kb) || a.emp_id.localeCompare(b.emp_id)
+  }
+}
+
 export interface PlantRoster {
   plant: Plant
   coordinator: AccessMember | null

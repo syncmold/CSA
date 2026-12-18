@@ -78,5 +78,36 @@
   "toSelection": "Choose a template",
   "noEffective": "No effective version",
   "toLibrary": "Open the version library",
-  "scopeTemplates": "{{scope}} · {{templates}}"
+  "scopeTemplates": "{{scope}} · {{templates}}",
+  "phone": {
+    "subtitle": "The assessments each plant issues, by its template selection",
+    "filter": "Filter plants and templates",
+    "filterOn": "Filter plants and templates (on)",
+    "clear": "Clear filters",
+    "done": "Done",
+    "close": "Close",
+    "selectAll": "Select all {{count}} ready",
+    "picked": "{{scope}}: {{selected}} of {{total}} checked",
+    "launch_one": "Launch {{count}} assessment",
+    "launch_other": "Launch {{count}} assessments",
+    "topUp_one": "Add {{count}} assessment",
+    "topUp_other": "Add {{count}} assessments",
+    "footNote": "Launching freezes the template version, assessing units and approval route into each assessment.",
+    "footNoteTopUp": "{{year}} has been launched: a top-up uses the current effective versions and routes, and keeps the due date.",
+    "dueNeeded": "Choose the due date before launching.",
+    "dueKept": "Kept from {{year}}; cannot be changed",
+    "readySteps_one": "Ready · {{count}} step",
+    "readySteps_other": "Ready · {{count}} steps",
+    "rowSub": "{{version}} · {{plant}}",
+    "pick": "Select {{name}}",
+    "status": "Status",
+    "fix": {
+      "toSelection": "Choose a template",
+      "toLibrary": "Version library",
+      "toFlows": "Add a route",
+      "fixRoute": "Fix the route",
+      "toAssign": "Assign",
+      "toAccess": "Set a coordinator"
+    }
+  }
 }

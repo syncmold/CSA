@@ -283,7 +283,7 @@ function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
   )
 }
 
-function CreateDialog({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
+export function CreateDialog({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
   const { t } = useTranslation('tplmgmt')
   const { message } = App.useApp()
   const navigate = useNavigate()

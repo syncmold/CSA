@@ -1,7 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 // 簽核流程的分流卡片（#99）：每排盡量一樣多，單位再多、畫面再窄都不能左右捲動。瀏覽器拿到存好的 session，/rest/v1 的
-// 回應都在這裡假造，所以不需要資料庫與登入；分流的狀態本身由 tests/db/parallel_branches.rls.test.ts 測。
+// 回應都在這裡假造，所以不需要資料庫與登入；分流的狀態本身由 tests/db/parallel_branches.rls.test.ts 測。手機上（767px 以下）
+// 簽核流程是自己一個畫面（?view=flow，mockup 10）：分流排成直欄、最多三欄一排，線接到匯流的菱形。
 
 const EMPLOYEE = { emp_id: 'ZZ0001', name: '測試稽核管理者', factory_code: 'FQ' }
 
@@ -67,7 +68,8 @@ async function open(page: Page, count: number, width = 1440, row = assessment(co
     if (path.endsWith('/assessment')) return route.fulfill({ json: single ? row : [row] })
     return route.fulfill({ json: single ? null : [] })
   })
-  await page.goto(`/assessments/${ASSESSMENT_ID}`)
+  // A phone has the 簽核流程 on a screen of its own.
+  await page.goto(`/assessments/${ASSESSMENT_ID}${width < 768 ? '?view=flow' : ''}`)
   await expect(page.getByTestId('route-branch')).toHaveCount(count)
 }
 
@@ -90,8 +92,8 @@ async function expectNoSidewaysScroll(page: Page) {
 
 const sizes = async (page: Page) => (await rowsOfCards(page)).map((row) => row.length)
 
-// 1440 puts the 簽核流程 beside the 簽核歷程; 1280 stacks them, so all seven fit one row; 375 is a phone.
-for (const [width, rows] of [[1440, [3, 3, 1]], [1280, [7]], [375, [2, 2, 2, 1]]] as const) {
+// 1440 puts the 簽核流程 beside the 簽核歷程; 1280 stacks them, so all seven fit one row; 375 is a phone, three columns a row.
+for (const [width, rows] of [[1440, [3, 3, 1]], [1280, [7]], [375, [3, 3, 1]]] as const) {
   test(`seven units take rows of ${rows.join('＋')} and nothing scrolls sideways at ${width}px`, async ({ page }) => {
     await open(page, 7, width)
     await expect.poll(() => sizes(page)).toEqual(rows)
@@ -145,9 +147,9 @@ test('a 關卡 without a 簽核人 says 待分派, and the one waiting for a col
   await expect(page.locator('[data-testid="route-step"][data-state="unassigned"]').last()).toContainText('廠區經理人待指派')
 })
 
-test('a page narrower than two cards stands them in one column, without scrolling sideways', async ({ page }) => {
+test('the narrowest phone still has the columns side by side, in even rows, without scrolling sideways', async ({ page }) => {
   await open(page, 4, 250)
-  await expect.poll(() => sizes(page)).toEqual([1, 1, 1, 1])
+  await expect.poll(() => sizes(page)).toEqual([2, 2])
   await expectNoSidewaysScroll(page)
 })
 

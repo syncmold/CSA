@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined, FilePdfOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, DownloadOutlined, FilePdfOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Checkbox, Col, Empty, Flex, Input, message, Modal, Radio, Row, Spin, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
@@ -9,11 +9,14 @@ import type { SummaryConclusion, SummaryDetail, SummaryForm, SummaryPlantRow, Su
 import { AppShell } from '../components/AppShell'
 import { InkDot } from '../components/InkDot'
 import { PageHeader } from '../components/PageHeader'
+import { PHONE_BUTTON, PhoneNote } from '../components/phone/kit'
+import { SummaryDetailPhone } from '../components/phone/SummaryDetailPhone'
 import { NO_WRAP } from '../components/tableColumns'
 import { errorText } from '../domain/errors'
 import { formatSigner } from '../domain/signoff'
 import { ALL_PLANTS, groupForms, pendingReturn, plantCounts, standingSignoffs, summaryCounts, summaryPath, summaryPlantLabel } from '../domain/summary'
 import { useExportSummaryPdf, usePreloadPdfExport } from '../hooks/useExportPdf'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSummary, useSummaryWrites } from '../hooks/useSummary'
 import { CARD_HEADER_STYLE, CARD_STYLE, INK, type Ink, palette, textSize } from '../theme'
 import { summaryErrorText } from './summaryErrors'
@@ -38,6 +41,34 @@ export function SummaryDetailPage() {
   const factoryCode = params.plant ?? ''
   const summary = useSummary(year, factoryCode)
   const [messageApi, holder] = message.useMessage()
+  // A phone gets its own screen, in the style of the list (mockup 16); the wider layouts are as they were.
+  const phone = usePhone()
+
+  if (phone) {
+    const d = summary.data
+    return (
+      <AppShell
+        phoneBar={{
+          title: d ? <span data-testid="summary-heading">{summaryPlantLabel(d.plant.factory_code, d.plant.name, t('allPlants'))}</span> : t('title'),
+          subtitle: d ? t('phone.detailSubtitle', { year: d.year }) : undefined,
+          // Back to where it was opened from: the list for whoever sees it, 首頁 for the 董事長.
+          backTo: d?.is_admin ? `/admin/summary?year=${d.year}` : '/',
+          backLabel: t(d?.is_admin ? 'detail.back' : 'detail.backHome'),
+        }}
+      >
+        {holder}
+        {summary.isPending ? (
+          <Flex justify="center" style={{ padding: 32 }}><Spin /></Flex>
+        ) : summary.isError ? (
+          <PhoneNote tone="orange">{errorText(summary.error)}</PhoneNote>
+        ) : d ? (
+          <SummaryView detail={d} notify={messageApi} phone />
+        ) : (
+          <PhoneNote testId="summary-not-found">{t('detail.notFound')}</PhoneNote>
+        )}
+      </AppShell>
+    )
+  }
 
   const body = (() => {
     if (summary.isPending) return <Spin />
@@ -45,7 +76,7 @@ export function SummaryDetailPage() {
     const d = summary.data
     // The database returns nothing both for "does not exist" and "not yours"; the page says so without telling which.
     if (!d) return <Alert type="info" showIcon title={t('detail.notFound')} data-testid="summary-not-found" />
-    return <Detail detail={d} notify={messageApi} />
+    return <SummaryView detail={d} notify={messageApi} phone={false} />
   })()
 
   return (
@@ -56,7 +87,28 @@ export function SummaryDetailPage() {
   )
 }
 
-function Detail({ detail: d, notify }: { detail: SummaryDetail; notify: Notify }) {
+/**
+ * The 彙整 on either layout, with one 簽核流程 state (useSummaryFlow) for both: at the same place in the page on a phone
+ * and a wider screen, so a reason being typed survives turning the phone. The phone's screen has the same route and
+ * writes as the desktop's 簽核流程 card, laid out for a thumb.
+ */
+function SummaryView({ detail: d, notify, phone }: { detail: SummaryDetail; notify: Notify; phone: boolean }) {
+  const { t } = useTranslation('summary')
+  const flow = useSummaryFlow(d, notify)
+  if (phone) {
+    return (
+      <SummaryDetailPhone
+        detail={d}
+        plant={summaryPlantLabel(d.plant.factory_code, d.plant.name, t('allPlants'))}
+        flow={flow}
+        exportButton={<ExportButton detail={d} notify={notify} phone />}
+      />
+    )
+  }
+  return <Detail detail={d} notify={notify} flow={flow} />
+}
+
+function Detail({ detail: d, notify, flow }: { detail: SummaryDetail; notify: Notify; flow: SummaryFlow }) {
   const { t } = useTranslation('summary')
   const plant = summaryPlantLabel(d.plant.factory_code, d.plant.name, t('allPlants'))
   const returned = pendingReturn(d)
@@ -93,7 +145,7 @@ function Detail({ detail: d, notify }: { detail: SummaryDetail; notify: Notify }
         </Col>
         <Col xs={24} xl={7}>
           <Flex vertical gap={16}>
-            <FlowCard detail={d} plant={plant} notify={notify} />
+            <FlowCard detail={d} plant={plant} flow={flow} />
             {d.signoffs.length > 0 && <HistoryCard signoffs={d.signoffs} all={d.plant.factory_code === ALL_PLANTS} />}
           </Flex>
         </Col>
@@ -102,15 +154,18 @@ function Detail({ detail: d, notify }: { detail: SummaryDetail; notify: Notify }
   )
 }
 
-function ExportButton({ detail: d, notify }: { detail: SummaryDetail; notify: Notify }) {
+function ExportButton({ detail: d, notify, phone }: { detail: SummaryDetail; notify: Notify; phone?: boolean }) {
   const { t } = useTranslation('summary')
   const exportPdf = useExportSummaryPdf(d.year, d.plant.factory_code)
   usePreloadPdfExport()
   return (
     <Button
       type="primary"
-      icon={<FilePdfOutlined />}
+      icon={phone ? <DownloadOutlined /> : <FilePdfOutlined />}
       loading={exportPdf.isPending}
+      // As wide as the screen in the phone's bottom bar.
+      block={phone}
+      style={phone ? PHONE_BUTTON : undefined}
       data-testid="summary-export-pdf"
       onClick={() =>
         exportPdf.mutate(undefined, {
@@ -119,7 +174,7 @@ function ExportButton({ detail: d, notify }: { detail: SummaryDetail; notify: No
         })
       }
     >
-      {exportPdf.isPending ? t('pdf.exporting') : t('pdf.export')}
+      {exportPdf.isPending ? t('pdf.exporting') : t(phone ? 'phone.download' : 'pdf.export')}
     </Button>
   )
 }
@@ -270,7 +325,11 @@ function FlowNode({ state, title, name }: { state: 'done' | 'current' | 'waiting
   )
 }
 
-function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: string; notify: Notify }) {
+/**
+ * What the 簽核流程 holds and does, for the desktop card and the phone screen alike: the 意見 being written, the 稽核主管's
+ * 整體結論, asking before 發出, and 核准／退回.
+ */
+function useSummaryFlow(d: SummaryDetail, notify: Notify) {
   const { t } = useTranslation('summary')
   const { issue, sign } = useSummaryWrites()
   const [comment, setComment] = useState('')
@@ -284,7 +343,6 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
   const issued = d.status === 'signing' || d.status === 'approved'
   const chairName = d.chair ? formatSigner(d.chair.name, d.chair.emp_id) : t('chair.none')
   const issuerName = issued && standing.issue ? formatSigner(standing.issue.signer_name, standing.issue.signer_emp_id) : ' '
-  const issuer = issued && d.conclusion ? <>{issuerName}<br /><span data-testid="summary-conclusion">{t(`detail.conclusion.${d.conclusion}`)}</span></> : issuerName
 
   const refuse = (error: unknown) => void notify.error(summaryErrorText(t, error))
   const doIssue = () =>
@@ -309,6 +367,20 @@ function FlowCard({ detail: d, plant, notify }: { detail: SummaryDetail; plant: 
       void notify.success(t(approve ? 'flow.approved' : 'flow.returned'))
     }, refuse)
   }
+  return {
+    issue, sign, all, issued, chairName, issuerName, comment, setComment, conclusion, setConclusion, issueError, setIssueError, needsComment, setNeedsComment,
+    confirming, setConfirming, askIssue, doIssue, doSign,
+  }
+}
+export type SummaryFlow = ReturnType<typeof useSummaryFlow>
+
+function FlowCard({ detail: d, plant, flow }: { detail: SummaryDetail; plant: string; flow: SummaryFlow }) {
+  const { t } = useTranslation('summary')
+  const {
+    issue, sign, all, issued, chairName, issuerName, comment, setComment, conclusion, setConclusion, issueError, setIssueError, needsComment, setNeedsComment,
+    confirming, setConfirming, askIssue, doIssue, doSign,
+  } = flow
+  const issuer = issued && d.conclusion ? <>{issuerName}<br /><span data-testid="summary-conclusion">{t(`detail.conclusion.${d.conclusion}`)}</span></> : issuerName
   const action: CSSProperties = { borderTop: `1px solid ${palette.rowLine}`, padding: 16 }
   const help: CSSProperties = { margin: '8px 0 0', fontSize: textSize(12), color: palette.textTertiary }
 

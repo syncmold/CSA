@@ -65,6 +65,7 @@ export function AssignmentSheetActions({
   canImport,
   onImported,
   inHeader = false,
+  trigger,
 }: {
   plant: PagePlant
   entries: SheetEntry[]
@@ -75,6 +76,11 @@ export function AssignmentSheetActions({
    * purple, 匯入 solid.
    */
   inHeader?: boolean
+  /**
+   * On a phone the two are rows of the top bar's 「⋯」 (mockup 17): given this, it draws what `trigger` returns in place of
+   * the buttons, with 下載 and (for whoever may 匯入) choosing a file to call; the preview and the file input stay here.
+   */
+  trigger?: (run: { download: () => void; pickFile: (() => void) | null }) => ReactNode
 }) {
   const { t } = useTranslation('assignment')
   const input = useRef<HTMLInputElement>(null)
@@ -124,8 +130,8 @@ export function AssignmentSheetActions({
     if (current.current === asked) setReview({ fileName, check, oms })
   }
 
-  return (
-    <Flex gap={8} wrap>
+  const buttons = (
+    <>
       <Button
         size={inHeader ? 'small' : undefined}
         {...(inHeader ? { color: 'primary', variant: 'filled' } : {})}
@@ -141,6 +147,10 @@ export function AssignmentSheetActions({
           {t('sheet.import')}
         </Button>
       )}
+    </>
+  )
+  const rest = (
+    <>
       <input
         ref={input}
         type="file"
@@ -165,6 +175,20 @@ export function AssignmentSheetActions({
           }}
         />
       )}
+    </>
+  )
+  if (trigger) {
+    return (
+      <>
+        {trigger({ download: () => { if (!downloading) void download() }, pickFile: canImport ? () => input.current?.click() : null })}
+        {rest}
+      </>
+    )
+  }
+  return (
+    <Flex gap={8} wrap>
+      {buttons}
+      {rest}
     </Flex>
   )
 }

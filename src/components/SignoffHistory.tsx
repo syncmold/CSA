@@ -6,9 +6,12 @@ import { useTranslation } from 'react-i18next'
 import type { AssessmentStep } from '../api/assessments'
 import type { Signoff } from '../api/signoff'
 import { errorText } from '../domain/errors'
-import { formatSigner, signedStepLabel, stepLabelAt } from '../domain/signoff'
+import { formatSigner, inSignedOrder, signedStepLabel, stepLabelAt } from '../domain/signoff'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSignoffHistory } from '../hooks/useSignoff'
 import { InkDot } from './InkDot'
+import { PhoneNote } from './phone/kit'
+import { SignTimeline } from './phone/SignTimeline'
 import { NO_WRAP } from './tableColumns'
 import { CARD_HEADER_STYLE, CARD_STYLE, type Ink, palette } from '../theme'
 
@@ -32,11 +35,42 @@ const COMPACT_SCROLL_BOX = {
  * 簽核歷程 (#6): every 送出, 核准 and 退回 of the 自評表 in time order, voided sign-offs included. `compact` is the form
  * beside the 簽核流程: the card takes the height its row gives it and the table scrolls inside, its header kept in view,
  * and it fits its width without scrolling sideways (使用者 2026-11-02): five columns instead of seven, the 簽核人 under
- * the 關卡, the 狀態 under the 動作, the time on two lines.
+ * the 關卡, the 狀態 under the 動作, the time on two lines. A phone gets a timeline, the newest on top, that starts with the
+ * 關卡 whose turn it is (SignTimeline, mockup 10); `signerNames` and `closed` are for those.
  */
-export function SignoffHistory({ assessmentId, steps, compact = false }: { assessmentId: string; steps: AssessmentStep[]; compact?: boolean }) {
+export function SignoffHistory({
+  assessmentId,
+  steps,
+  compact = false,
+  signerNames,
+  closed = false,
+}: {
+  assessmentId: string
+  steps: AssessmentStep[]
+  compact?: boolean
+  signerNames?: ReadonlyMap<string, string>
+  closed?: boolean
+}) {
   const { t } = useTranslation('signoff')
   const history = useSignoffHistory(assessmentId)
+  const phone = usePhone()
+  if (phone) {
+    if (history.isError) return <PhoneNote tone="orange">{errorText(history.error)}</PhoneNote>
+    // The current name in CSA's own copy first, otherwise the latest one a record kept (as signerLabeler).
+    const names = new Map<string, string>()
+    for (const s of inSignedOrder(history.data ?? [])) if (s.signer_name) names.set(s.signer_emp_id, s.signer_name)
+    for (const [empId, name] of signerNames ?? []) names.set(empId, name)
+    return (
+      <SignTimeline
+        steps={steps}
+        signoffs={history.data ?? []}
+        signerName={(step) => (step.signer_emp_id ? (names.get(step.signer_emp_id) ?? step.signer_emp_id) : null)}
+        closed={closed}
+        note={t('history.note')}
+        empty={history.isPending ? '…' : t('history.empty')}
+      />
+    )
+  }
 
   // 「資材單位・部門主管」, not 「第 N 關」 (#99); the name as it was signed under.
   const step = (r: Signoff) => signedStepLabel(steps, r.step_position, r.step_name)

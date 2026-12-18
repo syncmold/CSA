@@ -5,8 +5,10 @@ import type { Violation } from '../api/answerModel'
 import type { AssessmentView } from '../api/assessments'
 import { WriteError } from '../api/writeError'
 import { errorText } from '../domain/errors'
-import { advanceMessageKey, mySignStep, returnTargets, stepLabel, stepLabelAt } from '../domain/signoff'
+import { advanceMessageKey, myAnswerStep, mySignStep, returnTargets, stepLabel, stepLabelAt } from '../domain/signoff'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSignoffActions } from '../hooks/useSignoff'
+import { SignPhonePanel } from './phone/SignSheets'
 
 type Notify = ReturnType<typeof message.useMessage>[0]
 
@@ -16,6 +18,8 @@ type Notify = ReturnType<typeof message.useMessage>[0]
  * Someone whose turn it is in two 分流 at once signs them one after the other (mySignStep, Q116). A 部門主管 who may
  * change answers 暫存 them here and cannot sign while some are not saved (`unsaved`, Q155); a 核准 the database refuses
  * because a changed answer breaks the rules goes back to the answer sheet (`onIncomplete`), which lists the rows.
+ * On a phone, for someone who is not also answering here, it is a bar at the bottom and a sheet that slides up
+ * (SignPhonePanel, mockups 08 and 09); the 部門主管 opens the answers for changing from that bar (`onRevisingChange`).
  */
 export function SignoffPanel({
   assessment: a,
@@ -23,6 +27,8 @@ export function SignoffPanel({
   unsaved = false,
   onIncomplete,
   onSave,
+  revising,
+  onRevisingChange,
 }: {
   assessment: AssessmentView
   notify: Notify
@@ -30,6 +36,9 @@ export function SignoffPanel({
   onIncomplete?: (violations: Violation[]) => void
   /** The answer sheet's 暫存, for a 部門主管 who may change answers (Q155); the panel then shows a 暫存 button. */
   onSave?: () => Promise<boolean>
+  /** On a phone: whether the answers are open for changing, and the bar's button that opens and closes them (Q155). */
+  revising?: boolean
+  onRevisingChange?: (revising: boolean) => void
 }) {
   const { t } = useTranslation('signoff')
   const { approve, returnToStep } = useSignoffActions(a.id)
@@ -38,6 +47,7 @@ export function SignoffPanel({
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
   const [returnForm] = Form.useForm<{ toPosition: number; reason: string }>()
+  const phone = usePhone()
 
   const step = mySignStep(a)
   if (!step) return null
@@ -48,7 +58,7 @@ export function SignoffPanel({
   const writeFailure = (error: unknown) =>
     error instanceof WriteError && error.reason === 'forbidden' ? t('errors.forbidden') : errorText(error)
 
-  const onApprove = async () => {
+  const sendApprove = async (comment: string) => {
     try {
       const result = await approve.mutateAsync({ stepPosition: step.position, comment })
       if (!result.ok) {
@@ -67,14 +77,9 @@ export function SignoffPanel({
       void notify.error(writeFailure(error))
     }
   }
+  const onApprove = () => sendApprove(comment)
 
-  const onReturn = async () => {
-    let values: { toPosition: number; reason: string }
-    try {
-      values = await returnForm.validateFields()
-    } catch {
-      return // the form already shows which field is missing
-    }
+  const sendReturn = async (values: { toPosition: number; reason: string }) => {
     try {
       const result = await returnToStep.mutateAsync({ stepPosition: step.position, ...values })
       if (!result.ok) {
@@ -86,6 +91,48 @@ export function SignoffPanel({
     } catch (error) {
       void notify.error(writeFailure(error))
     }
+  }
+  const onReturn = async () => {
+    let values: { toPosition: number; reason: string }
+    try {
+      values = await returnForm.validateFields()
+    } catch {
+      return // the form already shows which field is missing
+    }
+    await sendReturn(values)
+  }
+  const save = async () => {
+    if (!onSave) return
+    setSaving(true)
+    try {
+      await onSave()
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Someone also answering here keeps the panel as it was: their own bar is already at the bottom of the screen.
+  if (phone && myAnswerStep(a) === null) {
+    return (
+      <SignPhonePanel
+        assessment={a}
+        step={step}
+        targets={earlierSteps}
+        unsaved={unsaved}
+        saving={saving}
+        onSave={onSave && save}
+        revising={revising}
+        onRevisingChange={onRevisingChange}
+        approving={approving}
+        onApprovingChange={setApproving}
+        approvePending={approve.isPending}
+        onApprove={sendApprove}
+        returning={returning}
+        onReturningChange={setReturning}
+        returnPending={returnToStep.isPending}
+        onReturn={sendReturn}
+      />
+    )
   }
 
   return (
@@ -108,14 +155,7 @@ export function SignoffPanel({
                 <Button
                   disabled={!unsaved}
                   loading={saving}
-                  onClick={async () => {
-                    setSaving(true)
-                    try {
-                      await onSave()
-                    } finally {
-                      setSaving(false)
-                    }
-                  }}
+                  onClick={save}
                   data-testid="save-answers"
                 >
                   {t('save')}

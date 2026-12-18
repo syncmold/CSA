@@ -1,21 +1,26 @@
 import {
   Alert, Button, Checkbox, Collapse, Descriptions, Flex, Form, Input, List, Modal, Radio, Select, Space, Spin, Tag, Typography, type ButtonProps,
 } from 'antd'
+import type { MessageInstance } from 'antd/es/message/interface'
+import dayjs from 'dayjs'
+import type { TFunction } from 'i18next'
 import { plantCodeName, shownPlantCode } from '../domain/plantChoice'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { AccessMember, AccessSettings, AddResult } from '../api/access'
 import type { AuditRole } from '../api/employee'
 import type { Plant } from '../api/plants'
+import { ADMIN_EMP_ID } from '../../exchange/adminAccount'
 import type { PickerRow } from '../../exchange/core'
+import { useAuth } from '../auth/AuthContext'
 import {
-  accessWriteError, groupImpact, linksTaipeiAudit, mayRunPlant, mayViewPlants, parseEmpIds, personLabel, planAdd, plantLabelById, plantRightsSettings, plantText,
-  takeovers, viewedPlants,
+  accessWriteError, assignableRoles, groupImpact, linksTaipeiAudit, mayEditViewerPlants, mayRunPlant, mayViewPlants, parseEmpIds, personLabel, planAdd, plantLabelById,
+  plantRightsSettings, plantText, takeovers, viewedPlants,
 } from '../domain/access'
 import { palette, textSize } from '../theme'
 import { errorText } from '../domain/errors'
 import { useDebounced } from '../hooks/useDebounced'
-import { useRemovalImpact } from '../hooks/useAccess'
+import { useAccessEditing, useRemovalImpact } from '../hooks/useAccess'
 import { PeopleLookupError } from '../api/people'
 import { usePeopleLookup } from '../hooks/useEmployeeSearch'
 import { FormModal } from './TemplateEditModals'
@@ -563,4 +568,123 @@ export function RemoveMemberModal({
       {error && <Alert type="error" showIcon title={error} style={{ marginTop: 12 }} />}
     </Modal>
   )
+}
+
+/**
+ * Who made a change, as 加入者 and the log's 操作者 show it: `person` for an employee, 管理員帳號 for the 管理員帳號
+ * (#161, which has no name of its own), 部署指令 when there is no 工號 (the command or db:set-role).
+ */
+export function operatorText(t: TFunction<'access'>, empId: string | null, person: string): string {
+  if (empId === ADMIN_EMP_ID) return t('byAdminAccount')
+  return empId ? person : t('byCommand')
+}
+
+/** The 人員 tab's open dialog: 加入人員, or one person's 編輯, 廠區權限 or 移除. */
+export type MemberDialog = { kind: 'add' } | { kind: 'edit' | 'rights' | 'remove'; member: AccessMember } | null
+
+/**
+ * The 人員 tab's dialogs and what each one writes, for the desktop's table and the phone's list alike. `messageApi` is
+ * the tab's toast (useWriteToast); `onRemoved` tells the tab who left the list.
+ */
+export function MemberDialogs({
+  dialog,
+  onDialog,
+  members,
+  plants,
+  myRole,
+  messageApi,
+  onRemoved,
+}: {
+  dialog: MemberDialog
+  onDialog: (dialog: MemberDialog) => void
+  members: AccessMember[]
+  plants: Plant[]
+  /** The signed-in person's role: which roles the dialogs offer and whether 檢視廠區 can be changed; the database decides. */
+  myRole: AuditRole | null | undefined
+  messageApi: MessageInstance
+  onRemoved?: (empId: string) => void
+}) {
+  const { t } = useTranslation('access')
+  const { session } = useAuth()
+  const edit = useAccessEditing()
+  const roles = assignableRoles(myRole)
+  const saveSettings = async (member: AccessMember, settings: AccessSettings) => {
+    await edit.update.run(member.emp_id, settings)
+    messageApi.success(t('saved'))
+  }
+  if (!dialog) return null
+  if (dialog.kind === 'add')
+    return (
+      <AddMembersModal
+        roles={roles}
+        plants={plants}
+        members={members}
+        onAdd={async (people, settings) => {
+          const result = await edit.add.run(people, settings)
+          const skipped = result.skipped.length ? t('skipped', { count: result.skipped.length, ids: result.skipped.join('、') }) : ''
+          messageApi.success(t('added', { added: result.added.length }) + skipped)
+          return result
+        }}
+        onClose={() => onDialog(null)}
+      />
+    )
+  const { member } = dialog
+  if (dialog.kind === 'edit')
+    return (
+      <EditMemberModal
+        roles={roles}
+        member={member}
+        plants={plants}
+        created={{
+          added: t('source.added', {
+            at: dayjs(member.added_at).format('YYYY-MM-DD'),
+            by: operatorText(t, member.added_by_emp_id, member.added_by_name ?? member.added_by_emp_id ?? ''),
+          }),
+          lastLogin: member.last_login_at ? dayjs(member.last_login_at).format('YYYY-MM-DD HH:mm') : t('neverLoggedIn'),
+        }}
+        onSave={(settings) => saveSettings(member, settings)}
+        onRemove={() => onDialog({ kind: 'remove', member })}
+        onClose={() => onDialog(null)}
+      />
+    )
+  if (dialog.kind === 'rights')
+    return (
+      <PlantRightsModal
+        member={member}
+        members={members}
+        plants={plants}
+        canEditViewerPlants={mayEditViewerPlants(myRole)}
+        onSave={(settings) => saveSettings(member, settings)}
+        onClose={() => onDialog(null)}
+      />
+    )
+  return (
+    <RemoveMemberModal
+      member={member}
+      plants={plants}
+      isSelf={member.emp_id === session?.employee.emp_id}
+      onRemove={async () => {
+        await edit.remove.run(member.emp_id)
+        onRemoved?.(member.emp_id)
+        messageApi.success(t('removed', { name: personLabel(member.emp_id, member.name) }))
+      }}
+      onClose={() => onDialog(null)}
+    />
+  )
+}
+
+/** 指定 and 移除 a plant's 廠區管理員, each saying so in the tab's toast: what PlantCoordinators' dialog calls. */
+export function useCoordinatorWrites(messageApi: MessageInstance) {
+  const { t } = useTranslation('access')
+  const edit = useAccessEditing()
+  return {
+    onSet: async (plant: Plant, member: AccessMember) => {
+      await edit.setCoordinator.run(plant.id, member.emp_id)
+      messageApi.success(t('coordinator.saved', { name: personLabel(member.emp_id, member.name), plant: plantText(plant) }))
+    },
+    onRemove: async (plant: Plant) => {
+      await edit.removeCoordinator.run(plant.id)
+      messageApi.success(t('coordinator.removed', { plant: plantText(plant) }))
+    },
+  }
 }

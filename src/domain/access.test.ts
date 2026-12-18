@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AccessMember, ChangeLogRow, RemovalImpactRow } from '../api/accessModel'
 import type { AuditRole } from '../api/employee'
 import {
-  accessWriteError, actsAsAuditAdmin, admitsPeople, assignableRoles, AUDIT_ROLES, canEditRoute, canEditTemplate, mayAddSettings, readsSettings, linksTaipeiAudit, changeText, exportablePlants, filterLog, filterMembers, groupImpact, identitiesOf,
+  accessWriteError, actsAsAuditAdmin, admitsPeople, byMemberPlant, assignableRoles, AUDIT_ROLES, canEditRoute, canEditTemplate, mayAddSettings, readsSettings, linksTaipeiAudit, changeText, exportablePlants, filterLog, filterMembers, groupImpact, identitiesOf,
   IDENTITIES, managesAccess, mayEditPlantRights, mayEditViewerPlants, mayRunPlant, mayViewPlants, parseEmpIds, personLabel, planAdd, plantChanges, plantRightsSettings, plantRoster,
   readsAll,
   seesTracking, takeovers, viewedPlants,
@@ -93,6 +93,18 @@ describe('identitiesOf', () => {
     expect(identitiesOf(member('A'))).toEqual(['signer'])
     // 檢視廠區 are a setting, not a 身分 (Q153): a 一般使用者 who views one plant and runs another is still these two.
     expect(identitiesOf(member('B', { viewer_plant_ids: ['p-FQ'], coordinator_plant_ids: ['p-SY'] }))).toEqual(['signer', 'coordinator'])
+  })
+})
+
+describe('byMemberPlant', () => {
+  it('orders people by the plant master, then by 工號; a plant not in the master after those, no plant last', () => {
+    const people = [
+      member('SY0200', { factory_code: 'SY' }), member('ZZ0001', { factory_code: 'ZZ' }), member('VN0001', { factory_code: 'VN' }),
+      member('NONE01', { factory_code: null }), member('SY0100', { factory_code: 'SY' }), member('SF0001', { factory_code: 'SF' }),
+      member('AA0001', { factory_code: 'AA' }),
+    ]
+    expect([...people].sort(byMemberPlant(['SY', 'SH', 'SF', 'VN'])).map((m) => m.emp_id))
+      .toEqual(['SY0100', 'SY0200', 'SF0001', 'VN0001', 'AA0001', 'ZZ0001', 'NONE01'])
   })
 })
 

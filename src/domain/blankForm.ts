@@ -5,6 +5,7 @@ import type { TemplateLayout } from '../api/templates'
 import type { PlantElementUnitRow, PlantPerPointRow, PlantUnitRow, SectionRow } from '../api/templateVersions'
 import { safeFileName } from './fileName'
 import { plantCodeName } from './plantChoice'
+import { plantElementUnitIndex, sameUnits } from './templateVersions'
 
 /** What the PDF is made from (the PdfAssessment of the 自評表 PDF), with nothing answered and no 關卡. */
 export type BlankAssessment = Pick<
@@ -106,4 +107,40 @@ export function blankAssessment(input: BlankAssessmentInput): BlankAssessment {
  */
 export function blankFormFileName(year: number, plant: { factory_code: string; name: string }, template: { code: string; name: string }): string {
   return safeFileName(`${year}_${plantCodeName(plant.factory_code, plant.name)}_${template.code}_${template.name}_空白表單.pdf`)
+}
+
+/**
+ * What a 要素類 template's plants use (Q160 (7), Q170), by the rule the launch freezes (formUnitIds): each plant's one
+ * unit, the plants on 逐題指定, how many 控制要點 each unit answers at a plant, and how many differ from its one unit.
+ * The 自評單位 tab on a wide screen and on a phone both read it.
+ */
+export function elementPlantUnits(
+  sections: SectionRow[],
+  stored: PlantUnitRow[],
+  elementStored: PlantElementUnitRow[],
+  perPointStored: PlantPerPointRow[],
+  defaultUnitId: string | null,
+) {
+  const own = plantElementUnitIndex(elementStored, defaultUnitId)
+  const onPoint: ReadonlySet<string> = new Set(perPointStored.map((r) => r.plant_id))
+  const wholeOf = (plantId: string): string[] => {
+    const unit = own(plantId) ?? defaultUnitId
+    return unit ? [unit] : []
+  }
+  const unitsOf = (plantId: string) => [
+    ...formUnitIds({ content: sections, perPoint: false, elementUnitId: defaultUnitId, plantId, plantUnits: stored, plantElementUnits: elementStored, plantPerPoint: perPointStored }).values(),
+  ]
+  const unitCounts = (plantId: string) => {
+    const counts = new Map<string, number>()
+    // The unit for the whole template first, then the others as the 控制要點 come.
+    for (const id of wholeOf(plantId)) counts.set(id, 0)
+    for (const ids of unitsOf(plantId)) for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
+    return [...counts].filter(([, count]) => count > 0).map(([unitId, count]) => ({ unitId, count }))
+  }
+  /** How many 控制要點 the plant set its own way: what going back to one unit would drop. */
+  const ownPoints = (plantId: string) => {
+    const whole = wholeOf(plantId)
+    return unitsOf(plantId).filter((ids) => !sameUnits(ids, whole)).length
+  }
+  return { own, onPoint, wholeOf, unitCounts, ownPoints }
 }

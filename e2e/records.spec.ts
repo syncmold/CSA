@@ -209,23 +209,43 @@ test('the label beside the title says what one sees, in words', async ({ page })
   }
 })
 
-test('on a phone 自評表紀錄 is a list of cards under two rows of filters, nothing wider than the screen', async ({ page }) => {
+test('on a phone 歷年自評表 is a row per 自評表 under its 年度, the filters side by side, nothing wider than the screen', async ({ page }) => {
+  // Mockup 11 (使用者 2026-12-17); the search, the PDF button and the filters are in records-phone.spec.ts.
   await page.setViewportSize({ width: 375, height: 812 })
   await signIn(page, 'audit_admin')
   await page.goto('/records')
-  await expect(page.getByTestId('record-plant')).toHaveCount(2)
-  await expect(page.getByTestId('record-card')).toHaveCount(0)
-  await page.getByTestId('records-expand-all').click()
-  await expect(page.getByTestId('record-card')).toHaveCount(65)
+  await expect(page.getByTestId('phone-title')).toHaveText('歷年自評表')
+  await expect(page.getByTestId('records-scope')).toHaveText('全部廠區・全部年度')
+  for (const [tab, text] of [['all', '全部65'], ['in_progress', '簽核中45'], ['closed', '已結案20']] as const) {
+    await expect(page.getByTestId(`records-tab-${tab}`)).toHaveText(text)
+  }
+  // The newest 年度 is open with its first few 自評表; the others are a row each. No 廠區 level, no table.
+  await expect(page.getByTestId('record-year')).toHaveText(['2026 年度55 張・簽核中 45・已結案 10', '2025 年度10 張・已結案 10'])
+  await expect(page.getByTestId('record-year').first()).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('record-year').nth(1)).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByTestId('record-plant')).toHaveCount(0)
   await expect(page.getByTestId('records-table')).toHaveCount(0)
-  // 年度、廠區 on the first row, 範本 on the second.
-  const [year, plant, template] = await Promise.all(
-    ['records-year', 'records-plant', 'records-template'].map(async (id) => (await page.getByTestId(id).boundingBox())!),
-  )
+  await expect(page.getByTestId('record-row')).toHaveCount(5)
+  // 結案日 in Taipei time (17:00 UTC is the next morning there), without the year its heading already says.
+  await expect(page.getByTestId('record-row').first()).toHaveText('FQ-01 循環 1FQ 福清富群・10-28 結案已結案')
+  await expect(page.getByTestId('record-row').first().getByTestId('export-pdf')).toBeVisible()
+  await expect(page.getByTestId('record-row').nth(1)).toHaveText('FQ-02 循環 2FQ 福清富群簽核中')
+  await expect(page.getByTestId('record-row').nth(1).getByTestId('export-pdf')).toHaveCount(0)
+  await page.getByTestId('records-more').click()
+  await expect(page.getByTestId('record-row')).toHaveCount(55)
+  // Each 年度 opens with its own first few.
+  await page.getByTestId('record-year').nth(1).click()
+  await expect(page.getByTestId('record-row')).toHaveCount(60)
+  await expect(page.getByTestId('records-more')).toHaveText('再看 5 張')
+  await page.getByTestId('records-more').click()
+  await expect(page.getByTestId('record-row')).toHaveCount(65)
+  await page.getByTestId('record-year').first().click()
+  await expect(page.getByTestId('record-row')).toHaveCount(10)
+  // 年度 and 廠區 on one row.
+  const [year, plant] = await Promise.all(['records-year', 'records-plant'].map(async (id) => (await page.getByTestId(id).boundingBox())!))
   const middle = (box: { y: number; height: number }) => box.y + box.height / 2
   expect(Math.abs(middle(year!) - middle(plant!))).toBeLessThanOrEqual(1)
-  expect(template!.y).toBeGreaterThan(year!.y + year!.height)
-  await expect(page.getByTestId('records-company')).toHaveCount(0)
-  await expect(page.getByTestId('record-card').first()).toContainText('結案 2026-10-28')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  await page.getByTestId('record-assessment').first().click()
+  await expect(page).toHaveURL(/\/assessments\/00000000-0000-4000-8000-202501000001$/)
 })

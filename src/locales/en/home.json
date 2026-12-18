@@ -47,5 +47,37 @@
     "overdueFilling": "Overdue and still filling in: {{count}}",
     "noOverdue": "Nothing overdue is still being filled in",
     "empty": "No assessments launched this year yet"
+  },
+  "phone": {
+    "yearLine": "{{year}} self-assessment · due {{due}}",
+    "tiles": {
+      "todo": "To do",
+      "upcoming": "Not my turn yet",
+      "done": "Done by me",
+      "toSign": "To sign",
+      "stuck": "Over {{days}} days at a step"
+    },
+    "kind": {
+      "fill": "Fill in",
+      "sign": "Sign"
+    },
+    "dueLeft_one": "{{count}} day left",
+    "dueLeft_other": "{{count}} days left",
+    "overdue_one": "{{count}} day overdue",
+    "overdue_other": "{{count}} days overdue",
+    "meta": "{{year}} · {{plant}}",
+    "stepNow": "{{plant}} · now at {{step}}",
+    "notOpenYet": "{{plant}} · opens when your step comes",
+    "showDone_one": "Show the {{count}} I have done",
+    "showDone_other": "Show the {{count}} I have done",
+    "progressTitle": "{{year}} progress by plant",
+    "closedOf": "{{closed}} of {{total}} closed",
+    "overdueChip": "{{count}} overdue",
+    "stuck": "Waiting {{days}}+ days",
+    "plantOverdue_one": "{{count}} overdue, still being filled in ({{codes}})",
+    "plantOverdue_other": "{{count}} overdue, still being filled in ({{codes}})",
+    "plantsLookedAfter_one": "{{count}} plant",
+    "plantsLookedAfter_other": "{{count}} plants",
+    "separator": " · "
   }
 }

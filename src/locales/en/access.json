@@ -242,5 +242,14 @@
     "runBy": "now {{name}}",
     "close": "Close"
   },
-  "allPlants": "All plants"
+  "allPlants": "All plants",
+  "phone": {
+    "lastLogin": "Last sign-in {{at}}",
+    "viewPlants": "Views: {{plants}}",
+    "runPlants": "Runs: {{plants}}",
+    "morePeople": "Show {{count}} more",
+    "moreRows": "Show {{count}} more",
+    "plantSearch": "Search a plant or its coordinator",
+    "plantsMany": "{{plants}} and more ({{count}} plants)"
+  }
 }

@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { LoginCard } from '../components/LoginCard'
 import { env } from '../env'
 import { useExchangeStatus } from '../hooks/useExchangeStatus'
+import { usePhone } from '../hooks/useMediaQuery'
 import { INK, palette, textSize } from '../theme'
 
 interface LoginFormValues {
@@ -30,6 +31,9 @@ export function LoginPage() {
   const [devSubmitting, setDevSubmitting] = useState(false)
 
   const exchangeStatus = useExchangeStatus()
+  const phone = usePhone()
+  // As tall as a thumb on a phone (mockup 01).
+  const control: CSSProperties | undefined = phone ? { height: 48 } : undefined
 
   if (session) return <Navigate to="/" replace />
 
@@ -73,8 +77,68 @@ export function LoginPage() {
     }
   }
 
+  // What follows the form. On a phone only the help stays in the card: the way to the other face sits under it and the
+  // 使用紀錄 line at the bottom of the screen.
+  const faceLink =
+    face === 'admin' ? (
+      <div style={FACE_LINK}>
+        <Typography.Link data-testid="employee-login-link" onClick={() => switchTo('employee')}>
+          {t('login.admin.back')}
+        </Typography.Link>
+      </div>
+    ) : (
+      <div style={FACE_LINK}>
+        <Typography.Link data-testid="admin-login-link" onClick={() => switchTo('admin')}>
+          {t('login.admin.link')}
+        </Typography.Link>
+      </div>
+    )
+  // 使用紀錄 (Q163): people are told before they sign in that it is kept.
+  const recorded = (
+    <Typography.Paragraph data-testid="login-recorded" style={{ margin: phone ? 0 : '10px 0 0', textAlign: 'center', fontSize: textSize(phone ? 10 : 11), color: palette.textTertiary }}>
+      {t('login.recorded')}
+    </Typography.Paragraph>
+  )
+  const devLogin = face === 'employee' && exchangeStatus.data?.devLogin && (
+    // An orange edge, as 方向 A marks a reminder; the title wraps rather than cut off at phone width in English.
+    <Card
+      size="small"
+      title={t('login.devLogin.title')}
+      style={{ marginTop: 16, borderColor: INK.orange.border }}
+      styles={{ title: { whiteSpace: 'normal' } }}
+      data-testid="dev-login"
+    >
+      <Alert type="warning" showIcon title={t('login.devLogin.hint')} style={{ marginBottom: 12 }} />
+      <Flex gap={8}>
+        <Input
+          value={devEmpId}
+          placeholder={t('login.devLogin.empId')}
+          onChange={(event) => setDevEmpId(event.target.value)}
+          onPressEnter={() => void onDevLogin()}
+          data-testid="dev-login-emp"
+        />
+        <Button onClick={() => void onDevLogin()} loading={devSubmitting} data-testid="dev-login-submit">
+          {t('login.devLogin.submit')}
+        </Button>
+      </Flex>
+      {devErrorKey ? (
+        <Typography.Text type="danger" data-testid="dev-login-error" style={{ display: 'block', marginTop: 8 }}>
+          {t(devErrorKey)}
+        </Typography.Text>
+      ) : null}
+    </Card>
+  )
+
   return (
-    <LoginCard>
+    <LoginCard
+      below={
+        <>
+          {phone && faceLink}
+          {devLogin}
+        </>
+      }
+      foot={phone ? recorded : undefined}
+    >
       {exchangeStatus.data?.accessAll && (
         <Alert type="warning" showIcon title={t('login.devAccessAll')} style={{ marginBottom: 16 }} />
       )}
@@ -124,12 +188,12 @@ export function LoginPage() {
       >
         {face === 'admin' ? (
           <Form.Item name="account" label={t('login.admin.email')} rules={required}>
-            <Input autoComplete="username" />
+            <Input autoComplete="username" style={control} />
           </Form.Item>
         ) : (
           // No 姓名／廠區 hint under the 工號 (Q133 (5)): OMS no longer lets anyone look people up before signing in.
           <Form.Item name="account" label={t('login.account')} rules={required}>
-            <Input autoComplete="username" placeholder={t('login.accountPlaceholder')} />
+            <Input autoComplete="username" placeholder={t('login.accountPlaceholder')} style={control} />
           </Form.Item>
         )}
         <Form.Item
@@ -138,7 +202,7 @@ export function LoginPage() {
           rules={required}
         >
           {/* The Email is already there on the 管理員 face, so the password is where typing starts. */}
-          <Input.Password autoComplete="current-password" autoFocus={face === 'admin'} />
+          <Input.Password autoComplete="current-password" autoFocus={face === 'admin'} style={control} />
         </Form.Item>
 
         <Button
@@ -148,68 +212,22 @@ export function LoginPage() {
           block
           loading={submitting}
           data-testid="login-submit"
-          style={{ fontWeight: 700 }}
+          style={{ fontWeight: 700, ...control }}
         >
           {t('login.submit')}
         </Button>
       </Form>
 
-      {face === 'admin' ? (
-        <div style={FACE_LINK}>
-          <Typography.Link data-testid="employee-login-link" onClick={() => switchTo('employee')}>
-            {t('login.admin.back')}
-          </Typography.Link>
-        </div>
-      ) : (
-        <>
-          <Typography.Paragraph
-            data-testid="login-help"
-            style={{ margin: '14px 0 0', textAlign: 'center', lineHeight: 1.75, fontSize: textSize(11), color: palette.textTertiary }}
-          >
-            <Trans i18nKey="login.help" components={{ b: <strong style={{ color: palette.textSecondary }} />, br: <br /> }} />
-          </Typography.Paragraph>
-          <div style={FACE_LINK}>
-            <Typography.Link data-testid="admin-login-link" onClick={() => switchTo('admin')}>
-              {t('login.admin.link')}
-            </Typography.Link>
-          </div>
-        </>
-      )}
-
-      {/* 使用紀錄 (Q163): people are told before they sign in that it is kept. */}
-      <Typography.Paragraph data-testid="login-recorded" style={{ margin: '10px 0 0', textAlign: 'center', fontSize: textSize(11), color: palette.textTertiary }}>
-        {t('login.recorded')}
-      </Typography.Paragraph>
-
-      {face === 'employee' && exchangeStatus.data?.devLogin && (
-        // An orange edge, as 方向 A marks a reminder; the title wraps rather than cut off at phone width in English.
-        <Card
-          size="small"
-          title={t('login.devLogin.title')}
-          style={{ marginTop: 16, borderColor: INK.orange.border }}
-          styles={{ title: { whiteSpace: 'normal' } }}
-          data-testid="dev-login"
+      {face === 'employee' && (
+        <Typography.Paragraph
+          data-testid="login-help"
+          style={{ margin: '14px 0 0', textAlign: 'center', lineHeight: 1.75, fontSize: textSize(11), color: palette.textTertiary }}
         >
-          <Alert type="warning" showIcon title={t('login.devLogin.hint')} style={{ marginBottom: 12 }} />
-          <Flex gap={8}>
-            <Input
-              value={devEmpId}
-              placeholder={t('login.devLogin.empId')}
-              onChange={(event) => setDevEmpId(event.target.value)}
-              onPressEnter={() => void onDevLogin()}
-              data-testid="dev-login-emp"
-            />
-            <Button onClick={() => void onDevLogin()} loading={devSubmitting} data-testid="dev-login-submit">
-              {t('login.devLogin.submit')}
-            </Button>
-          </Flex>
-          {devErrorKey ? (
-            <Typography.Text type="danger" data-testid="dev-login-error" style={{ display: 'block', marginTop: 8 }}>
-              {t(devErrorKey)}
-            </Typography.Text>
-          ) : null}
-        </Card>
+          <Trans i18nKey="login.help" components={{ b: <strong style={{ color: palette.textSecondary }} />, br: <br /> }} />
+        </Typography.Paragraph>
       )}
+      {!phone && faceLink}
+      {!phone && recorded}
     </LoginCard>
   )
 }

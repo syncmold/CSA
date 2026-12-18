@@ -97,5 +97,50 @@
     "closedAt": "Closed on",
     "dueDate": "Due date"
   },
-  "unassigned": "To be assigned"
+  "unassigned": "To be assigned",
+  "phone": {
+    "subtitle": "{{year}} · due {{due}}",
+    "kpi": {
+      "total": "Assessments",
+      "totalSub": "{{plants}} plants · {{count}} not launched",
+      "closedSub": "{{percent}}%",
+      "long": "{{long}}+ days at a step",
+      "longSub": "{{count}} of them {{veryLong}}+ days"
+    },
+    "filters": {
+      "year": "{{year}}",
+      "plantCount": "{{count}} plants",
+      "allStatus": "All statuses",
+      "done": "Done",
+      "close": "Close"
+    },
+    "legend": {
+      "long": "{{long}}–{{last}} days",
+      "veryLong": "{{veryLong}}+ days"
+    },
+    "columns": {
+      "plant": "Plant",
+      "control_environment": "Env.",
+      "risk_assessment": "Risk",
+      "control_activities": "Ctrl.",
+      "information_communication": "Info.",
+      "monitoring": "Mon.",
+      "unclassified": "Other"
+    },
+    "forms": {
+      "title": "{{plant}} {{column}} · {{count}}",
+      "hint": "Number = days at the step",
+      "open": "{{plant}} {{column}}: {{share}}, tap to see each"
+    },
+    "queue": {
+      "inProgress": "{{count}} in progress",
+      "longest": "longest {{days}} days",
+      "day": "d",
+      "overdue": "Overdue",
+      "more": "{{count}} more",
+      "closed": "{{count}} closed",
+      "closedOn": "Closed {{date}}",
+      "separator": " · "
+    }
+  }
 }

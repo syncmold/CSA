@@ -24,14 +24,14 @@ const TWO_COLUMNS = '(min-width: 1100px)'
 const TILES_ROW = '(min-width: 1100px)'
 const SERIES = INK.blue.color
 const ERROR_SERIES = INK.red.color
-const LEVEL_INK: Record<SuspiciousLevel, Ink> = { critical: 'red', warning: 'orange', info: 'grey' }
+export const LEVEL_INK: Record<SuspiciousLevel, Ink> = { critical: 'red', warning: 'orange', info: 'grey' }
 const MUTED: CSSProperties = { color: palette.textTertiary, fontSize: textSize(12) }
 const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
 const SECTION_TITLE: CSSProperties = { margin: 0, fontSize: textSize(15), fontWeight: 600, whiteSpace: 'nowrap' }
 const CHART_TITLE: CSSProperties = { fontSize: textSize(13), fontWeight: 600 }
 const CARD_BODY = { body: { padding: '14px 20px 16px' } }
 /** The sign-ins shown at once; today's count is said under the list. */
-const LOGINS_SHOWN = 100
+export const LOGINS_SHOWN = 100
 
 const dayLabel = (day: string) => day.slice(5)
 const timeOf = (at: string) => dayjs(at).format('HH:mm:ss')
@@ -265,7 +265,7 @@ function Traffic({ data, day, onDay }: { data: UsageOverview; day: string; onDay
 }
 
 /** A page's name as the menu says it, with its pattern in grey; a pattern the page does not know as it is. */
-function PageName({ page }: { page: string | null }) {
+export function PageName({ page }: { page: string | null }) {
   const { t } = useTranslation('monitor')
   if (!page) return <span style={MUTED}>{t('errors.unknownPage')}</span>
   const name = PAGE_NAMES[page]

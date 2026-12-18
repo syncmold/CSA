@@ -3,6 +3,10 @@ import { memo, type CSSProperties, type ReactNode, type Ref } from 'react'
 import type { Answer } from '../api/answers'
 import type { ChoiceField } from '../domain/answering'
 import { INK, PAGE_CHROME_Z, palette, textSize, type Ink } from '../theme'
+import { PHONE_CLAMP_2, PHONE_ELLIPSIS, PHONE_LABEL, PHONE_UI, PhoneChip } from './phone/kit'
+
+// The cards, chips and measures are every phone screen's (phone/kit); AnswerSheet reads them from here as before.
+export { PHONE_LABEL, PHONE_UI, phoneCard, PhoneChip } from './phone/kit'
 
 /**
  * The parts the 自評表's answers are drawn with on a phone (AnswerSheet), after the mockups the user accepted on
@@ -11,44 +15,8 @@ import { INK, PAGE_CHROME_Z, palette, textSize, type Ink } from '../theme'
  * editable, answered or missing is AnswerSheet's to say.
  */
 
-/** The phone answer page's own measures: rounder and taller than the desktop's, sized for a thumb. */
-export const PHONE_UI = { cardRadius: 14, controlRadius: 8, controlHeight: 44, cardPad: 16, gap: 10 } as const
-
-const card = (edge: string): CSSProperties => ({ background: palette.surface, border: `1px solid ${edge}`, borderRadius: PHONE_UI.cardRadius, overflow: 'hidden' })
-/** A card of the page: white, or (`open`) the one being answered with a purple edge, or (`muted`) one that is only read. */
-export function phoneCard(kind: 'plain' | 'open' | 'muted' = 'plain'): CSSProperties {
-  if (kind === 'open') return { ...card(palette.selectedBorder), boxShadow: `0 2px 10px ${palette.selectedBg}` }
-  if (kind === 'muted') return { ...card(palette.border), background: palette.bg }
-  return card(palette.border)
-}
-/** The small grey words above a group of options or a text box. */
-export const PHONE_LABEL: CSSProperties = { fontSize: textSize(11), color: palette.textTertiary, lineHeight: 1.4 }
-const CLAMP_2: CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }
-const ELLIPSIS: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
-
-type ChipTone = Ink | 'purple'
-const chipInk = (tone: ChipTone | undefined): CSSProperties =>
-  tone === 'purple'
-    ? { background: palette.selectedBg, color: palette.selectedText }
-    : tone && tone !== 'grey'
-      ? { background: INK[tone].background, color: INK[tone].color }
-      : { background: palette.tableHeaderBg, color: palette.textSecondary }
-
-/** A short word on a tinted square-cornered patch: what was chosen, whose turn, how many days are left. */
-export function PhoneChip({ tone, icon, children, testId }: { tone?: ChipTone; icon?: ReactNode; children: ReactNode; testId?: string }) {
-  return (
-    <span
-      style={{
-        ...chipInk(tone), display: 'inline-flex', alignItems: 'center', gap: 4, flex: 'none', minHeight: 24, padding: '0 8px',
-        borderRadius: 6, fontSize: textSize(11), fontWeight: 500, lineHeight: 1.3, whiteSpace: 'nowrap',
-      }}
-      data-testid={testId}
-    >
-      {icon}
-      {children}
-    </span>
-  )
-}
+const CLAMP_2 = PHONE_CLAMP_2
+const ELLIPSIS = PHONE_ELLIPSIS
 
 /** The colours of the option buttons (global.css, `.csa-phone-choice`), from the theme. */
 const CHOICE_VARS = {

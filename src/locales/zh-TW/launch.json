@@ -76,5 +76,33 @@
   "toSelection": "去選範本",
   "noEffective": "範本沒有生效版本",
   "toLibrary": "到範本版本庫",
-  "scopeTemplates": "{{scope}}・{{templates}}"
+  "scopeTemplates": "{{scope}}・{{templates}}",
+  "phone": {
+    "subtitle": "照範本選用列出各廠要發的自評表",
+    "filter": "篩選廠區與範本",
+    "filterOn": "篩選廠區與範本（已套用）",
+    "clear": "清除篩選",
+    "done": "完成",
+    "close": "關閉",
+    "selectAll": "全選可發起的 {{count}} 張",
+    "picked": "{{scope}}　已勾選 {{selected}}／{{total}} 張",
+    "launch": "發起 {{count}} 張自評表",
+    "topUp": "補發 {{count}} 張自評表",
+    "footNote": "發起時會把範本版本、自評單位與簽核流程凍結進每張自評表。",
+    "footNoteTopUp": "{{year}} 年度已發起：補發用範本目前生效的版本與目前的簽核流程，截止日沿用。",
+    "dueNeeded": "先選截止日才能發起。",
+    "dueKept": "沿用 {{year}} 年度，不能改",
+    "readySteps": "可發起・{{count}} 關",
+    "rowSub": "{{version}}・{{plant}}",
+    "pick": "勾選 {{name}}",
+    "status": "狀態",
+    "fix": {
+      "toSelection": "去選範本",
+      "toLibrary": "去版本庫",
+      "toFlows": "去新增流程",
+      "fixRoute": "去修正流程",
+      "toAssign": "去指派",
+      "toAccess": "去指定管理員"
+    }
+  }
 }

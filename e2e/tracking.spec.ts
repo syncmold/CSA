@@ -380,7 +380,7 @@ test('the side menu folds to its icons, every page and reload keeps it folded, a
   }).toBeLessThanOrEqual(2)
 })
 
-test('on a phone a slim bar opens the menu, whose foot opens the language, 回 SyncHub and 登出', async ({ page }) => {
+test('on a phone a slim bar opens the menu, whose foot holds the language, 回 SyncHub and 登出', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
   await mockApi(page, 'audit_admin')
@@ -391,9 +391,9 @@ test('on a phone a slim bar opens the menu, whose foot opens the language, 回 S
   const drawer = page.getByTestId('side-nav')
   await expect(drawer.getByTestId('signed-in-as')).toBeVisible()
   // In the window, not below it: the menu's padding once pushed the foot past the drawer's bottom.
-  await expect(drawer.getByTestId('account-menu')).toBeInViewport({ ratio: 1 })
-  await drawer.getByTestId('account-menu').click()
-  for (const id of ['language-switcher', 'back-to-synchub', 'logout']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
+  // On a phone the three are buttons in the foot itself, with no account menu to open first (mockup 02).
+  await expect(drawer.getByTestId('account-menu')).toHaveCount(0)
+  for (const id of ['language-switcher', 'back-to-synchub', 'logout']) await expect(drawer.getByTestId(id)).toBeInViewport({ ratio: 1 })
   await expect(drawer.getByTestId('toggle-sider')).toHaveCount(0)
 })
 

@@ -30,6 +30,7 @@ import {
   flaggedFields,
   indexViolations,
   isRowDone,
+  lacksImprovement,
   matrixHeader,
   nextUnanswered,
   notApplicableRows,
@@ -54,6 +55,7 @@ import { usePhone } from '../hooks/useMediaQuery'
 import { holdReloadsWhile } from '../loadChunk'
 import { AnswerChips, PHONE_LABEL, PHONE_UI, PhoneChapterHead, PhoneChip, PhoneChoice, PhoneFolded, PhoneOptions, PhoneRowChoice, PhoneStrip, phoneCard, SummaryTile } from './AnswerPhone'
 import { PointText } from './PointText'
+import { PHONE_CLAMP_2, PHONE_NUM, PHONE_SUB, PhoneList, PhonePicks, PhoneRow, PhoneSection } from './phone/kit'
 import { CARD_HEADER_STYLE, CARD_STYLE, INK, PAGE_CHROME_Z, palette, TOP_BAR_HEIGHT, SHEET, subheadingNameStyle, subheadingStyle, textSize } from '../theme'
 
 type Notify = ReturnType<typeof message.useMessage>[0]
@@ -119,6 +121,10 @@ const phoneStack = (gap: number): CSSProperties => ({ display: 'flex', flexDirec
 const PHONE_STICKY_ROOM = 190
 /** A button of the phone's bar at the bottom: as tall as a fingertip. */
 const PHONE_BAR_BUTTON: CSSProperties = { height: PHONE_UI.controlHeight, flex: 'none' }
+/** What the phone's list for a signer or reader shows: 需注意, 全部 or 有修改 (mockup 08). */
+type ReviewKind = 'attention' | 'all' | 'changed'
+/** A box of words under an answer in that list: the 改善措施, the 下列事項. */
+const REVIEW_BOX: CSSProperties = { padding: '8px 10px', borderRadius: 8, fontSize: textSize(11), lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }
 /** How many rows still lacking their 改善措施 the phone's 作答摘要 names; the rest are counted. */
 const SUMMARY_LACKING_SHOWN = 3
 /** Room above 整體結論 when 到整體結論 brings it up on a wide screen. */
@@ -218,6 +224,7 @@ export function AnswerSheet({
   saveRef,
   onlyMine,
   onOnlyMineChange: setOnlyMine,
+  review = false,
 }: {
   assessment: AssessmentView
   notify: Notify
@@ -228,6 +235,11 @@ export function AnswerSheet({
   approveViolations?: ApproveViolations | null
   /** Set to this sheet's 暫存, for the 核准／退回 panel of a 部門主管 who may change answers (Q155). */
   saveRef?: RefObject<(() => Promise<boolean>) | null>
+  /**
+   * On a phone, for someone who is not answering here (a signer, a reader, a closed 自評表): the answers as a list to
+   * read through, filtered by 需注意／全部／有修改 (mockup 08), instead of a card per control point.
+   */
+  review?: boolean
 }) {
   const { t, i18n } = useTranslation('answering')
   const { t: tc } = useTranslation()
@@ -423,6 +435,10 @@ export function AnswerSheet({
   const cursor = useRef<string | null>(null)
   // On a phone the card last touched stays open and the other answered ones fold to a line (see `rowOpen`).
   const [active, setActive] = useState<string | null>(null)
+  // The phone's list for a signer or reader (`review`): which questions it lists (null: 需注意 if there are any, else
+  // 全部), and the ones whose whole text is shown.
+  const [reviewPick, setReviewPick] = useState<ReviewKind | null>(null)
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set())
   const activeRef = useRef<string | null>(null)
   // Where the card being touched was on screen before the others folded: the page is moved back so it stays under the
   // finger (the browser's own scroll anchoring is off for the cards, global.css; Safari has none).
@@ -1318,6 +1334,214 @@ export function AnswerSheet({
     </div>
   )
 
+  if (phone && review && !editableUnit) {
+    // 有修改: an answer changed after 送出 (Q155). 需注意 (mockup 08): a choice that asks for 改善措施／補充說明 (written or
+    // still missing), or a changed answer.
+    const changedRow = (r: AnswerRow) => !!rowChanges.get(r.key)?.length
+    const matches: Record<ReviewKind, (r: AnswerRow) => boolean> = {
+      attention: (r) => changedRow(r) || (!isNoUnitRow(r) && !isNotApplicable(r) && flaggedFields(answerOf(r), r.point.is_reverse).size > 0),
+      changed: changedRow,
+      all: () => true,
+    }
+    // Each chapter's control points in paper order with their 自評單位 rows, and whether its 整組不適用 was ever changed.
+    const chapters = cards.map((card) => {
+      const points: AnswerRow[][] = []
+      for (const row of card.rows) {
+        if (isSubheading(row)) continue
+        const last = points.at(-1)
+        if (last && last[0]!.point.id === row.point.id) last.push(row)
+        else points.push([row])
+      }
+      return { card, points, naChanged: assessingUnits(a).some((unit) => !!sectionNaChanges.get(sectionNaKey(card.key, unit))?.length) }
+    })
+    const countOf = (kind: ReviewKind) =>
+      chapters.reduce((n, c) => n + c.points.filter((rows) => rows.some(matches[kind])).length + (kind === 'changed' && c.naChanged ? 1 : 0), 0)
+    const counts = { attention: countOf('attention'), all: countOf('all'), changed: countOf('changed') }
+    const kind = reviewPick ?? (counts.attention > 0 ? 'attention' : 'all')
+    const noteName = isControlActivity ? t('phone.improvementShort') : t('remark')
+    const toggle = (id: string) =>
+      setUnfolded((prev) => {
+        const next = new Set(prev)
+        if (!next.delete(id)) next.add(id)
+        return next
+      })
+
+    /** One 自評單位's answer to a control point: what it chose, whether it was changed, and what it wrote under that. */
+    const reviewLine = (r: AnswerRow) => {
+      const answer = answerOf(r)
+      const noUnit = isNoUnitRow(r)
+      const flagged = flaggedFields(answer, r.point.is_reverse)
+      return (
+        <div
+          key={r.key}
+          style={phoneStack(6)}
+          data-row-key={r.key}
+          data-testid="control-point-row"
+          data-unit={r.unit ?? ''}
+          data-editable="false"
+          data-violation={brokenRules(r) ? 'true' : 'false'}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            {withUnitColumn && r.unit && !noUnit && <span style={{ fontSize: textSize(11), fontWeight: 600, color: palette.textSecondary }}>{r.unit}</span>}
+            {noUnit ? (
+              <span style={{ fontSize: textSize(11) }} data-testid="answer-no-unit">
+                {t('noUnit.remark')}
+              </span>
+            ) : isNotApplicable(r) ? (
+              <PhoneChip testId="answer-not-applicable">{t('sectionNa.rowText')}</PhoneChip>
+            ) : fields.some((f) => answer?.[f.field]) ? (
+              <AnswerChips fields={fields} answer={answer} flagged={flagged} optionText={optionText} />
+            ) : (
+              <span style={{ fontSize: textSize(11), color: palette.textTertiary }}>{t('notAnswered')}</span>
+            )}
+            <ChangesTag changes={rowChanges.get(r.key)} fields={fields} isControlActivity={isControlActivity} chip />
+          </div>
+          {!noUnit && answer?.improvement ? (
+            <div style={{ ...REVIEW_BOX, background: palette.faintBg, color: palette.textSecondary }} data-testid="phone-improvement">
+              {t('phone.review.note', { field: noteName, text: answer.improvement })}
+            </div>
+          ) : (
+            !noUnit &&
+            !isNotApplicable(r) &&
+            lacksImprovement(answer, r.point.is_reverse) && (
+              <div style={{ ...REVIEW_BOX, background: INK.orange.background, color: INK.orange.color }} data-testid="phone-improvement-missing">
+                {t('phone.review.noteMissing', { field: noteName })}
+              </div>
+            )
+          )}
+          {brokenRules(r)?.map((rule) => (
+            <Typography.Text key={rule} type="danger" data-testid="answer-violation">
+              {ruleText(rule, r.point.is_reverse)}
+            </Typography.Text>
+          ))}
+        </div>
+      )
+    }
+    /** A control point as a row of the list: its number, two lines of its text (a tap shows all of it) and each unit's answer. */
+    const reviewPoint = (card: PhoneCard, rows: readonly AnswerRow[]) => {
+      const point = rows[0]!.point
+      const number = card.numbers.get(point.id)
+      const open = unfolded.has(point.id)
+      const noUnit = rows.every(isNoUnitRow)
+      return (
+        <div key={point.id} className="csa-phone-row" style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 0' }} data-testid="phone-point">
+          <b style={{ ...PHONE_NUM, flex: 'none', minWidth: 30, fontSize: textSize(12), lineHeight: 1.5, color: noUnit ? SHEET.noUnitText : palette.textTertiary }}>{number}</b>
+          <div style={{ ...phoneStack(6), flex: 1, minWidth: 0 }}>
+            <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={open}
+              aria-label={open ? undefined : t('phone.review.showPoint', { number })}
+              onClick={() => toggle(point.id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return
+                e.preventDefault()
+                toggle(point.id)
+              }}
+              style={{ fontSize: textSize(12), lineHeight: 1.5, cursor: 'pointer', overflowWrap: 'anywhere', ...(noUnit ? { color: SHEET.noUnitText } : {}), ...(open ? {} : PHONE_CLAMP_2) }}
+              data-testid="review-text"
+            >
+              <PointText text={point.text} isReverse={point.is_reverse} />
+            </div>
+            {rows.map(reviewLine)}
+          </div>
+        </div>
+      )
+    }
+    const shown = chapters.flatMap(({ card, points, naChanged }) => {
+      // Under 需注意 and 有修改 only the 自評單位 it is about; under 全部 every one.
+      const listed = points.flatMap((rows) => (rows.some(matches[kind]) ? [kind === 'all' ? rows : rows.filter(matches[kind])] : []))
+      const withNa = kind === 'all' || (kind === 'changed' && naChanged)
+      // 整組不適用 (Q157) as words: who ticked it and why, and its 答案修改紀錄 for a unit that has since unticked it.
+      const changed = withNa
+        ? assessingUnits(a).flatMap((unit) => {
+            const key = sectionNaKey(card.key, unit)
+            return naOf(key)?.not_applicable || !sectionNaChanges.get(key)?.length
+              ? []
+              : [<ChangesTag key={unit} changes={sectionNaChanges.get(key)} fields={fields} isControlActivity={isControlActivity} chip />]
+          })
+        : []
+      const notes = withNa
+        ? tickedUnits(card.key, assessingUnits(a), cardRows, naOf).map(({ unit, key, na }) => (
+            <div
+              key={unit}
+              style={{ ...PHONE_NA_BOX, ...phoneStack(6), alignItems: 'flex-start', padding: '10px 14px', fontSize: textSize(12), lineHeight: 1.5 }}
+              data-testid="section-na"
+              data-unit={unit}
+              data-violation={unit === writableUnit && index.sections.get(key) ? 'true' : 'false'}
+            >
+              <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {t('sectionNa.readOnly', { unit })}
+                {na.note ? t('sectionNa.readOnlyNote', { note: na.note }) : ''}
+              </span>
+              <ChangesTag changes={sectionNaChanges.get(key)} fields={fields} isControlActivity={isControlActivity} chip />
+            </div>
+          ))
+        : []
+      if (listed.length === 0 && changed.length === 0 && notes.length === 0) return []
+      return [
+        <div key={card.key} style={phoneStack(8)} data-chapter={card.key} data-testid="assessment-section">
+          <PhoneSection testId="chapter-title" extra={changed.length > 0 && <Flex gap={6}>{changed}</Flex>}>
+            {card.title}
+          </PhoneSection>
+          {notes}
+          {listed.length > 0 && <PhoneList>{listed.map((rows) => reviewPoint(card, rows))}</PhoneList>}
+        </div>,
+      ]
+    })
+    return (
+      <div style={phoneStack(12)} data-testid="answer-review">
+        {violationList}
+        <PhonePicks
+          items={[
+            { key: 'attention', label: t('phone.review.attention'), count: counts.attention, testId: 'review-attention' },
+            { key: 'all', label: t('phone.review.all'), count: counts.all, testId: 'review-all' },
+            { key: 'changed', label: t('phone.review.changed'), count: counts.changed, testId: 'review-changed' },
+          ]}
+          value={kind}
+          onChange={setReviewPick}
+          label={t('phone.review.filter')}
+          testId="review-filter"
+        />
+        {shown.length > 0 ? (
+          <>
+            {shown}
+            {/* 需注意 leaves out the chapters with nothing to look at; one row says so and shows them all (mockup 08). */}
+            {kind === 'attention' && chapters.length > shown.length && (
+              <PhoneList testId="review-others">
+                <PhoneRow onClick={() => setReviewPick('all')} title={t('phone.review.others', { count: chapters.length - shown.length })} sub={t('phone.review.othersSub')} />
+              </PhoneList>
+            )}
+          </>
+        ) : (
+          <div style={{ ...phoneCard('muted'), padding: '14px 16px', ...PHONE_SUB }} data-testid="review-empty">
+            {t(kind === 'attention' ? 'phone.review.emptyAttention' : kind === 'changed' ? 'phone.review.emptyChanged' : 'phone.review.emptyAll')}
+          </div>
+        )}
+        {units.length > 0 && (
+          <div ref={conclusionsRef} data-chapter={CONCLUSION_STOP} data-testid="conclusions">
+            <PhoneList>
+              {units.map((unit) => {
+                const c = savedConclusions[unit]
+                return (
+                  <div key={unit} className="csa-phone-row" style={{ ...phoneStack(4), padding: '12px 0' }} data-testid="conclusion" data-unit={unit} data-violation="false">
+                    <b style={{ fontSize: textSize(13), lineHeight: 1.4 }}>{units.length > 1 ? t('phone.conclusionOf', { unit }) : t('conclusionTitle')}</b>
+                    <span style={{ ...PHONE_SUB, ...(c?.conclusion ? { color: palette.textSecondary } : {}) }}>
+                      {c?.conclusion ? t(`conclusions.${c.conclusion}`) : t('notAnswered')}
+                    </span>
+                    {c?.exceptions && (
+                      <div style={{ ...REVIEW_BOX, marginTop: 2, background: palette.faintBg, color: palette.textSecondary }}>{t('phone.review.exceptions', { text: c.exceptions })}</div>
+                    )}
+                  </div>
+                )
+              })}
+            </PhoneList>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   if (phone) {
     // Nothing left that 送出 would be refused over: everything answered, the 整體結論 chosen, every 改善措施 asked for written.
     const ready = allDone && summary.lacking.length === 0
@@ -1554,7 +1778,18 @@ export function AnswerSheet({
  * the changes, oldest first, each with when, who at which 關卡, the column and its value before and after. Nothing for
  * a row never changed. A choice is named as its option header names it (`fields`, the 版型's columns).
  */
-function ChangesTag({ changes, fields, isControlActivity }: { changes: AnswerChange[] | undefined; fields: ChoiceField[]; isControlActivity: boolean }) {
+function ChangesTag({
+  changes,
+  fields,
+  isControlActivity,
+  chip,
+}: {
+  changes: AnswerChange[] | undefined
+  fields: ChoiceField[]
+  isControlActivity: boolean
+  /** The phone's list for a signer: a blue 「已修改」 chip instead of the tag. */
+  chip?: boolean
+}) {
   const { t } = useTranslation('answering')
   if (!changes?.length) return null
   const value = (c: AnswerChange, v: string | null) => {
@@ -1564,7 +1799,7 @@ function ChangesTag({ changes, fields, isControlActivity }: { changes: AnswerCha
     return group ? t(`${group}.${v}`) : v
   }
   const content = (
-    <ol style={{ margin: 0, paddingInlineStart: 20, maxWidth: 420 }} data-testid="answer-change-list">
+    <ol style={{ margin: 0, paddingInlineStart: 20, maxWidth: 'min(420px, calc(100vw - 72px))' }} data-testid="answer-change-list">
       {changes.map((c) => (
         <li key={c.id}>
           {t('changes.line', {
@@ -1581,9 +1816,15 @@ function ChangesTag({ changes, fields, isControlActivity }: { changes: AnswerCha
   )
   return (
     <Popover content={content} title={t('changes.title')} trigger="click">
-      <Tag color="orange" style={{ cursor: 'pointer', alignSelf: 'flex-start', marginInlineEnd: 0 }} data-testid="answer-changed">
-        {t('changes.tag', { count: saveCount(changes) })}
-      </Tag>
+      {chip ? (
+        <button type="button" style={{ flex: 'none', padding: 0, border: 0, background: 'none', font: 'inherit', cursor: 'pointer' }} aria-label={t('changes.tag', { count: saveCount(changes) })} data-testid="answer-changed">
+          <PhoneChip tone="blue">{t('phone.review.changedChip')}</PhoneChip>
+        </button>
+      ) : (
+        <Tag color="orange" style={{ cursor: 'pointer', alignSelf: 'flex-start', marginInlineEnd: 0 }} data-testid="answer-changed">
+          {t('changes.tag', { count: saveCount(changes) })}
+        </Tag>
+      )}
     </Popover>
   )
 }

@@ -225,6 +225,19 @@ html {
   padding: 8px 14px;
   text-align: start;
 }
+/* A phone list's rows (phone/kit's PhoneList and PhoneRow): a thin line between them, none above the first. */
+.csa-phone-list > .csa-phone-row + .csa-phone-row,
+.csa-phone-list > .csa-phone-line {
+  border-top: 1px solid var(--csa-phone-line);
+}
+a.csa-phone-row,
+a.csa-phone-row:hover {
+  color: inherit;
+  text-decoration: none;
+}
+.csa-phone-row {
+  -webkit-tap-highlight-color: transparent;
+}
 /* The chapter buttons under the phone's top bar scroll sideways without a scrollbar. */
 .csa-phone-strip {
   scrollbar-width: none;

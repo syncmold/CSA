@@ -175,7 +175,7 @@ function PlantCell({ roster: { plant, coordinator, viewers }, striped, onClick }
 }
 
 /** 指定／更換／移除 one plant's 廠區負責人. Picks from the 放行名單, this plant's own people first. Mount only while open. */
-function CoordinatorModal({
+export function CoordinatorModal({
   roster: { plant, coordinator },
   members,
   plants,

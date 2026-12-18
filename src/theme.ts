@@ -65,6 +65,8 @@ export const palette = {
   loginBackground: 'radial-gradient(ellipse at 100% 0%, #eefaf5 0%, #f6f2ff 55%, #f2edff 100%)',
   /** 登入's quiet lines (Q123): the 系統版本, and paler still, the office's name at the very bottom. */
   loginVersion: '#8a95a1',
+  /** The phone's 登入 card lifts off the gradient with a faint purple shadow (mockup 01): the one shadow in the app. */
+  loginCardShadow: '0 10px 30px rgba(100, 68, 184, .10)',
   loginOffice: '#b6bcc4',
 } as const
 

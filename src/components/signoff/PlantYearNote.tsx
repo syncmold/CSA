@@ -13,9 +13,10 @@ const MAX_LENGTH = 500
 /**
  * 其他廠區's note for one 年度 (使用者 2026-12-10): which 境外公司 assess themselves differs from year to year, so the
  * 稽核室 writes them down here, under the list's title; the 自評表 PDF of that 年度 prints it under the 整體結論. Whoever
- * may change the plant's routes writes it (the database decides); the others read it.
+ * may change the plant's routes writes it (the database decides); the others read it. `inCard`: on a phone it is a card
+ * of its own, so it has no line under it.
  */
-export function PlantYearNote({ plant, year }: { plant: Plant; year: number }) {
+export function PlantYearNote({ plant, year, inCard = false }: { plant: Plant; year: number; inCard?: boolean }) {
   const { t } = useTranslation('signoffSettings')
   const { message } = App.useApp()
   const canEdit = useSettingsRights().canEditRoute(plant.id)
@@ -38,7 +39,7 @@ export function PlantYearNote({ plant, year }: { plant: Plant; year: number }) {
   }
 
   return (
-    <Flex vertical gap={4} style={{ padding: '10px 14px', borderBottom: `1px solid ${palette.border}` }} data-testid="signoff-note">
+    <Flex vertical gap={4} style={{ padding: '10px 14px', borderBottom: inCard ? undefined : `1px solid ${palette.border}` }} data-testid="signoff-note">
       <label htmlFor="signoff-note-input" style={{ fontSize: textSize(13), fontWeight: 600, color: palette.text }}>
         {t('note.label', { year })}
       </label>

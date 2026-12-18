@@ -16,9 +16,11 @@ import { routeProblemPlaces, type SettingsRow } from '../../domain/signoffSettin
 import { useApprovalRoute, useCreateRoute, useRouteEditing } from '../../hooks/useApprovalRoutes'
 import { useAssignRouteStep } from '../../hooks/useAssignment'
 import { useEmployees } from '../../hooks/useEmployeeSearch'
+import { usePhone } from '../../hooks/useMediaQuery'
 import { CARD_STYLE, INK, LINK_BUTTON, palette, TABLE_MIN_WIDTH, textSize } from '../../theme'
 import { StepSigner, type AssignContext } from '../AssignmentBranchCard'
 import { InkDot } from '../InkDot'
+import { SignoffNoRoutePhone, SignoffRoutePhone, type SignoffNav } from '../phone/SignoffRoutePhone'
 import { warnPickNotes } from '../pickNotes'
 import type { PickNote } from '../PlantEmployeeSelect'
 import { RouteBranchCard } from '../RouteBranchCard'
@@ -32,7 +34,8 @@ import { useWriteToast } from '../useWriteToast'
 import { HEAD_HEIGHT, plantText } from './layout'
 import { StateMark } from './TemplateList'
 
-type Dialog =
+/** What the route panel asks in a dialog; the phone's layout opens them too. */
+export type RouteDialog =
   | { kind: 'add' }
   | { kind: 'edit'; step: RouteStepRow }
   | { kind: 'addBranchStep'; branch: Branch }
@@ -83,7 +86,8 @@ function StatusLine({ children }: { children: ReactNode }) {
 
 /**
  * Nothing chosen yet, or a 自評範本 with no route on this plant: 新增流程 for whoever may change this plant's routes
- * (`canCreate`: a 稽核主管, 系統維護員, or the 稽核人員 who runs it, Q144).
+ * (`canCreate`: a 稽核主管, 系統維護員, or the 稽核人員 who runs it, Q144). On a phone, with `phoneNav`, a chosen 自評範本
+ * is a level of its own (mockup 18).
  */
 export function NoRoutePanel({
   row,
@@ -92,6 +96,7 @@ export function NoRoutePanel({
   canCreate,
   onCreated,
   sheetActions,
+  phoneNav,
 }: {
   row: SettingsRow | undefined
   plant: Plant
@@ -99,11 +104,23 @@ export function NoRoutePanel({
   canCreate: boolean
   onCreated: () => void
   sheetActions: ReactNode
+  phoneNav?: SignoffNav
 }) {
   const { t } = useTranslation('signoffSettings')
   const tFlows = useTranslation('flows').t
   const create = useCreateRoute()
   const { holder, withToast } = useWriteToast((error) => routeWriteError(tFlows, error))
+  const phone = usePhone()
+  const createRoute = async (templateId: string) => {
+    if (await withToast(create.run(templateId, plant.id))) onCreated()
+  }
+  if (phone && row && phoneNav) {
+    return (
+      <SignoffNoRoutePhone row={row} plant={plant} nav={phoneNav} canCreate={canCreate} creating={create.isPending} onCreate={() => void createRoute(row.template.id)}>
+        {holder}
+      </SignoffNoRoutePhone>
+    )
+  }
   if (!row) {
     return (
       <Panel sheetActions={sheetActions}>
@@ -128,9 +145,7 @@ export function NoRoutePanel({
         <Button
           type="primary"
           loading={create.isPending}
-          onClick={async () => {
-            if (await withToast(create.run(row.template.id, plant.id))) onCreated()
-          }}
+          onClick={() => void createRoute(row.template.id)}
           data-testid="signoff-create-route"
         >
           {tFlows('create')}
@@ -148,6 +163,9 @@ export function NoRoutePanel({
  * `canPick`: a 稽核主管, 系統維護員 or this plant's 廠區管理員 (Q147); `canEdit`: whoever may change this plant's routes
  * (a 稽核主管, 系統維護員, or the 稽核人員 who runs it, Q144). Anyone else sees who is on each 關卡. The database decides
  * either way.
+ *
+ * On a phone, with `phoneNav`, the same route is a level of its own laid out from top to bottom (mockup 18,
+ * SignoffRoutePhone): what is written and the dialogs are this panel's, only the layout differs.
  */
 export function RoutePanel({
   row,
@@ -157,6 +175,7 @@ export function RoutePanel({
   canEdit,
   startEditing,
   sheetActions,
+  phoneNav,
 }: {
   row: SettingsRow
   routeId: string
@@ -166,6 +185,7 @@ export function RoutePanel({
   /** Just made with 新增流程: its 分流 open for change. */
   startEditing: boolean
   sheetActions: ReactNode
+  phoneNav?: SignoffNav
 }) {
   const { t } = useTranslation('signoffSettings')
   const tFlows = useTranslation('flows').t
@@ -173,13 +193,14 @@ export function RoutePanel({
   const route = useApprovalRoute(routeId)
   const edit = useRouteEditing(routeId)
   const assign = useAssignRouteStep()
+  const phone = usePhone()
   const [branchesOpen, setBranchesOpen] = useState(startEditing)
   const [mergedOpen, setMergedOpen] = useState(false)
   const editBranches = branchesOpen && canEdit
   const editMerged = mergedOpen && canEdit
   const { holder, withToast } = useWriteToast((error) => routeWriteError(tFlows, error))
   const assignToast = useWriteToast((error) => assignmentWriteError(tAssign, error, false))
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [dialog, setDialog] = useState<RouteDialog | null>(null)
 
   const data = route.data
   const steps = data?.route_step ?? []
@@ -331,6 +352,90 @@ export function RoutePanel({
     },
   ]
 
+  const dialogs = (
+    <>
+      {dialog?.kind === 'add' && <RouteStepModal steps={merged} onSave={edit.createStep.run} onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'edit' && (
+        <RouteStepModal
+          initial={stepInput(dialog.step)}
+          link={dialog.step.link}
+          steps={merged}
+          onSave={(input) => edit.updateStep.run(dialog.step.id, input)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'addBranchStep' && (
+        <BranchStepModal
+          unitName={dialog.branch.unit.name}
+          branch={dialog.branch.steps}
+          stepCount={steps.length}
+          onSave={(input, before) => edit.createStep.run(input, before, dialog.branch.unit.id)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'editBranchStep' && (
+        <BranchStepModal
+          unitName={dialog.branch.unit.name}
+          branch={dialog.branch.steps}
+          stepCount={steps.length}
+          step={dialog.step}
+          onSave={(input) => edit.updateStep.run(dialog.step.id, input)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'deleteRoute' && data && (
+        <TypeToDeleteModal
+          title={tFlows('deleteRoute.title', { code: data.template.code, plant: data.plant.factory_code })}
+          warning={tFlows('deleteRoute.warning')}
+          details={tFlows('deleteRoute.contents', { count: steps.length })}
+          code={data.template.code}
+          onDelete={() => edit.remove.run(data.template.code)}
+          onDeleted={() => setDialog(null)}
+          onClose={() => setDialog(null)}
+          describeError={(error) => routeWriteError(tFlows, error)}
+          testId="signoff-delete-route"
+        />
+      )}
+    </>
+  )
+
+  if (phone && phoneNav) {
+    return (
+      <SignoffRoutePhone
+        row={row}
+        plant={plant}
+        nav={phoneNav}
+        loading={route.isPending}
+        error={route.isError ? errorText(route.error) : !route.isPending && !data ? tFlows('notFound') : null}
+        check={data?.launch_check}
+        branches={branches}
+        merged={merged}
+        canPick={canPick}
+        canEdit={canEdit}
+        // One 修改流程結構 for both parts: a phone shows the route as one column.
+        editing={branchesOpen || mergedOpen}
+        onEditing={(on) => {
+          setBranchesOpen(on)
+          setMergedOpen(on)
+        }}
+        person={person}
+        onAssign={(s, picked, notes) => (s.link ? unlinkedContext : context).onAssign(assignable(s), picked, notes)}
+        onDialog={setDialog}
+        writes={{
+          deleteBranchStep: (step, heir) => withToast(edit.deleteBranchStep.run(step, heir)),
+          setUpBranch: (unitId) => withToast(edit.addBranch.run(unitId)),
+          deleteBranch: (unitId) => withToast(edit.deleteBranch.run(unitId)),
+          deleteStep: (stepId) => withToast(edit.deleteStep.run(stepId)),
+          moveMerged: (ids) => withToast(edit.reorderSteps.run(reorderMerged(steps, ids))),
+        }}
+      >
+        <Fragment key="route-toast">{holder}</Fragment>
+        <Fragment key="assign-toast">{assignToast.holder}</Fragment>
+        {dialogs}
+      </SignoffRoutePhone>
+    )
+  }
+
   return (
     <Panel title={<RouteTitle row={row} />} sheetActions={sheetActions}>
       {/* Two message holders: each needs its own key, or React sees one twice. */}
@@ -401,48 +506,7 @@ export function RoutePanel({
           )}
         </Flex>
       )}
-      {dialog?.kind === 'add' && <RouteStepModal steps={merged} onSave={edit.createStep.run} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'edit' && (
-        <RouteStepModal
-          initial={stepInput(dialog.step)}
-          link={dialog.step.link}
-          steps={merged}
-          onSave={(input) => edit.updateStep.run(dialog.step.id, input)}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'addBranchStep' && (
-        <BranchStepModal
-          unitName={dialog.branch.unit.name}
-          branch={dialog.branch.steps}
-          stepCount={steps.length}
-          onSave={(input, before) => edit.createStep.run(input, before, dialog.branch.unit.id)}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'editBranchStep' && (
-        <BranchStepModal
-          unitName={dialog.branch.unit.name}
-          branch={dialog.branch.steps}
-          stepCount={steps.length}
-          step={dialog.step}
-          onSave={(input) => edit.updateStep.run(dialog.step.id, input)}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'deleteRoute' && data && (
-        <TypeToDeleteModal
-          title={tFlows('deleteRoute.title', { code: data.template.code, plant: data.plant.factory_code })}
-          warning={tFlows('deleteRoute.warning')}
-          details={tFlows('deleteRoute.contents', { count: steps.length })}
-          code={data.template.code}
-          onDelete={() => edit.remove.run(data.template.code)}
-          onDeleted={() => setDialog(null)}
-          onClose={() => setDialog(null)}
-          describeError={(error) => routeWriteError(tFlows, error)}
-          testId="signoff-delete-route"
-        />
-      )}
+      {dialogs}
     </Panel>
   )
 }

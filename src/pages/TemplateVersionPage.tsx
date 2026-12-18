@@ -1,8 +1,8 @@
-import { FilePdfOutlined } from '@ant-design/icons'
-import { plantCodeName } from '../domain/plantChoice'
+import { DownloadOutlined, EllipsisOutlined, FilePdfOutlined, SearchOutlined } from '@ant-design/icons'
+import { plantCodeName, plantShort } from '../domain/plantChoice'
 import { useIsMutating } from '@tanstack/react-query'
-import { Alert, App, Button, Checkbox, Flex, Input, Modal, Radio, Select, Spin } from 'antd'
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Alert, App, Button, Checkbox, Dropdown, Flex, Input, Modal, Radio, Select, Spin } from 'antd'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { AssessingUnit } from '../api/assessingUnits'
@@ -12,6 +12,8 @@ import { AppShell } from '../components/AppShell'
 import { InkDot } from '../components/InkDot'
 import { LastModifiedLine } from '../components/LastModified'
 import { PageHeader } from '../components/PageHeader'
+import { ICON_BUTTON, PHONE_BUTTON, PHONE_NUM, PHONE_SUB, PHONE_UI, PhoneCard, PhoneChip, PhoneList, PhoneNote, PhonePicks, PhoneRow, PhoneSection, PhoneSheet } from '../components/phone/kit'
+import { TPL_LINK, TPL_POINT_TEXT, TPL_SCREEN, TPL_TEXT_BUTTON, TplFact, TplOutlineHead, TplOutlinePoint, TplStatusChip } from '../components/phone/TplParts'
 import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useWho } from '../components/tplmgmt/shared'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
@@ -25,6 +27,7 @@ import {
   type VersionDiff,
 } from '../domain/templateVersions'
 import { useAssessingUnits } from '../hooks/useAssessingUnits'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useExportBlankForms, usePreloadPdfExport, type BlankFormRequest } from '../hooks/useExportPdf'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
@@ -52,6 +55,14 @@ export function TemplateVersionPage() {
   const events = useEvents(id)
   const units = useAssessingUnits()
   const role = useMyAuditRole()
+  const phone = usePhone()
+  const navigate = useNavigate()
+  const [historyOpen, setHistoryOpen] = useState(false)
+  // What the top bar's ⋯ asks of the version below it (a phone only): the version sets them as it draws.
+  const bodyActions = useRef<BodyActions | null>(null)
+  // A phone's top bar: the template, with the way back to 範本版本庫.
+  const bar = (title: ReactNode, extra?: ReactNode) =>
+    phone ? { title, subtitle: t('detail.crumbLibrary'), backTo: LIBRARY, backLabel: t('phone.backToLibrary'), extra } : undefined
 
   const tpl = templates.data?.find((x) => x.id === id)
   const version = tpl && (tpl.tpl_version.find((v) => String(v.no) === noParam) ?? defaultVersion(tpl))
@@ -73,12 +84,12 @@ export function TemplateVersionPage() {
   const category = tpl && categories.data?.find((c) => c.id === tpl.category_id)
   const failed = [templates, categories, plants, units].find((q) => q.isError)
 
-  if (failed) return <AppShell><Alert type="warning" showIcon title={errorText(failed.error)} /></AppShell>
-  if (!templates.data || !categories.data || !plants.data || !units.data) return <AppShell><Spin style={{ margin: 40 }} /></AppShell>
+  if (failed) return <AppShell phoneBar={bar(t('title'))}><Alert type="warning" showIcon title={errorText(failed.error)} /></AppShell>
+  if (!templates.data || !categories.data || !plants.data || !units.data) return <AppShell phoneBar={bar(t('title'))}><Spin style={{ margin: 40 }} /></AppShell>
   if (!tpl || !version || !category) {
     return (
-      <AppShell>
-        <Alert type="info" showIcon title={t('detail.notFound')} action={<Link to="/admin/template-mgmt?tab=library">{t('detail.crumbLibrary')}</Link>} />
+      <AppShell phoneBar={bar(t('title'))}>
+        <Alert type="info" showIcon title={t('detail.notFound')} action={<Link to={LIBRARY}>{t('detail.crumbLibrary')}</Link>} />
       </AppShell>
     )
   }
@@ -94,6 +105,86 @@ export function TemplateVersionPage() {
     // A plant that sets its 控制要點 one by one (Q170) does not simply follow the version's unit either.
     const perPoint = new Set((plantPerPoint.data ?? []).map((r) => r.plant_id))
     return using.filter((p) => at(p.id) || perPoint.has(p.id)).map((p) => p.factory_code)
+  }
+  const unitsLink = `/admin/template-mgmt?tab=units&template=${tpl.id}`
+  const loadingBody = shownFor !== version.id || !content.data || (base && !baseContent.data)
+  const body = loadingBody ? null : (
+    <VersionBody
+      key={version.id}
+      tpl={tpl}
+      version={version}
+      category={category}
+      content={content.data!}
+      base={base && baseContent.data ? toDraft(baseContent.data, base.element_unit_id) : undefined}
+      baseNo={base?.no}
+      units={units.data}
+      ownPlants={ownPlants}
+      elementOwnPlants={elementOwnPlants}
+      unitsLink={unitsLink}
+      approves={actsAsAuditAdmin(role.data)}
+      events={events.data ?? []}
+      year={nextYear}
+      plants={using}
+      onVersion={(no) => setNo(String(no))}
+      actionsRef={bodyActions}
+    />
+  )
+
+  // A phone (mockup 22): the template in the top bar with the way back, the version's card, then the questions as an
+  // indented outline. The versions, when there are several, are a strip of buttons; what is done less often (the
+  // history, the links to the other tabs, deleting a version being edited) is under the top bar's ⋯.
+  if (phone) {
+    const item = (key: string, label: string, onClick: () => void, more?: { danger?: boolean; disabled?: boolean }) => ({
+      key, onClick, ...more, label: <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36 }} data-testid={`tpl-more-${key}`}>{label}</span>,
+    })
+    const menu = [
+      ...(nextYear !== null ? [item('select', t('detail.goSelect'), () => navigate(`/admin/template-mgmt?tab=selection&year=${nextYear}`))] : []),
+      item('units', t('phone.version.plantUnits'), () => navigate(unitsLink)),
+      ...(events.data?.length ? [item('history', t('detail.history'), () => setHistoryOpen(true))] : []),
+      // Where 核定生效 and 退回 take the card's two buttons, 匯出空白表單 waits here.
+      ...(body && version.status === 'pending' && actsAsAuditAdmin(role.data)
+        ? [item('blank', t('detail.blank.button'), () => bodyActions.current?.blank(), { disabled: nextYear === null || using.length === 0 })]
+        : []),
+      ...(body && version.status === 'editing' && tpl.editable ? [item('delete', t('detail.deleteVersion'), () => bodyActions.current?.remove(), { danger: true })] : []),
+    ]
+    const by = (e: EventRow) => e.by_name ?? e.by ?? '—'
+    return (
+      <AppShell
+        phoneBar={bar(
+          <span data-testid="tpl-detail-title">
+            {tpl.code}　{tpl.name}
+          </span>,
+          <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
+            <button type="button" style={ICON_BUTTON} aria-label={t('phone.more')} data-testid="tpl-more">
+              <EllipsisOutlined />
+            </button>
+          </Dropdown>,
+        )}
+      >
+        <div style={{ ...TPL_VARS, ...TPL_SCREEN }}>
+          {tpl.tpl_version.length > 1 && (
+            <PhonePicks
+              label={t('library.version')}
+              value={String(version.no)}
+              onChange={setNo}
+              items={tpl.tpl_version.map((v) => ({ key: String(v.no), label: `${t('versionNo', { no: v.no })} ${t(`status.${v.status}`)}`, testId: `tpl-vcard-${v.no}` }))}
+              testId="tpl-versions"
+            />
+          )}
+          {content.isError && <Alert type="warning" showIcon title={errorText(content.error)} />}
+          {body ?? <Spin style={{ alignSelf: 'center', margin: 40 }} />}
+        </div>
+        <PhoneSheet open={historyOpen} onClose={() => setHistoryOpen(false)} title={t('detail.history')} closeLabel={t('phone.close')} testId="tpl-history">
+          <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+            <PhoneList>
+              {(events.data ?? []).map((e) => (
+                <PhoneRow key={e.id} title={t(`detail.events.${e.kind}`, { no: e.version_no, reason: e.reason ?? '' })} sub={<span style={PHONE_NUM}>{formatTime(e.at)}　{by(e)}</span>} />
+              ))}
+            </PhoneList>
+          </div>
+        </PhoneSheet>
+      </AppShell>
+    )
   }
 
   return (
@@ -135,32 +226,19 @@ export function TemplateVersionPage() {
           ))}
         </div>
         {content.isError && <Alert type="warning" showIcon title={errorText(content.error)} />}
-        {shownFor !== version.id || !content.data || (base && !baseContent.data) ? (
-          <Spin style={{ margin: 40 }} />
-        ) : (
-          <VersionBody
-            key={version.id}
-            tpl={tpl}
-            version={version}
-            category={category}
-            content={content.data!}
-            base={base && baseContent.data ? toDraft(baseContent.data, base.element_unit_id) : undefined}
-            baseNo={base?.no}
-            units={units.data}
-            ownPlants={ownPlants}
-            elementOwnPlants={elementOwnPlants}
-            unitsLink={`/admin/template-mgmt?tab=units&template=${tpl.id}`}
-            approves={actsAsAuditAdmin(role.data)}
-            events={events.data ?? []}
-            year={nextYear}
-            plants={using}
-            onVersion={(no) => setNo(String(no))}
-          />
-        )}
+        {body ?? <Spin style={{ margin: 40 }} />}
         <History events={events.data ?? []} />
       </div>
     </AppShell>
   )
+}
+
+const LIBRARY = '/admin/template-mgmt?tab=library'
+
+/** What the phone's top bar can ask of the version on screen: 刪除這一版 and 匯出空白表單 live in VersionBody. */
+interface BodyActions {
+  remove: () => void
+  blank: () => void
 }
 
 function VersionCard({ v, current, onClick }: { v: VersionRow; current: boolean; onClick: () => void }) {
@@ -206,6 +284,8 @@ interface BodyProps {
   /** The plants whose 範本選用 for the next launch is this template: the ones a 空白表單 can be made for. */
   plants: Plant[]
   onVersion: (no: number) => void
+  /** Set while drawing, for the phone's top bar. */
+  actionsRef?: MutableRefObject<BodyActions | null>
 }
 
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string; stale: boolean }
@@ -215,8 +295,9 @@ type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { k
  * While 編修中 and editable the content is a form that saves itself shortly after each change, one save at a time, each
  * sending the updated_at it last got back (the database refuses a stale one).
  */
-function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, year, plants, onVersion }: BodyProps) {
+function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, year, plants, onVersion, actionsRef }: BodyProps) {
   const { t } = useTranslation('tplmgmt')
+  const phone = usePhone()
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
   const writes = useTemplateVersionWrites()
@@ -356,6 +437,161 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
   }
   const tone = INK[STATUS_INK[version.status]]
   const who = useWho()
+  // Only while this version is on screen: after switching versions the ⋯ must not act on the one before.
+  useEffect(() => {
+    if (!actionsRef) return
+    actionsRef.current = { remove, blank: () => setBlankForm(true) }
+    return () => {
+      actionsRef.current = null
+    }
+  })
+  const bannerText = t(editing && !editable ? 'detail.banner.editingReadOnly' : `detail.banner.${version.status}`, { no: version.no })
+  const saveFailed = save.kind === 'failed' && (
+    <Alert type="error" showIcon title={t('detail.saveFailed', { error: save.message })} action={save.stale ? <Button size="small" onClick={() => window.location.reload()}>{t('detail.reload')}</Button> : undefined} />
+  )
+  const removedNote = base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
+    <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
+  ) : null
+  const questions = (
+    <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} baseNo={baseNo} change={change} setPoint={setPoint} />
+  )
+  const dialogs = (
+    <>
+      {rejecting && <RejectDialog version={version} onClose={() => setRejecting(false)} />}
+      {copying && <CopyDialog tpl={tpl} source={version} onClose={() => setCopying(false)} onCopied={onVersion} />}
+      {blankForm && year !== null && (
+        <BlankFormDialog
+          request={{ template: tpl, category, versionId: version.id, elementUnitId: draft.elementUnitId, year, plants }}
+          versionNo={version.no}
+          ownCodes={new Set([...draft.sections.flatMap((s) => s.points.flatMap(ownPlants)), ...elementOwn])}
+          // What is on screen while 編修中 is saved first, so the file is what the page shows.
+          beforeExport={editable ? flush : undefined}
+          onClose={() => setBlankForm(false)}
+        />
+      )}
+    </>
+  )
+
+  // A phone (mockup 22): one card with the version's state, its facts and the two things done most, then the questions.
+  if (phone) {
+    const eff = effectiveVersion(tpl)
+    const approving = version.status === 'pending' && approves
+    const copies = (version.status === 'effective' || version.status === 'retired') && tpl.editable
+    const date =
+      version.status === 'effective' && version.approved_at ? t('detail.approved', { date: formatDate(version.approved_at) })
+      : version.status === 'pending' && version.submitted_at ? t('detail.submitted', { date: formatDate(version.submitted_at) })
+      : version.status === 'retired' && version.retired_at ? t('detail.retired', { date: formatDate(version.retired_at) })
+      : t('detail.created', { date: formatDate(version.created_at) })
+    const wide: CSSProperties = { ...PHONE_BUTTON, flex: 2, minWidth: 0 }
+    const side: CSSProperties = { ...PHONE_BUTTON, flex: 1, minWidth: 0 }
+    const unitName = units.find((u) => u.id === draft.elementUnitId)?.name
+    return (
+      <>
+        <PhoneCard gap={12} testId="tpl-version-card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <PhoneChip tone="purple">{t('versionNo', { no: version.no })}</PhoneChip>
+            <TplStatusChip status={version.status} />
+            <span style={{ flex: 1 }} />
+            <span style={{ ...PHONE_SUB, ...PHONE_NUM }}>{date}</span>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <TplFact label={t('detail.category')}>
+              <span style={{ flex: 1, minWidth: 0 }}>{categoryLabel(t, category)}</span>
+            </TplFact>
+            <TplFact label={t('phone.version.plants')} top>
+              <span style={{ flex: 1, minWidth: 0 }} data-testid="tpl-chosen-by">
+                {plants.length === 0 ? t('detail.noPlants') : plants.length === 1 ? plantCodeName(plants[0]!.factory_code, plants[0]!.name) : plants.map((p) => plantShort(p.factory_code, p.name)).join('、')}
+                {year !== null && <span style={{ ...PHONE_SUB, display: 'block' }}>{t('phone.version.nextLaunch', { year })}</span>}
+              </span>
+              {year !== null && (
+                <Link to={`/admin/template-mgmt?tab=selection&year=${year}`} style={{ ...TPL_LINK, flex: 'none' }}>
+                  {t('phone.version.goSelect')}
+                </Link>
+              )}
+            </TplFact>
+            {version.id !== eff?.id && (
+              <TplFact label={t('detail.launchUses')}>
+                <span>{eff ? t('versionNo', { no: eff.no }) : t('detail.noEffective')}</span>
+              </TplFact>
+            )}
+            <TplFact label={t('detail.elementUnit')} top testId={perPoint ? undefined : 'tpl-element-unit'}>
+              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {perPoint ? (
+                  <span>{t('phone.version.perPoint')}</span>
+                ) : editable ? (
+                  <Select<string>
+                    size="large"
+                    value={draft.elementUnitId ?? undefined}
+                    placeholder={t('detail.pickUnit')}
+                    status={draft.elementUnitId ? undefined : 'warning'}
+                    style={{ width: '100%' }}
+                    onChange={(value) => change((d) => ({ ...d, elementUnitId: value }))}
+                    options={elementUnitOptions(units)}
+                    data-testid="tpl-element-unit-select"
+                  />
+                ) : (
+                  <span>{unitName ? t('phone.version.wholeUnit', { unit: unitName }) : t('detail.elementUnitNone')}</span>
+                )}
+                {elementOwn.length > 0 && (
+                  <Link to={unitsLink} style={TPL_LINK} data-testid="tpl-own-note">
+                    {t('detail.ownPlants', { codes: elementOwn.join('、') })}
+                  </Link>
+                )}
+                {diff?.elementUnit && <span><DiffTag kind="units" no={version.no} /></span>}
+              </span>
+            </TplFact>
+            {version.note && (
+              <TplFact label={t('detail.copyNote')} top>
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{version.note}</span>
+              </TplFact>
+            )}
+          </div>
+          <div style={PHONE_SUB}>
+            {t('detail.createdBy', { by: who(version.created_by, version.created_by_name), date: formatDate(version.created_at) })}
+            <span style={{ display: 'block' }}>
+              {t('phone.version.modified')} <LastModifiedLine row={version} />
+              {editable && <SaveIndicator state={save} />}
+            </span>
+          </div>
+          <PhoneNote testId="tpl-banner">{bannerText}</PhoneNote>
+          {rejectedNow && lastReject && (
+            <PhoneNote tone="orange" testId="tpl-rejected-note">
+              {t('detail.rejectedNote', { reason: lastReject.reason, by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })}
+            </PhoneNote>
+          )}
+          <div style={{ display: 'flex', gap: 8 }}>
+            {editable && (
+              <Button type="primary" style={wide} onClick={() => void submit()} loading={writes.submit.isPending} data-testid="tpl-submit">
+                {t('detail.submit')}
+              </Button>
+            )}
+            {approving && (
+              <>
+                <Button type="primary" style={wide} onClick={approve} data-testid="tpl-approve">{t('detail.approve')}</Button>
+                <Button style={side} onClick={() => setRejecting(true)} data-testid="tpl-reject">{t('detail.reject')}</Button>
+              </>
+            )}
+            {copies && (
+              <Button type="primary" style={wide} disabled={!!open} onClick={() => setCopying(true)} data-testid="tpl-copy">
+                {t('detail.copy', { no: nextVersionNo(tpl) })}
+              </Button>
+            )}
+            {!approving && (
+              <Button style={editable || copies ? side : wide} icon={<DownloadOutlined />} disabled={noBlankForm} onClick={() => setBlankForm(true)} data-testid="tpl-blank-form">
+                {t('phone.version.blank')}
+              </Button>
+            )}
+          </div>
+          {copies && open && <div style={PHONE_SUB}>{t('detail.copyBlocked')}</div>}
+          {!approving && year !== null && plants.length === 0 && <div style={PHONE_SUB}>{t('detail.blank.noPlants')}</div>}
+        </PhoneCard>
+        {saveFailed}
+        {questions}
+        {removedNote}
+        {dialogs}
+      </>
+    )
+  }
 
   return (
     <>
@@ -370,7 +606,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
         >
           <Flex align="center" gap={10}>
             <StatusTag status={version.status} />
-            <span>{t(editing && !editable ? 'detail.banner.editingReadOnly' : `detail.banner.${version.status}`, { no: version.no })}</span>
+            <span>{bannerText}</span>
           </Flex>
           {actions.length > 0 && <Flex gap={8}>{actions}</Flex>}
         </Flex>
@@ -391,9 +627,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           {editable && <SaveIndicator state={save} />}
         </span>
       </Flex>
-      {save.kind === 'failed' && (
-        <Alert type="error" showIcon title={t('detail.saveFailed', { error: save.message })} action={save.stale ? <Button size="small" onClick={() => window.location.reload()}>{t('detail.reload')}</Button> : undefined} />
-      )}
+      {saveFailed}
       {!perPoint && (
         <Flex align="center" gap={12} wrap style={{ padding: '10px 14px', border: `1px solid ${palette.border}`, borderRadius: palette.radiusLG, background: palette.surface }} data-testid="tpl-element-unit">
           <b style={{ color: palette.textSecondary }}>{t('detail.elementUnit')}</b>
@@ -421,22 +655,9 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
         </Flex>
       )}
-      <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} baseNo={baseNo} change={change} setPoint={setPoint} />
-      {base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
-        <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
-      ) : null}
-      {rejecting && <RejectDialog version={version} onClose={() => setRejecting(false)} />}
-      {copying && <CopyDialog tpl={tpl} source={version} onClose={() => setCopying(false)} onCopied={onVersion} />}
-      {blankForm && year !== null && (
-        <BlankFormDialog
-          request={{ template: tpl, category, versionId: version.id, elementUnitId: draft.elementUnitId, year, plants }}
-          versionNo={version.no}
-          ownCodes={new Set([...draft.sections.flatMap((s) => s.points.flatMap(ownPlants)), ...elementOwn])}
-          // What is on screen while 編修中 is saved first, so the file is what the page shows.
-          beforeExport={editable ? flush : undefined}
-          onClose={() => setBlankForm(false)}
-        />
-      )}
+      {questions}
+      {removedNote}
+      {dialogs}
     </>
   )
 }
@@ -578,6 +799,10 @@ interface ContentProps {
 
 function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, baseNo, change, setPoint }: ContentProps) {
   const { t } = useTranslation('tplmgmt')
+  const phone = usePhone()
+  // 「找題目」 on a phone: the words looked for, while its box is open.
+  const [finding, setFinding] = useState(false)
+  const [query, setQuery] = useState('')
   const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
   const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
   // The plants that use other units for a 控制要點 (Q160 (4)): changed on the 自評單位 tab. Shown while the 預設單位
@@ -602,6 +827,255 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
   // From the draft as it is when the change lands, not as this render saw it: two quick clicks both count.
   const setPoints = (key: string, update: (points: DraftPoint[]) => DraftPoint[]) =>
     change((d) => ({ ...d, sections: d.sections.map((x) => (x.key === key ? { ...x, points: update(x.points) } : x)) }))
+
+  if (phone) {
+    const total = draft.sections.reduce((n, x) => n + x.points.length, 0)
+    const q = editable ? '' : query.trim().toLowerCase()
+    const ownLink = (p: DraftPoint) => {
+      const codes = ownPlants(p)
+      return codes.length > 0 ? (
+        <Link to={unitsLink} style={TPL_LINK} data-testid="tpl-own-note">
+          {t('detail.ownPlants', { codes: codes.join('、') })}
+        </Link>
+      ) : null
+    }
+    const tags = (kinds: readonly (PointChange | SectionChange)[]) =>
+      kinds.length > 0 && (
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+          {kinds.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+        </span>
+      )
+    const gone = (p: DraftPoint, level: number) => (
+      <TplOutlinePoint key={p.key} level={level} no="—">
+        <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{p.text}</span>
+        <span><DiffTag kind="removed" no={no} /></span>
+      </TplOutlinePoint>
+    )
+    const blocks = cards.map((card) => {
+      const numbers = pointNumbers(card, (x) => x.points.map((p) => ({ id: p.key, code: p.code })))
+      const places = pointNumbers(card, (x) => x.points.map((p) => ({ id: p.key, code: null })))
+      const headMatches = (x: DraftSection) => sectionLabel(x).toLowerCase().includes(q)
+      const pointMatches = (p: DraftPoint) => p.text.toLowerCase().includes(q) || (numbers.get(p.key) ?? '').toLowerCase().includes(q)
+      // A 章節 stays while it, or anything under it, has what is looked for: the upper headings say where a question is.
+      const partShown = (at: number) => {
+        if (!q) return true
+        for (let k = at; k < card.parts.length && (k === at || card.parts[k]!.level > card.parts[at]!.level); k++) {
+          const x = card.parts[k]!.section
+          if (headMatches(x) || x.points.some(pointMatches)) return true
+        }
+        return false
+      }
+      if (!card.parts.some((_, at) => partShown(at))) return null
+      return (
+        <PhoneCard key={card.parts[0]!.section.key} gap={editable ? 14 : 12} testId="tpl-card">
+          {card.parts.map(({ section: s, level }, at) => {
+            if (!partShown(at)) return null
+            const nameBefore = diff?.nameBefore.get(s.key)
+            const namePieces = nameBefore === undefined ? undefined : textDiff(nameBefore, s.name)
+            const sChanges = (diff?.sections.get(s.key) ?? []).filter((c) => !(c === 'renamed' && namePieces))
+            const nameLine = namePieces && <span style={{ display: 'block' }}><BeforeLine label={t('detail.diff.nameBefore', { no: baseNo })} pieces={namePieces} /></span>
+            const shownPoints = !q || headMatches(s) ? s.points : s.points.filter(pointMatches)
+            return (
+              <Fragment key={s.key}>
+                {editable ? (
+                  <div
+                    style={{ display: 'flex', flexDirection: 'column', gap: 8, ...(at > 0 ? { paddingTop: 14, borderTop: `1px solid ${palette.border}` } : {}) }}
+                    data-testid="tpl-section"
+                    data-level={level}
+                  >
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Select<number>
+                        size="large"
+                        value={level}
+                        style={{ width: 104, flex: 'none' }}
+                        onChange={(value) => change((d) => ({ ...d, sections: setSectionLevel(d.sections, s.key, value) }))}
+                        options={(choices?.get(s.key) ?? [1]).map((l) => ({ value: l, label: t(`detail.levels.${l}`) }))}
+                        aria-label={t('detail.level')}
+                        data-testid="tpl-section-level"
+                      />
+                      <Input
+                        size="large"
+                        value={s.code ?? ''}
+                        placeholder={t('detail.code')}
+                        aria-label={`${s.name} ${t('detail.code')}`}
+                        style={{ flex: 1, minWidth: 0 }}
+                        onChange={(e) => setSection(s.key, { code: e.target.value || null })}
+                        data-testid="tpl-section-code"
+                      />
+                    </div>
+                    <Input
+                      size="large"
+                      value={s.name}
+                      placeholder={t('detail.sectionPlaceholder')}
+                      aria-label={t('detail.sectionPlaceholder')}
+                      style={{ fontWeight: 600 }}
+                      status={s.name.trim() ? undefined : 'warning'}
+                      onChange={(e) => setSection(s.key, { name: e.target.value })}
+                      data-testid="tpl-section-name"
+                    />
+                    {tags(sChanges)}
+                    {nameLine}
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Button style={{ flex: 1, minWidth: 0, height: 36 }} onClick={() => setPoints(s.key, (points) => [...points, newPoint()])} data-testid="tpl-add-point">
+                        {t('detail.addPoint')}
+                      </Button>
+                      <Button danger style={{ height: 36 }} onClick={() => change((d) => ({ ...d, sections: removeSection(d.sections, s.key) }))}>
+                        {t('detail.deleteSection')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <TplOutlineHead level={level} code={s.code} testId="tpl-section">
+                    {namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name}
+                    {tags(sChanges)}
+                    {nameLine}
+                  </TplOutlineHead>
+                )}
+                {shownPoints.map((p) => {
+                  const textBefore = diff?.textBefore.get(p.key)
+                  const textPieces = textBefore === undefined ? undefined : textDiff(textBefore, p.text)
+                  const pChanges = (diff?.points.get(p.key) ?? []).filter((c) => !(c === 'text' && textPieces))
+                  const before = textPieces && <span style={{ display: 'block' }}><BeforeLine label={t('detail.diff.before', { no: baseNo })} pieces={textPieces} /></span>
+                  const place = places.get(p.key)!
+                  if (editable) {
+                    return (
+                      <div key={p.key} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12, borderTop: `1px dashed ${palette.border}` }} data-testid="tpl-point">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <Input
+                            size="large"
+                            value={p.code ?? ''}
+                            placeholder={place}
+                            aria-label={`${s.name} ${place} ${t('detail.code')}`}
+                            style={{ width: 112, flex: 'none' }}
+                            onChange={(e) => setPoint(s.key, p.key, { code: e.target.value || null })}
+                            data-testid="tpl-point-code"
+                          />
+                          <Checkbox checked={p.is_reverse} onChange={(e) => setPoint(s.key, p.key, { is_reverse: e.target.checked })}>
+                            {t('detail.reverse')}
+                          </Checkbox>
+                          <span style={{ flex: 1 }} />
+                          <Button danger type="text" style={{ height: 36 }} onClick={() => setPoints(s.key, (points) => points.filter((y) => y.key !== p.key))}>
+                            {t('detail.deletePoint')}
+                          </Button>
+                        </div>
+                        <Input.TextArea
+                          value={p.text}
+                          autoSize={{ minRows: 2, maxRows: 8 }}
+                          placeholder={t('detail.pointPlaceholder')}
+                          aria-label={`${s.name} ${place}`}
+                          status={p.text.trim() ? undefined : 'warning'}
+                          onChange={(e) => setPoint(s.key, p.key, { text: e.target.value })}
+                          data-testid="tpl-point-text"
+                        />
+                        {before}
+                        {perPoint && (
+                          <Select<string[]>
+                            mode="multiple"
+                            size="large"
+                            value={p.unit_ids}
+                            placeholder={t('detail.addUnit')}
+                            status={p.unit_ids.length ? undefined : 'warning'}
+                            style={{ width: '100%' }}
+                            // 無自評單位 stands alone (Q166): picking it, or another unit beside it, keeps only the newer.
+                            onChange={(ids) => setPoint(s.key, p.key, { unit_ids: pickUnits(p.unit_ids, ids, noUnitId(units)) })}
+                            options={units.map((u) => ({ value: u.id, label: u.name }))}
+                            optionFilterProp="label"
+                            aria-label={t('detail.addUnit')}
+                            data-testid="tpl-point-units"
+                          />
+                        )}
+                        {perPoint && ownLink(p)}
+                        {tags(pChanges)}
+                      </div>
+                    )
+                  }
+                  return (
+                    <TplOutlinePoint key={p.key} level={level} no={<span data-testid="tpl-point-no">{numbers.get(p.key)}</span>} testId="tpl-point">
+                      <span style={TPL_POINT_TEXT}>{textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text}</span>
+                      {before}
+                      {(pChanges.length > 0 || p.is_reverse) && (
+                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                          {p.is_reverse && <PhoneChip tone="orange">{t('detail.reverse')}</PhoneChip>}
+                          {pChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
+                        </span>
+                      )}
+                      {perPoint && (
+                        <span style={{ ...PHONE_SUB, display: 'flex', flexWrap: 'wrap', gap: '2px 8px' }} data-testid="tpl-point-unit-names">
+                          <span>{p.unit_ids.map(unitName).join('、')}</span>
+                          {ownLink(p)}
+                        </span>
+                      )}
+                    </TplOutlinePoint>
+                  )
+                })}
+                {diff?.removedPoints.get(s.key)?.map((p) => gone(p, level))}
+                {s.points.length === 0 && !editable && !headsSubsections(card, at) && <span style={{ ...PHONE_SUB, paddingInlineStart: level * 14 }}>{t('detail.emptySection')}</span>}
+              </Fragment>
+            )
+          })}
+        </PhoneCard>
+      )
+    })
+    return (
+      <div style={TPL_SCREEN} data-testid="tpl-content">
+        <PhoneSection
+          testId="tpl-question-count"
+          extra={
+            !editable && total > 0 && (
+              <button
+                type="button"
+                style={{ ...TPL_TEXT_BUTTON, display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 32, fontSize: textSize(12) }}
+                aria-expanded={finding}
+                onClick={() => {
+                  setFinding(!finding)
+                  setQuery('')
+                }}
+                data-testid="tpl-find"
+              >
+                <SearchOutlined />
+                {t('phone.version.find')}
+              </button>
+            )
+          }
+        >
+          {t('phone.version.questions', { count: total })}
+        </PhoneSection>
+        {finding && !editable && (
+          <Input
+            allowClear
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            prefix={<SearchOutlined />}
+            placeholder={t('phone.version.findPlaceholder')}
+            aria-label={t('phone.version.findPlaceholder')}
+            style={{ height: PHONE_UI.controlHeight, borderRadius: PHONE_UI.controlRadius }}
+            data-testid="tpl-find-input"
+          />
+        )}
+        {editable && <div style={PHONE_SUB}>{t('detail.outlineHint')}</div>}
+        {blocks}
+        {q && blocks.every((b) => b === null) && <PhoneNote testId="tpl-find-none">{t('phone.version.findNone')}</PhoneNote>}
+        {diff?.removedSections.map((x) => (
+          <PhoneCard key={x.key} kind="muted" gap={12}>
+            <TplOutlineHead level={1} code={x.code}>
+              <span style={{ textDecoration: 'line-through' }}>{x.name}</span> <DiffTag kind="removedSection" no={no} />
+            </TplOutlineHead>
+            {x.points.map((p) => (
+              <TplOutlinePoint key={p.key} level={1} no="—">
+                <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{p.text}</span>
+              </TplOutlinePoint>
+            ))}
+          </PhoneCard>
+        ))}
+        {editable && (
+          <Button style={PHONE_BUTTON} onClick={() => change((d) => ({ ...d, sections: [...d.sections, newSection(d.sections.length)] }))} data-testid="tpl-add-section">
+            {t('detail.addSection')}
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <Flex vertical gap={12} data-testid="tpl-content">

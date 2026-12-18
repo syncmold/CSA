@@ -250,7 +250,11 @@
     "emptySection": "這個章節沒有控制要點",
     "level": "層級",
     "code": "題號",
-    "levels": { "1": "第 1 層", "2": "第 2 層", "3": "第 3 層" },
+    "levels": {
+      "1": "第 1 層",
+      "2": "第 2 層",
+      "3": "第 3 層"
+    },
     "outlineHint": "第 1 層是一張卡片，第 2、3 層是卡片裡的分段，每個章節最多比前一個深一層。題號照原檔填寫，留白由系統在卡片裡依序編號。只當標題、自己沒有題目的章節，把它底下空白的控制要點刪掉。",
     "emptyVersion": "這一版還沒有內容",
     "removedNote": "刪除線的是第 {{no}} 版有、這一版拿掉的，只是標出差異；發起時不會出現。",
@@ -335,5 +339,57 @@
     "not_element": "控制作業的範本要逐個控制要點指定自評單位。",
     "no_unit_alone": "「無自評單位」只能單獨掛，同一個控制要點不能再有其他自評單位。",
     "no_unit_element": "要素類範本整份一個自評單位，不能選「無自評單位」；整份都不用答時，請在範本選用取消這份範本。"
+  },
+  "phone": {
+    "close": "關閉",
+    "more": "更多",
+    "backToLibrary": "回範本版本庫",
+    "backToUnits": "回自評單位",
+    "selection": {
+      "launched": "已發起 {{count}} 張",
+      "more": "再看 {{count}} 個評估類別",
+      "sameTint": "同一個底色＝同一份自評範本",
+      "readOnly": "你不能改這個廠區的範本選用",
+      "nextLaunch": "下次發起"
+    },
+    "library": {
+      "search": "搜尋代號或名稱",
+      "usedBy": "選用 {{count}} 廠",
+      "usedByNamed": "選用 {{count}} 廠・{{codes}}",
+      "launchUses": "發起時用第 {{no}} 版",
+      "none": "沒有符合的範本"
+    },
+    "units": {
+      "hint": "改單位不會動到範本，立刻生效",
+      "defaultTitle": "範本預設單位",
+      "splitBy": "依題目分給這 {{count}} 個單位",
+      "whole": "整份同一個單位；各廠可以另外指定，或改成逐題指定",
+      "plants": "選用的 {{count}} 個廠區",
+      "special": "另外指定 {{count}} 個",
+      "morePlants": "再看 {{count}} 個廠區",
+      "own": "另外指定",
+      "eachPoint": "每題各自指定",
+      "view": "看",
+      "foot": "廠區照下次發起（{{year}} 年度）的範本選用；自評單位不分年度",
+      "compareHint": "只寫出和預設單位不同的格子；「·」＝同預設。表格可以左右、上下滑動",
+      "pointTitle": "第 {{no}} 題的自評單位",
+      "wholeUnit": "整份的單位",
+      "bulkHint": "勾選題目，一次套用同一個單位",
+      "bulkOpen": "選要套用的單位"
+    },
+    "version": {
+      "plants": "選用廠區",
+      "nextLaunch": "下次發起（{{year}} 年度）",
+      "goSelect": "去指定 ›",
+      "perPoint": "每題各自指定（寫在題目下面）",
+      "wholeUnit": "{{unit}}（整份同一個單位）",
+      "blank": "空白表單",
+      "modified": "最後修改",
+      "plantUnits": "各廠自評單位",
+      "questions": "題目　共 {{count}} 題",
+      "find": "找題目",
+      "findPlaceholder": "輸入題號或題目裡的字",
+      "findNone": "沒有符合的題目"
+    }
   }
 }

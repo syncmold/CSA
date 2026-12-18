@@ -43,5 +43,14 @@
   "collapseAll": "Collapse all",
   "closedOn": "Closed {{date}}",
   "empty": "No assessments you can see yet",
-  "emptyFiltered": "No assessments match these filters"
+  "emptyFiltered": "No assessments match these filters",
+  "phone": {
+    "search": "Search templates",
+    "closeSearch": "Close search",
+    "yearTitle": "{{year}}",
+    "count_one": "{{count}} assessment",
+    "count_other": "{{count}} assessments",
+    "closedOn": "Closed {{date}}",
+    "more": "{{count}} more"
+  }
 }

@@ -1,6 +1,7 @@
 import { Alert, Col, Empty, Row, Select, Spin, Typography } from 'antd'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import type { Plant } from '../api/plants'
 import { AppShell } from '../components/AppShell'
 import { EntriesAndBranches } from '../components/AssignmentEntries'
@@ -8,6 +9,11 @@ import { AssignmentSheetActions, importSummaryText, type ImportSummary } from '.
 import { ChoiceBar } from '../components/ChoiceBar'
 import { Field } from '../components/Field'
 import { PageHeader } from '../components/PageHeader'
+import { phoneCard } from '../components/phone/kit'
+import { ISSUED_FORM_PARAM, SignoffIssuedPhone } from '../components/phone/SignoffIssuedPhone'
+import { SignoffListPhone, SignoffPlantHeading, SignoffPlantStrip, useSignoffFolds } from '../components/phone/SignoffListPhone'
+import { choiceGroup, sheetMenu, SignoffBar, SignoffBarHost, useSignoffBarHost, useSignoffLink, type SheetRun } from '../components/phone/SignoffPhoneBar'
+import type { SignoffNav } from '../components/phone/SignoffRoutePhone'
 import { HEAD_HEIGHT, plantText } from '../components/signoff/layout'
 import { PlantYearNote } from '../components/signoff/PlantYearNote'
 import { NoRoutePanel, RoutePanel } from '../components/signoff/RoutePanel'
@@ -20,6 +26,7 @@ import { OTHER_PLANT, plantLabel } from '../domain/plantChoice'
 import { settingsRows } from '../domain/signoffSettings'
 import { useApprovalRoutes } from '../hooks/useApprovalRoutes'
 import { useAssignablePlants, useAssignmentForms, useAssignmentRoutes } from '../hooks/useAssignment'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useMyAuditRole, useRunsAPlant, useSettingsRights } from '../hooks/useMyAuditRole'
 import { usePlantChoice } from '../hooks/usePlantChoice'
 import { usePlants } from '../hooks/usePlants'
@@ -38,6 +45,9 @@ import { palette, textSize } from '../theme'
  * Q147); the menu and the page show it to them alone. What each may change follows the rules the two old pages had: the
  * route's structure for a 稽核主管, 系統維護員 or the 稽核人員 who runs the plant; its 簽核人 for a 稽核主管, 系統維護員 or the
  * plant's 廠區管理員. The database decides either way (ADR-0001).
+ *
+ * On a phone the two columns are two levels (mockups 17, 18): the plant's list, with the plants as a strip of buttons
+ * above it, and one 自評範本's route, with the way back in the top bar. The 年度 and the 指派表 are under the bar's 「⋯」.
  */
 export function SignoffSettingsPage() {
   const { t } = useTranslation('signoffSettings')
@@ -46,18 +56,23 @@ export function SignoffSettingsPage() {
   // is for, so a 廠區管理員 never sees 「這一頁給…」 first.
   const runsAPlant = useRunsAPlant()
   const decided = readsSettings(role.data) || actsAsAuditAdmin(role.data)
+  const phone = usePhone()
+  // The phone's top bar is the page's, but the level on screen says what is in it (SignoffBar).
+  const bar = useSignoffBarHost(t('title'))
   return (
-    <AppShell>
-      <PageHeader title={t('title')} titleTestId="signoff-title" />
-      {role.isPending || (!decided && runsAPlant.isPending) ? (
-        <Spin />
-      ) : role.isError || (!decided && runsAPlant.isError) ? (
-        <Alert type="warning" showIcon title={errorText(role.error ?? runsAPlant.error)} />
-      ) : decided || runsAPlant.data ? (
-        <SignoffSettings isAuditAdmin={actsAsAuditAdmin(role.data)} readsAllPlants={readsSettings(role.data)} />
-      ) : (
-        <Alert type="info" showIcon title={t('notForYou')} data-testid="signoff-not-for-you" />
-      )}
+    <AppShell phoneBar={phone ? bar.phoneBar : undefined}>
+      {!phone && <PageHeader title={t('title')} titleTestId="signoff-title" />}
+      <SignoffBarHost value={bar.host}>
+        {role.isPending || (!decided && runsAPlant.isPending) ? (
+          <Spin />
+        ) : role.isError || (!decided && runsAPlant.isError) ? (
+          <Alert type="warning" showIcon title={errorText(role.error ?? runsAPlant.error)} />
+        ) : decided || runsAPlant.data ? (
+          <SignoffSettings isAuditAdmin={actsAsAuditAdmin(role.data)} readsAllPlants={readsSettings(role.data)} />
+        ) : (
+          <Alert type="info" showIcon title={t('notForYou')} data-testid="signoff-not-for-you" />
+        )}
+      </SignoffBarHost>
     </AppShell>
   )
 }
@@ -91,6 +106,9 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
   const nextYear = useNextLaunchYear()
   const [imported, setImported] = useState<{ at: string; summary: ImportSummary } | null>(null)
   const importedAt = `${plant}:${year}`
+  const phone = usePhone()
+  const [templateParam] = useUrlParam('template')
+  const [formParam] = useUrlParam(ISSUED_FORM_PARAM)
 
   const yearLabel = (y: AssignmentYear) => {
     if (y === 'next') return t('nextYear', { year: nextYear })
@@ -100,6 +118,94 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
 
   if (plants.isError) return <Alert type="warning" showIcon title={errorText(plants.error)} />
   if (!chosen || nextYear === null) return plants.isSuccess && !options.length ? <Empty description={t('noPlants')} /> : <Spin />
+
+  const importedNote = imported?.at === importedAt && (
+    <Alert
+      type="success"
+      showIcon
+      closable={{ onClose: () => setImported(null) }}
+      title={importSummaryText(tAssign, imported.summary, chosen.factory_code)}
+      data-testid="signoff-imported"
+    />
+  )
+
+  if (phone) {
+    // The plants and the 年度 belong to the list; a 自評範本's route or a 自評表 is a level of its own.
+    const atList = next ? !templateParam : !yearForms.some((f) => f.id === formParam)
+    const strip = options.length > 1 && (
+      <SignoffPlantStrip
+        options={options}
+        value={chosen.factory_code}
+        label={t('plant')}
+        onChange={(p) =>
+          choosePlant(p, (params) => {
+            params.delete('year')
+            params.delete('template')
+            params.delete(ISSUED_FORM_PARAM)
+          })
+        }
+      />
+    )
+    const yearMenu = choiceGroup(
+      t('year'),
+      (['next', ...years] as AssignmentYear[]).map((y) => ({ key: y, label: yearLabel(y), testId: `signoff-year-${y}` })),
+      year,
+      (y) => setYearParam(y === 'next' ? null : String(y)),
+    )
+    const listBar = (sheet?: SheetRun) => (
+      <SignoffBar title={t('title')} subtitle={yearLabel(year)} menu={[...yearMenu, ...sheetMenu(tAssign, sheet)]} menuLabel={t('phone.more')} />
+    )
+    const named = options.length <= 1
+    return (
+      <>
+        {atList && strip}
+        {atList && importedNote}
+        {forms.isError ? (
+          <Alert type="warning" showIcon title={errorText(forms.error)} />
+        ) : typeof asked === 'number' && forms.isPending ? (
+          <Spin />
+        ) : next ? (
+          <NextSettings
+            key={chosen.id}
+            plant={chosen}
+            canPick={canPick}
+            sheetYear={nextYear}
+            onImported={(summary) => setImported({ at: importedAt, summary })}
+            phoneList={{ bar: listBar, strip, named }}
+          />
+        ) : (
+          <SignoffIssuedPhone
+            key={`${chosen.id}:${year}`}
+            plantLabel={plantText(chosen)}
+            named={named}
+            factoryCode={chosen.factory_code}
+            year={year}
+            entries={yearForms.map((f) => formEntry(f, tAssign('open')))}
+            canChange={isAuditAdmin}
+            lead={t('leadIssued')}
+            note={
+              chosen.factory_code === OTHER_PLANT && (
+                <div style={phoneCard()}>
+                  <PlantYearNote key={`${chosen.id}:${year}`} plant={chosen} year={year} inCard />
+                </div>
+              )
+            }
+            listBar={listBar}
+            sheet={
+              yearForms.length > 0
+                ? {
+                    plant: { factoryCode: chosen.factory_code, plantName: chosen.name, next: false, year },
+                    entries: yearForms.map(formSheetEntry),
+                    canImport: isAuditAdmin,
+                    onImported: (summary) => setImported({ at: importedAt, summary }),
+                  }
+                : null
+            }
+          />
+        )}
+      </>
+    )
+  }
 
   return (
     <>
@@ -144,15 +250,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
           />
         </Field>
       </ChoiceBar>
-      {imported?.at === importedAt && (
-        <Alert
-          type="success"
-          showIcon
-          closable={{ onClose: () => setImported(null) }}
-          title={importSummaryText(tAssign, imported.summary, chosen.factory_code)}
-          data-testid="signoff-imported"
-        />
-      )}
+      {importedNote}
       {forms.isError ? (
         <Alert type="warning" showIcon title={errorText(forms.error)} />
       ) : typeof asked === 'number' && forms.isPending ? (
@@ -199,8 +297,24 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
  *
  * A 廠區管理員 reads only the 自評範本 that have a route on their plant (plant_next_templates), so their list leaves out
  * the ones still without a route: those are the 稽核室's to make.
+ *
+ * On a phone (`phoneList`) the list is the level and a chosen 自評範本 the next one: the list's top bar comes from the page
+ * (`bar`, handed the 指派表's 下載／匯入 for its 「⋯」), and the plants' strip only when the address names a 自評範本 this
+ * plant does not list (the page shows the strip itself otherwise).
  */
-function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant; canPick: boolean; sheetYear: number; onImported: (summary: ImportSummary) => void }) {
+function NextSettings({
+  plant,
+  canPick,
+  sheetYear,
+  onImported,
+  phoneList,
+}: {
+  plant: Plant
+  canPick: boolean
+  sheetYear: number
+  onImported: (summary: ImportSummary) => void
+  phoneList?: { bar: (sheet?: SheetRun) => ReactNode; strip: ReactNode; named: boolean }
+}) {
   const { t } = useTranslation('signoffSettings')
   const rights = useSettingsRights()
   const templates = usePlantNextTemplates(plant.id)
@@ -212,6 +326,10 @@ function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant;
   const [createdFor, setCreatedFor] = useState<string | null>(null)
   const chosen = rows.find((r) => r.template.id === chosenId)
   const canEdit = rights.canEditRoute(plant.id)
+  const phone = usePhone()
+  const folds = useSignoffFolds(rows)
+  const link = useSignoffLink()
+  const navigate = useNavigate()
 
   if (templates.isError || routes.isError) return <Alert type="warning" showIcon title={errorText(templates.error ?? routes.error)} />
   if (templates.isPending || routes.isPending) {
@@ -238,6 +356,65 @@ function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant;
     />
   )
   const label = plantText(plant)
+  // A 廠區管理員 reads only the 自評範本 that have a route (plant_next_templates): an empty list is the 稽核室's to fill.
+  const emptyText = t(readsSettings(rights.role) ? 'noTemplates' : 'noRoutes', { plant: label })
+
+  if (phone && phoneList) {
+    const toTemplate = (id: string | null) => link((params) => (id ? params.set('template', id) : params.delete('template')))
+    if (chosen) {
+      // 下一份待指派: the next one after this in the list's order, from the top again at its end.
+      const todo = rows.filter((r) => r.state.kind === 'assign' && r !== chosen)
+      const following = todo.find((r) => rows.indexOf(r) > rows.indexOf(chosen)) ?? todo[0]
+      const nav: SignoffNav = { backTo: toTemplate(null), next: following ? { code: following.template.code, to: toTemplate(following.template.id) } : null }
+      return chosen.route ? (
+        <RoutePanel
+          key={chosen.route.id}
+          row={chosen}
+          routeId={chosen.route.id}
+          plant={plant}
+          canPick={canPick}
+          canEdit={canEdit}
+          startEditing={createdFor === chosen.template.id}
+          sheetActions={null}
+          phoneNav={nav}
+        />
+      ) : (
+        <NoRoutePanel row={chosen} plant={plant} hasRows canCreate={canEdit} onCreated={() => setCreatedFor(chosenId)} sheetActions={null} phoneNav={nav} />
+      )
+    }
+    return (
+      <>
+        {sheetRoutes.data && sheetRoutes.data.length > 0 ? (
+          <AssignmentSheetActions
+            plant={{ factoryCode: plant.factory_code, plantName: plant.name, next: true, year: sheetYear }}
+            entries={sheetRoutes.data.map(routeSheetEntry)}
+            canImport={canPick}
+            onImported={onImported}
+            trigger={phoneList.bar}
+          />
+        ) : (
+          phoneList.bar()
+        )}
+        {chosenId && phoneList.strip}
+        <SignoffPlantHeading plant={label} count={t('phone.count', { count: rows.length })} named={phoneList.named} />
+        {/* 其他廠區: which 境外公司 the 年度 about to be launched covers. */}
+        {plant.factory_code === OTHER_PLANT && (
+          <div style={phoneCard()}>
+            <PlantYearNote key={sheetYear} plant={plant} year={sheetYear} inCard />
+          </div>
+        )}
+        <SignoffListPhone
+          rows={rows}
+          emptyText={emptyText}
+          folds={folds}
+          onOpen={(id) => {
+            setCreatedFor(null)
+            void navigate(toTemplate(id))
+          }}
+        />
+      </>
+    )
+  }
 
   return (
     <Row gutter={[14, 14]} align="top">
@@ -246,8 +423,7 @@ function NextSettings({ plant, canPick, sheetYear, onImported }: { plant: Plant;
           title={t('listTitle', { plant: label, count: rows.length })}
           // 其他廠區: which 境外公司 the 年度 about to be launched covers.
           note={plant.factory_code === OTHER_PLANT && <PlantYearNote key={sheetYear} plant={plant} year={sheetYear} />}
-          // A 廠區管理員 reads only the 自評範本 that have a route (plant_next_templates): an empty list is the 稽核室's to fill.
-          emptyText={t(readsSettings(rights.role) ? 'noTemplates' : 'noRoutes', { plant: label })}
+          emptyText={emptyText}
           rows={rows}
           chosenId={chosenId}
           onChoose={choose}

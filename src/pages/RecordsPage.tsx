@@ -14,6 +14,8 @@ import { ExportPdfButton } from '../components/ExportPdfButton'
 import { Field } from '../components/Field'
 import { InkDot } from '../components/InkDot'
 import { PageHeader } from '../components/PageHeader'
+import { ICON_BUTTON, PHONE_UI } from '../components/phone/kit'
+import { RecordsPhoneList, RecordsPhoneTop } from '../components/phone/RecordsPhone'
 import { NO_WRAP } from '../components/tableColumns'
 import { errorText } from '../domain/errors'
 import {
@@ -21,13 +23,11 @@ import {
   type PlantGroup, type RecordFilter, type RecordStatusTab, type StatusTally, type YearGroup,
 } from '../domain/records'
 import { plantOptionLabel, plantOptions, taipeiDate } from '../domain/tracking'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { usePhone } from '../hooks/useMediaQuery'
 import { usePlants } from '../hooks/usePlants'
 import { useAssessmentRecords, useRecordScope } from '../hooks/useRecords'
 import { CARD_BODY_STYLE, CARD_STYLE, INK, palette, textSize } from '../theme'
 
-/** Below this the list turns into cards and the filters into two rows (Q124 (2)). */
-const PHONE = '(max-width: 767px)'
 /** The plants the label names one by one; more are counted, the names in its tooltip. */
 const NAMED_PLANTS = 3
 /** Right under the tabs the table's header row is square, not rounded (as 首頁's). */
@@ -65,6 +65,8 @@ interface Folding {
  * 狀態 tabs (as 年度發起's, Q120) only narrow what is there. The list runs by 年度, newest first, and within it by 廠區,
  * both folding (使用者 2026-11-11, option 乙, in place of pages of 50): at first only the newest 年度 is open, its 廠區
  * folded; a list narrowed to some 廠區 or 範本 opens in full. Changing a filter or tab starts from that again.
+ * On a phone (mockup 11, 使用者 2026-12-17) the same rows are a row each under their 年度, the 廠區 on the row's second
+ * line; the reach is the top bar's second line, the 範本 search opens from the top bar.
  */
 export function RecordsPage() {
   const { t } = useTranslation('records')
@@ -72,7 +74,9 @@ export function RecordsPage() {
   const { session } = useAuth()
   const records = useAssessmentRecords()
   const scope = useRecordScope(session?.employee.emp_id)
-  const phone = useMediaQuery(PHONE)
+  const phone = usePhone()
+  /** On a phone the 範本 search opens from the top bar's magnifier; a search with words in it stays open. */
+  const [searching, setSearching] = useState(false)
   const [filter, setFilterState] = useState<RecordFilter>(NO_RECORD_FILTER)
   const [tab, setTabState] = useState<RecordStatusTab>('all')
   /** null: as defaultOpenKeys has it, until the first click. */
@@ -109,7 +113,7 @@ export function RecordsPage() {
     <Select
       data-testid="records-year"
       aria-label={t('filters.year')}
-      style={{ width: phone ? '100%' : 120 }}
+      style={phone ? PHONE_CONTROL : { width: 120 }}
       allowClear
       placeholder={t('filters.allYears')}
       value={filter.year ?? undefined}
@@ -121,7 +125,7 @@ export function RecordsPage() {
     <Select
       data-testid="records-plant"
       aria-label={t('filters.plant')}
-      style={phone ? { width: '100%' } : { minWidth: 200 }}
+      style={phone ? PHONE_CONTROL : { minWidth: 200 }}
       mode="multiple"
       maxTagCount={phone ? 'responsive' : undefined}
       allowClear
@@ -136,7 +140,8 @@ export function RecordsPage() {
     <Input
       data-testid="records-template"
       aria-label={t('filters.template')}
-      style={{ width: phone ? '100%' : 240 }}
+      style={phone ? PHONE_CONTROL : { width: 240 }}
+      autoFocus={phone}
       allowClear
       prefix={<SearchOutlined style={MUTED} />}
       placeholder={t(phone ? 'filters.templatePlaceholderPhone' : 'filters.templatePlaceholder')}
@@ -165,10 +170,50 @@ export function RecordsPage() {
   ) : shown.length === 0 ? (
     <Empty description={<span data-testid="records-empty">{t(rows.length ? 'emptyFiltered' : 'empty')}</span>} style={{ marginBlock: 24 }} />
   ) : phone ? (
-    <RecordCards lines={lines} folding={folding} notify={notify} />
+    // A new list (another filter or tab) starts short again.
+    <RecordsPhoneList
+      key={JSON.stringify([filter, tab])}
+      groups={groups}
+      open={open}
+      onToggle={folding.toggle}
+      full={filter.plantIds.length > 0 || filter.template.trim() !== ''}
+      notify={notify}
+    />
   ) : (
     <RecordTable lines={lines} folding={folding} notify={notify} />
   )
+
+  if (phone) {
+    const searchOpen = searching || filter.template !== ''
+    return (
+      <AppShell
+        phoneBar={{
+          title: t('title'),
+          subtitle: scope.data && <ScopeLabel scope={scope.data} rows={rows} plain />,
+          extra: (
+            <button
+              type="button"
+              data-testid="records-search"
+              aria-label={t(searchOpen ? 'phone.closeSearch' : 'phone.search')}
+              aria-expanded={searchOpen}
+              // Closing it clears the words too: a filter one cannot see would hide rows without saying so.
+              onClick={() => {
+                setSearching(!searchOpen)
+                if (searchOpen && filter.template) setFilter({ ...filter, template: '' })
+              }}
+              style={searchOpen ? { ...ICON_BUTTON, color: palette.selectedText, background: palette.selectedBg } : ICON_BUTTON}
+            >
+              <SearchOutlined />
+            </button>
+          ),
+        }}
+      >
+        {notifyHolder}
+        <RecordsPhoneTop search={searchOpen ? template : null} year={year} plant={plant} tab={tab} counts={records.isSuccess ? counts : undefined} onTab={setTab} />
+        {body}
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell>
@@ -183,51 +228,39 @@ export function RecordsPage() {
         subtitle={t('subtitle')}
       />
       <Card style={CARD_STYLE} styles={{ body: CARD_BODY_STYLE }}>
-        {/* On a phone 年度 and 廠區 on one row, 範本 under them, without names: the placeholders say what each is. */}
-        {phone ? (
-          <Flex className="csa-edge-row" vertical gap={8} style={{ paddingBlock: 12 }}>
-            {[[year, plant], [template]].map((pair, i) => (
-              <Flex key={i} gap={8} align="center">
-                {pair.map((control, j) => (
-                  <div key={j} style={{ flex: 1, minWidth: 0 }}>
-                    {control}
-                  </div>
-                ))}
-              </Flex>
-            ))}
-          </Flex>
-        ) : (
-          <Flex className="csa-edge-row" gap="10px 20px" wrap align="center" style={{ paddingBlock: 12, borderBottom: `1px solid ${palette.border}` }}>
-            <Field label={t('filters.year')}>{year}</Field>
-            <Field label={t('filters.plant')}>{plant}</Field>
-            <Field label={t('filters.template')}>{template}</Field>
-          </Flex>
-        )}
+        <Flex className="csa-edge-row" gap="10px 20px" wrap align="center" style={{ paddingBlock: 12, borderBottom: `1px solid ${palette.border}` }}>
+          <Field label={t('filters.year')}>{year}</Field>
+          <Field label={t('filters.plant')}>{plant}</Field>
+          <Field label={t('filters.template')}>{template}</Field>
+        </Flex>
         <EdgeTabs
           data-testid="records-status"
           activeKey={tab}
           onChange={(key) => setTab(key as RecordStatusTab)}
-          extra={!phone && foldAll}
+          extra={foldAll}
           // No count before the list is in: 0 would read as none.
           items={RECORD_STATUS_TABS.map((s) => ({
             key: s,
             label: <TabLabel name={t(`status.${s}`)} count={records.isSuccess ? counts[s] : undefined} testId={`records-tab-${s}`} />,
           }))}
         />
-        {/* On a phone the tabs take the row's whole width, so these go under it. */}
-        {phone && foldAll && (
-          <Flex justify="flex-end" style={{ paddingTop: 8 }}>
-            {foldAll}
-          </Flex>
-        )}
         {body}
       </Card>
     </AppShell>
   )
 }
 
-/** The reach beside the title, in the blue of 範圍受限 (INK.blue): every plant, the plants by name, or one's own. */
-function ScopeLabel({ scope, rows }: { scope: RecordScope; rows: AssessmentRecord[] }) {
+/**
+ * A filter on a phone: its half of the row, as tall as a fingertip. antd keeps a multiple select's content at the top of
+ * a box taller than its own; centred, 廠區 lines up with 年度 beside it.
+ */
+const PHONE_CONTROL = { width: '100%', height: PHONE_UI.controlHeight, alignItems: 'center' } as const
+
+/**
+ * The reach beside the title, in the blue of 範圍受限 (INK.blue): every plant, the plants by name, or one's own. `plain`:
+ * the same words alone, the second line of a phone's top bar.
+ */
+function ScopeLabel({ scope, rows, plain }: { scope: RecordScope; rows: AssessmentRecord[]; plain?: boolean }) {
   const { t } = useTranslation('records')
   const plants = usePlants()
   const reach = recordReach(scope, plants.data ?? [], rows)
@@ -244,6 +277,7 @@ function ScopeLabel({ scope, rows }: { scope: RecordScope; rows: AssessmentRecor
     if (names.length > NAMED_PLANTS) tooltipNames = names.join(t('scope.separator'))
     text = t(reach.alsoOwn ? 'scope.plantsAndOwn' : 'scope.plants', { plants: shownNames })
   }
+  if (plain) return <span data-testid="records-scope">{text}</span>
   const label = (
     <span
       data-testid="records-scope"
@@ -364,37 +398,5 @@ function RecordTable({ lines, folding, notify }: { lines: RecordLine[]; folding:
         scroll={{ x: 640 }}
       />
     </ConfigProvider>
-  )
-}
-
-/** On a phone each 自評表 is a card under its 年度's and 廠區's headings: its name and 狀態, then its 結案日 and PDF. */
-function RecordCards({ lines, folding, notify }: { lines: RecordLine[]; folding: Folding; notify: Notify }) {
-  const { t } = useTranslation('records')
-  return (
-    <Flex vertical gap={8} data-testid="records-cards" style={{ paddingBlock: 12 }}>
-      {lines.map((line) =>
-        line.kind !== 'record' ? (
-          <div
-            key={line.group.key}
-            style={{ marginTop: line.kind === 'year' ? 4 : 0, fontSize: textSize(13), color: palette.textSecondary, fontWeight: line.kind === 'year' ? 600 : 500 }}
-          >
-            <GroupHeading line={line} folding={folding} />
-          </div>
-        ) : (
-          <div key={line.record.assessment_id} data-testid="record-card" style={{ border: `1px solid ${palette.border}`, borderRadius: 6, padding: 12 }}>
-            <Flex justify="space-between" align="flex-start" gap={8}>
-              <AssessmentLink record={line.record} />
-              <StatusInk record={line.record} />
-            </Flex>
-            <Flex justify="space-between" align="center" gap={8} style={{ marginTop: 6 }}>
-              <span style={{ ...MUTED, fontSize: textSize(13), whiteSpace: 'nowrap' }}>
-                {line.record.closed_at && t('closedOn', { date: taipeiDate(line.record.closed_at) })}
-              </span>
-              <ExportPdfButton assessmentId={line.record.assessment_id} notify={notify} />
-            </Flex>
-          </div>
-        ),
-      )}
-    </Flex>
   )
 }

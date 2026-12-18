@@ -186,5 +186,22 @@
     "password": "Password guessing: OMS checks passwords, so wrong ones are recorded there and never reach CSA.",
     "api": "Calls to the database API that bypass the site: only in Supabase's own short-lived logs, not here.",
     "loginPage": "People who only looked at the sign-in page and left: not recorded."
+  },
+  "phone": {
+    "close": "Close",
+    "days30": "Last 30 days",
+    "errorsToday_one": "{{count}} error today",
+    "errorsToday_other": "{{count}} errors today",
+    "dayUsers": "{{day}}　{{count}} people",
+    "pages": "Most used pages",
+    "pageCount": "{{views}} views・{{users}} people",
+    "pageErrors_one": "{{count}} error",
+    "pageErrors_other": "{{count}} errors",
+    "allPages_one": "All {{count}} page",
+    "allPages_other": "All {{count}} pages",
+    "fewerPages": "Show fewer",
+    "suspiciousCount": "{{count}} in the last 7 days",
+    "loginsSummary": "{{total}} today・{{failed}} failed",
+    "errorCount": "{{count}} times・{{people}} people"
   }
 }

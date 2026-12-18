@@ -1,18 +1,25 @@
-import { AppstoreOutlined, ReadOutlined, TeamOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, PlusOutlined, ReadOutlined, TeamOutlined, UnorderedListOutlined } from '@ant-design/icons'
 import { Alert, Card, Spin } from 'antd'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppShell } from '../components/AppShell'
+import { AssessingUnitList } from '../components/AssessingUnitList'
 import { PageHeader } from '../components/PageHeader'
-import { LibraryTab } from '../components/tplmgmt/LibraryTab'
+import { ICON_BUTTON, PHONE_SUB, PhoneChip, PhoneSheet, PhoneTabs } from '../components/phone/kit'
+import { TplLibraryPhone } from '../components/phone/TplLibraryPhone'
+import { TPL_SCREEN } from '../components/phone/TplParts'
+import { TplSelectionPhone } from '../components/phone/TplSelectionPhone'
+import { TplUnitsPhone } from '../components/phone/TplUnitsPhone'
+import { CreateDialog, LibraryTab } from '../components/tplmgmt/LibraryTab'
 import { SelectionTab } from '../components/tplmgmt/SelectionTab'
 import { TPL_VARS, useTplYear } from '../components/tplmgmt/shared'
 import { UnitsTab } from '../components/tplmgmt/UnitsTab'
 import { useFillToBottom } from '../components/useFillToBottom'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
+import { plantCodeName } from '../domain/plantChoice'
 import { pendingTemplates } from '../domain/templateVersions'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useMediaQuery, usePhone } from '../hooks/useMediaQuery'
 import { useSettingsRights } from '../hooks/useMyAuditRole'
 import { usePlants } from '../hooks/usePlants'
 import { useCategories, useLaunches, useLaunchYears, useSelection, useTemplateRows } from '../hooks/useTemplateVersions'
@@ -54,6 +61,99 @@ export function TemplateMgmtPage() {
   const canSelect = rights.canEditRoute
   // Phones: no fixed frame, the page scrolls as usual (Q158 (7)).
   const wide = useMediaQuery('(min-width: 781px)')
+  const phone = usePhone()
+  // 自評單位清單's own wording (the common namespace), as UnitsTab.
+  const { t: tc } = useTranslation()
+  const [creating, setCreating] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
+  const [templateParam] = useUrlParam('template')
+  const [detailParam] = useUrlParam('detail')
+
+  // A phone (mockups 19–21): the tabs run under the top bar and each is a screen of cards and rows, built from the same
+  // rows as the desktop's tables. What the desktop keeps in its toolbars moves to the top bar: 新增自評範本 on 範本版本庫,
+  // 自評單位清單 on 自評單位. A plant's 控制要點 of 自評單位 (`?detail=`) take the whole screen, with a way back.
+  if (phone) {
+    const detailPlant = tab === 'units' && detailParam ? plants.data?.find((p) => p.id === detailParam) : undefined
+    const extra =
+      tab === 'library' && rights.canAdd ? (
+        <button type="button" style={ICON_BUTTON} aria-label={t('library.createTitle')} onClick={() => setCreating(true)} data-testid="tpl-create">
+          <PlusOutlined />
+        </button>
+      ) : tab === 'units' ? (
+        <button type="button" style={ICON_BUTTON} aria-label={tc('templates.units.title')} onClick={() => setListOpen(true)} data-testid="tpl-units-list">
+          <UnorderedListOutlined />
+        </button>
+      ) : undefined
+    return (
+      <AppShell
+        phoneBar={
+          detailPlant
+            ? {
+                title: plantCodeName(detailPlant.factory_code, detailPlant.name),
+                subtitle: t('tabs.units'),
+                backTo: `/admin/template-mgmt?tab=units${templateParam ? `&template=${templateParam}` : ''}`,
+                backLabel: t('phone.backToUnits'),
+              }
+            : { title: <span data-testid="tpl-title">{t('title')}</span>, extra }
+        }
+      >
+        <div style={{ ...TPL_VARS, ...TPL_SCREEN }}>
+          {!detailPlant && (
+            <PhoneTabs<Tab>
+              label={t('title')}
+              value={tab}
+              onChange={(k) => setTab(k === 'selection' ? null : k)}
+              items={TABS.map((k) => ({
+                key: k,
+                testId: `tpl-tab-${k}`,
+                label:
+                  k === 'library' && pending > 0 ? (
+                    <>
+                      {t(`tabs.${k}`)}
+                      <PhoneChip tone="orange" style={{ minHeight: 20, padding: '0 6px', fontWeight: 400 }} testId="tpl-pending-badge">
+                        {t('tabs.pendingBadge', { count: pending })}
+                      </PhoneChip>
+                    </>
+                  ) : (
+                    t(`tabs.${k}`)
+                  ),
+              }))}
+            />
+          )}
+          {failed && <Alert type="warning" showIcon title={errorText(failed.error)} />}
+          {!ready ? (
+            !failed && <Spin style={{ alignSelf: 'center', margin: 40 }} />
+          ) : tab === 'selection' ? (
+            <TplSelectionPhone
+              year={year}
+              years={options}
+              onYear={setYear}
+              nextYear={nextYear}
+              ownYears={ownYears}
+              plants={plants.data!}
+              categories={categories.data!}
+              templates={templates.data!}
+              selection={selection.data!}
+              launches={launches.data!}
+              canSelect={canSelect}
+              ownCodes={rights.runCodes}
+            />
+          ) : tab === 'library' ? (
+            <TplLibraryPhone categories={categories.data!} templates={templates.data!} selection={nextSelection.data!} plants={plants.data!} />
+          ) : (
+            <TplUnitsPhone year={nextYear!} plants={plants.data!} categories={categories.data!} templates={templates.data!} selection={nextSelection.data!} canSelect={canSelect} />
+          )}
+        </div>
+        {creating && categories.data && <CreateDialog categories={categories.data} onClose={() => setCreating(false)} />}
+        <PhoneSheet open={listOpen} onClose={() => setListOpen(false)} title={tc('templates.units.title')} closeLabel={t('phone.close')} testId="tpl-units-list-sheet">
+          <div style={PHONE_SUB}>{tc('templates.units.hint')}</div>
+          <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
+            <AssessingUnitList />
+          </div>
+        </PhoneSheet>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell>

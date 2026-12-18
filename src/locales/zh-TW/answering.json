@@ -40,7 +40,23 @@
     "nextStep": "送出後交給「{{step}}」{{signer}}。送出後這一關就不能再修改，除非被退回。",
     "nextStepUnassigned": "（尚未指派）",
     "nextStepNone": "送出後這一關就不能再修改，除非被退回。",
-    "submitTo": "送出給{{step}}"
+    "submitTo": "送出給{{step}}",
+    "review": {
+      "filter": "要看哪些題目",
+      "attention": "需注意",
+      "all": "全部",
+      "changed": "有修改",
+      "emptyAttention": "沒有需要注意的題目。",
+      "emptyChanged": "沒有修改過的答案。",
+      "emptyAll": "這張自評表沒有題目。",
+      "note": "{{field}}：{{text}}",
+      "noteMissing": "還沒寫{{field}}",
+      "changedChip": "已修改",
+      "showPoint": "第 {{number}} 題，點一下看完整題目",
+      "exceptions": "下列事項：{{text}}",
+      "others": "其餘 {{count}} 章",
+      "othersSub": "沒有需注意的題目，點一下看全部"
+    }
   },
   "editingNote": "輪到你作答「{{unit}}」的控制要點與整體結論；其他單位唯讀。可以先暫存，全部完成後送出。",
   "revisingNote": "輪到你核准「{{unit}}」。你可以直接修改這個單位的答案與說明，改完按下方的「暫存」；自行檢查人員送出後的每一次修改都會留下紀錄，印在含簽核時間的 PDF 上。整體結論由自行檢查人員填寫。",

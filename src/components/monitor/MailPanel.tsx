@@ -2,6 +2,7 @@ import { QuestionCircleOutlined, SearchOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Flex, Input, Modal, Segmented, Select, Switch, Table, Typography } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
+import type { TFunction } from 'i18next'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ADMIN_EMP_ID } from '../../../exchange/adminAccount'
@@ -35,13 +36,13 @@ const MIN_LOG_HEIGHT = 360
 const STACKED_LOG: CSSProperties = { maxHeight: '75vh' }
 const LOG_MIN_WIDTH = 1140
 /** The periods the 寄送紀錄 offers, in days; 0 stands for all of it (a Select option cannot be null). */
-const DAYS = [7, 30, 0] as const
-const ALL_KINDS = 'all'
-const STATUS_INK: Record<MailLogStatus, Ink> = { pending: 'orange', sent: 'green', failed: 'red', skipped: 'grey' }
+export const DAYS = [7, 30, 0] as const
+export const ALL_KINDS = 'all'
+export const STATUS_INK: Record<MailLogStatus, Ink> = { pending: 'orange', sent: 'green', failed: 'red', skipped: 'grey' }
 const STRIPES = { '--csa-stripe-bg': ROW_STRIPE_BG, '--csa-stripe-hover-bg': palette.tableHeaderBg, '--csa-focus-bg': palette.selectedBg } as CSSProperties
 const NOTE: CSSProperties = { marginTop: 2, color: palette.textTertiary, fontSize: textSize(11) }
 /** Everything that sends a mail (Q168, Q176), as the 寄信時機 list tells it: what the mail is about, and its kinds. */
-const MAIL_EVENTS = [
+export const MAIL_EVENTS = [
   { subject: 'assessment', kinds: ['turn', 'returned', 'reminder', 'deadline'] },
   { subject: 'summary', kinds: ['turn', 'returned', 'reminder'] },
   { subject: 'template', kinds: ['turn', 'returned', 'reminder'] },
@@ -108,6 +109,26 @@ function StatusCell({ title, state, says, note, saysTestId, noteTestId }: { titl
 /** 自動寄信 (Q173): turning it off asks first; what would have gone out meanwhile is not sent later. */
 function SwitchCell({ state, refreshing }: { state: MailSwitch; refreshing: boolean }) {
   const { t } = useTranslation(['mail', 'access'])
+  return (
+    <StatusCell
+      title={t('switch')}
+      state={
+        <Flex align="center" gap={8} style={{ flex: 'none' }}>
+          <span style={{ color: state.enabled ? undefined : INK.orange.color, whiteSpace: 'nowrap' }}>{state.enabled ? t('on') : t('off')}</span>
+          <MailSwitchControl state={state} refreshing={refreshing} />
+        </Flex>
+      }
+      says={state.enabled ? t('onSays') : t('offSays')}
+      saysTestId="mail-switch-says"
+      note={mailSwitchChanged(t, state)}
+      noteTestId="mail-switch-changed"
+    />
+  )
+}
+
+/** The switch itself, for the desktop's cell and the phone's row: turning it off asks first, a refused write is a toast. */
+export function MailSwitchControl({ state, refreshing }: { state: MailSwitch; refreshing: boolean }) {
+  const { t } = useTranslation('mail')
   const set = useSetMailSwitch()
   const { holder, withToast } = useWriteToast()
   const [modal, modalHolder] = Modal.useModal()
@@ -119,28 +140,20 @@ function SwitchCell({ state, refreshing }: { state: MailSwitch; refreshing: bool
       onOk: () => save(false),
     })
   }
-  const who = state.changed_by_emp_id === ADMIN_EMP_ID
-    ? t('access:byAdminAccount')
-    : personLabel(state.changed_by_emp_id ?? '', state.changed_by_name)
   return (
     <>
       {holder}
       {modalHolder}
-      <StatusCell
-        title={t('switch')}
-        state={
-          <Flex align="center" gap={8} style={{ flex: 'none' }}>
-            <span style={{ color: state.enabled ? undefined : INK.orange.color, whiteSpace: 'nowrap' }}>{state.enabled ? t('on') : t('off')}</span>
-            <Switch checked={state.enabled} loading={set.isPending || refreshing} onChange={onChange} aria-label={t('switch')} data-testid="mail-switch" />
-          </Flex>
-        }
-        says={state.enabled ? t('onSays') : t('offSays')}
-        saysTestId="mail-switch-says"
-        note={state.changed_at && t('changed', { at: dayjs(state.changed_at).format('YYYY-MM-DD HH:mm'), who })}
-        noteTestId="mail-switch-changed"
-      />
+      <Switch checked={state.enabled} loading={set.isPending || refreshing} onChange={onChange} aria-label={t('switch')} data-testid="mail-switch" />
     </>
   )
+}
+
+/** 「最後變更：…」 under the switch; null while it has never been changed. */
+export function mailSwitchChanged(t: TFunction, state: MailSwitch): string | null {
+  if (!state.changed_at) return null
+  const who = state.changed_by_emp_id === ADMIN_EMP_ID ? t('access:byAdminAccount') : personLabel(state.changed_by_emp_id ?? '', state.changed_by_name)
+  return t('mail:changed', { at: dayjs(state.changed_at).format('YYYY-MM-DD HH:mm'), who })
 }
 
 const clock = (at: string) => dayjs(at).format(dayjs(at).isSame(dayjs(), 'day') ? 'HH:mm' : 'MM-DD HH:mm')
@@ -148,28 +161,45 @@ const clock = (at: string) => dayjs(at).format(dayjs(at).isSame(dayjs(), 'day') 
 /** 寄信程式: it runs every minute and says so (mail_ran); none for 10 minutes is 停擺. */
 function JobCell({ health }: { health: MailHealth }) {
   const { t } = useTranslation('mail')
-  const says = !health.launched ? t('job.notLaunchedSays')
-    : !health.ran_at ? t('job.neverSays')
-    : health.stalled ? t('job.stalledSays', { minutes: minutesSince(health.ran_at, new Date()), at: clock(health.ran_at) })
-    : t('job.okSays', { at: clock(health.ran_at) })
-  const state = !health.launched ? <StateTag ink="grey" testId="mail-job">{t('job.notLaunched')}</StateTag>
-    : health.stalled ? <StateTag ink="red" testId="mail-job">{t('job.stalled')}</StateTag>
-    : <StateTag ink="green" testId="mail-job">{t('job.ok')}</StateTag>
-  return <StatusCell title={t('job.title')} state={state} says={says} saysTestId="mail-job-says" note={t('job.note')} />
+  const job = mailJobState(t, health)
+  return <StatusCell title={t('job.title')} state={<StateTag ink={job.ink} testId="mail-job">{job.label}</StateTag>} says={job.says} saysTestId="mail-job-says" note={t('job.note')} />
+}
+
+/** A status cell's state in its colour and what it means in a line, for the desktop's cell and the phone's row. */
+export interface MailState {
+  ink: Ink
+  label: string
+  says: string
+}
+
+export function mailJobState(t: TFunction, health: MailHealth): MailState {
+  const says = !health.launched ? t('mail:job.notLaunchedSays')
+    : !health.ran_at ? t('mail:job.neverSays')
+    : health.stalled ? t('mail:job.stalledSays', { minutes: minutesSince(health.ran_at, new Date()), at: clock(health.ran_at) })
+    : t('mail:job.okSays', { at: clock(health.ran_at) })
+  if (!health.launched) return { ink: 'grey', label: t('mail:job.notLaunched'), says }
+  return health.stalled ? { ink: 'red', label: t('mail:job.stalled'), says } : { ink: 'green', label: t('mail:job.ok'), says }
 }
 
 /** 部門信箱授權: whether the mails can be sent as the 部門信箱, and when its 用戶端密碼 runs out. */
 function AuthCell({ health }: { health: MailHealth }) {
   const { t } = useTranslation('mail')
-  const says = !health.launched ? t('auth.noneSays')
-    : health.auth_ok ? t('auth.okSays')
-    : t('auth.failedSays', { at: health.auth_failed_at ? clock(health.auth_failed_at) : '' })
-  const state = !health.launched ? <StateTag ink="grey" testId="mail-auth">{t('auth.none')}</StateTag>
-    : health.auth_ok ? <StateTag ink="green" testId="mail-auth">{t('auth.ok')}</StateTag>
-    : <StateTag ink="red" testId="mail-auth">{t('auth.failed')}</StateTag>
-  const note = health.secret_expires_on ? t('auth.secret', { date: health.secret_expires_on }) : t('auth.secretUnknown')
-  return <StatusCell title={t('auth.title')} state={state} says={says} saysTestId="mail-auth-says" note={note} noteTestId="mail-secret" />
+  const auth = mailAuthState(t, health)
+  return (
+    <StatusCell title={t('auth.title')} state={<StateTag ink={auth.ink} testId="mail-auth">{auth.label}</StateTag>} says={auth.says} saysTestId="mail-auth-says" note={mailSecretNote(t, health)} noteTestId="mail-secret" />
+  )
 }
+
+export function mailAuthState(t: TFunction, health: MailHealth): MailState {
+  if (!health.launched) return { ink: 'grey', label: t('mail:auth.none'), says: t('mail:auth.noneSays') }
+  return health.auth_ok
+    ? { ink: 'green', label: t('mail:auth.ok'), says: t('mail:auth.okSays') }
+    : { ink: 'red', label: t('mail:auth.failed'), says: t('mail:auth.failedSays', { at: health.auth_failed_at ? clock(health.auth_failed_at) : '' }) }
+}
+
+/** When the 用戶端密碼 runs out, as the settings say. */
+export const mailSecretNote = (t: TFunction, health: MailHealth): string =>
+  health.secret_expires_on ? t('mail:auth.secret', { date: health.secret_expires_on }) : t('mail:auth.secretUnknown')
 
 /** 寄信時機: the fourth cell says in a line what sends a mail; 說明, where the others have their state, lists every event, who gets it and what never does. */
 function EventsCell() {

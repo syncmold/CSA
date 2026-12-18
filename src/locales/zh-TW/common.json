@@ -18,7 +18,15 @@
     "accountMenu": "帳號選單：{{name}}",
     "launchSteps": "發出自評表",
     "navRecords": "紀錄",
-    "navSettings": "系統設定"
+    "navSettings": "系統設定",
+    "closeMenu": "關閉選單",
+    "languageNow": "語言：{{language}}，點一下切換",
+    "backToSyncHubShort": "SyncHub",
+    "phoneNav": {
+      "mine": "我的",
+      "audit": "稽核作業",
+      "settings": "設定"
+    }
   },
   "login": {
     "systemName": "📋 CSA 內控自評簽核系統",

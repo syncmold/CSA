@@ -95,5 +95,50 @@
     "closedAt": "結案日期",
     "dueDate": "截止日"
   },
-  "unassigned": "待指派"
+  "unassigned": "待指派",
+  "phone": {
+    "subtitle": "{{year}} 年度・截止日 {{due}}",
+    "kpi": {
+      "total": "自評表",
+      "totalSub": "{{plants}} 廠區・未發起 {{count}} 張",
+      "closedSub": "{{percent}}%",
+      "long": "停留 {{long}} 天以上",
+      "longSub": "其中 {{veryLong}} 天以上 {{count}} 張"
+    },
+    "filters": {
+      "year": "{{year}} 年度",
+      "plantCount": "{{count}} 個廠區",
+      "allStatus": "全部狀態",
+      "done": "完成",
+      "close": "關閉"
+    },
+    "legend": {
+      "long": "{{long}}–{{last}} 天",
+      "veryLong": "{{veryLong}} 天以上"
+    },
+    "columns": {
+      "plant": "廠區",
+      "control_environment": "環境",
+      "risk_assessment": "風險",
+      "control_activities": "作業",
+      "information_communication": "資訊",
+      "monitoring": "監督",
+      "unclassified": "未分類"
+    },
+    "forms": {
+      "title": "{{plant}} {{column}}　{{count}} 張",
+      "hint": "格內＝停留天數",
+      "open": "{{plant}} {{column}}：{{share}}，點一下看各張"
+    },
+    "queue": {
+      "inProgress": "{{count}} 張進行中",
+      "longest": "最久 {{days}} 天",
+      "day": "天",
+      "overdue": "逾期",
+      "more": "再看 {{count}} 張",
+      "closed": "已結案 {{count}} 張",
+      "closedOn": "{{date}} 結案",
+      "separator": "・"
+    }
+  }
 }

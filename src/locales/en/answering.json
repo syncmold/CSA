@@ -42,7 +42,24 @@
     "nextStep": "After submitting it goes to \"{{step}}\" {{signer}}. This step cannot be changed afterwards unless it is returned.",
     "nextStepUnassigned": "(not assigned yet)",
     "nextStepNone": "This step cannot be changed after submitting unless it is returned.",
-    "submitTo": "Submit to {{step}}"
+    "submitTo": "Submit to {{step}}",
+    "review": {
+      "filter": "Which questions to show",
+      "attention": "Needs attention",
+      "all": "All",
+      "changed": "Edited",
+      "emptyAttention": "Nothing needs attention.",
+      "emptyChanged": "No answers were edited.",
+      "emptyAll": "This form has no questions.",
+      "note": "{{field}}: {{text}}",
+      "noteMissing": "{{field}} not written yet",
+      "changedChip": "Edited",
+      "showPoint": "Question {{number}}, tap to read all of it",
+      "exceptions": "Exceptions: {{text}}",
+      "others_one": "{{count}} more chapter",
+      "others_other": "{{count}} more chapters",
+      "othersSub": "Nothing to look at; tap to see all"
+    }
   },
   "editingNote": "It is your turn to answer the control points and overall conclusion of {{unit}}; other units are read-only. Save as you go and submit when everything is complete.",
   "revisingNote": "It is your turn to approve {{unit}}. You may change this unit’s answers and notes directly, then Save below; every change after the self-check staff submitted is recorded and printed on the PDF with sign-off times. The overall conclusion stays with the self-check staff.",

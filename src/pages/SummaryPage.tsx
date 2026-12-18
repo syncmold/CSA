@@ -1,5 +1,6 @@
+import { FilterOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Empty, Flex, Modal, Select, Spin, Table } from 'antd'
+import { Alert, Button, Card, Empty, Flex, message, Modal, Select, Spin, Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { useState } from 'react'
@@ -10,11 +11,14 @@ import type { SummaryOverviewRow, SummaryPerson } from '../api/summary'
 import { AppShell } from '../components/AppShell'
 import { InkDot } from '../components/InkDot'
 import { PageHeader } from '../components/PageHeader'
+import { ICON_BUTTON, PHONE_BUTTON, PHONE_SUB, PHONE_UI, PhoneNote, PhoneSheet } from '../components/phone/kit'
+import { SummaryChairCard, SummaryPhone, SummaryYearSheet } from '../components/phone/SummaryPhone'
 import { NO_WRAP } from '../components/tableColumns'
 import { errorText } from '../domain/errors'
 import { formatSigner } from '../domain/signoff'
 import { ALL_PLANTS, overviewState, summaryPath, summaryPlantLabel, type OverviewState } from '../domain/summary'
 import { useAccessMembers } from '../hooks/useAccess'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSummaryChair, useSummaryOverview, useSummaryWrites } from '../hooks/useSummary'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { LAUNCHED_YEARS } from '../hooks/useYearChoice'
@@ -41,6 +45,43 @@ export function SummaryPage() {
   const overview = useSummaryOverview(year)
   const chair = useSummaryChair()
   const [choosing, setChoosing] = useState(false)
+  // A phone gets its own screen (mockup 16); the wider layouts are as they were.
+  const phone = usePhone()
+  const [pickingYear, setPickingYear] = useState(false)
+  const [notify, notifyHolder] = message.useMessage()
+
+  if (phone) {
+    const centred = { ...PHONE_SUB, textAlign: 'center', padding: '24px 8px' } as const
+    return (
+      <AppShell
+        phoneBar={{
+          title: <span data-testid="summary-title">{t('title')}</span>,
+          subtitle: year === null ? undefined : t('yearOption', { year }),
+          extra: (
+            <button type="button" style={ICON_BUTTON} aria-label={t('phone.changeYear')} disabled={!years.data?.length} onClick={() => setPickingYear(true)} data-testid="summary-year">
+              <FilterOutlined />
+            </button>
+          ),
+        }}
+      >
+        {notifyHolder}
+        <SummaryChairCard chair={chair.data} loading={chair.isPending} onChoose={() => setChoosing(true)} />
+        {years.isPending || (year !== null && overview.isPending) ? (
+          <Flex justify="center" style={{ padding: 32 }}><Spin /></Flex>
+        ) : years.isError || overview.isError ? (
+          <PhoneNote tone="orange">{errorText(years.error ?? overview.error)}</PhoneNote>
+        ) : year === null ? (
+          <div style={centred}>{t('noYears')}</div>
+        ) : overview.data!.length === 0 ? (
+          <div style={centred} data-testid="summary-empty">{t('empty')}</div>
+        ) : (
+          <SummaryPhone year={year} rows={overview.data!} notify={notify} />
+        )}
+        <SummaryYearSheet open={pickingYear} onClose={() => setPickingYear(false)} years={years.data ?? []} year={year} onChoose={(y) => setYearParam(String(y))} />
+        {choosing && <ChairModal current={chair.data ?? null} onClose={() => setChoosing(false)} />}
+      </AppShell>
+    )
+  }
 
   const columns: ColumnsType<SummaryOverviewRow> = [
     {
@@ -137,6 +178,7 @@ function ChairModal({ current, onClose }: { current: SummaryPerson | null; onClo
   const { setChair } = useSummaryWrites()
   const [empId, setEmpId] = useState<string | undefined>(current?.emp_id)
   const [error, setError] = useState<string | null>(null)
+  const phone = usePhone()
 
   const save = async () => {
     if (!empId) return
@@ -148,13 +190,48 @@ function ChairModal({ current, onClose }: { current: SummaryPerson | null; onClo
     }
   }
 
+  const unchanged = !empId || empId === current?.emp_id
+  // On a phone the same choice slides up from the bottom, its buttons as wide as the screen.
+  if (phone)
+    return (
+      <PhoneSheet
+        open
+        onClose={onClose}
+        title={t('chair.modalTitle')}
+        closeLabel={t('phone.close')}
+        testId="summary-chair-sheet"
+        footer={
+          <>
+            <Button block style={PHONE_BUTTON} onClick={onClose}>{t('flow.cancel')}</Button>
+            <Button type="primary" block style={PHONE_BUTTON} disabled={unchanged} loading={setChair.isPending} onClick={() => void save()} data-testid="summary-chair-save">
+              {t('chair.save')}
+            </Button>
+          </>
+        }
+      >
+        <div style={PHONE_SUB}>{t('chair.modalHelp')}</div>
+        <Select<string>
+          showSearch
+          optionFilterProp="label"
+          style={{ width: '100%', height: PHONE_UI.controlHeight }}
+          placeholder={t('chair.placeholder')}
+          loading={members.isPending}
+          value={empId}
+          onChange={setEmpId}
+          options={(members.data ?? []).map((m) => ({ value: m.emp_id, label: formatSigner(m.name, m.emp_id) }))}
+          data-testid="summary-chair-select"
+        />
+        {(error || members.isError) && <PhoneNote tone="orange">{error ?? errorText(members.error)}</PhoneNote>}
+      </PhoneSheet>
+    )
+
   return (
     <Modal
       open
       title={t('chair.modalTitle')}
       okText={t('chair.save')}
       cancelText={t('flow.cancel')}
-      okButtonProps={{ disabled: !empId || empId === current?.emp_id, loading: setChair.isPending, 'data-testid': 'summary-chair-save' }}
+      okButtonProps={{ disabled: unchanged, loading: setChair.isPending, 'data-testid': 'summary-chair-save' }}
       onOk={() => void save()}
       onCancel={onClose}
     >

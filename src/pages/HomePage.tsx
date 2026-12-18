@@ -7,7 +7,9 @@ import { MyAssessmentsCard } from '../components/MyAssessmentsCard'
 import { MySummariesCard } from '../components/MySummariesCard'
 import { PageHeader } from '../components/PageHeader'
 import { PlantProgressCard } from '../components/PlantProgressCard'
+import { HomePhone } from '../components/phone/HomePhone'
 import { ApprovalReminder } from '../components/tplmgmt/ApprovalReminder'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useSeesTracking } from '../hooks/useMyAuditRole'
 
 /**
@@ -21,10 +23,19 @@ export function HomePage() {
   const employee = session?.employee
   const tracking = useSeesTracking()
   const progress = tracking.sees
+  const phone = usePhone()
 
   const greeting = employee?.factory_code
     ? t('home.greeting', { name: employee.name ?? employee.emp_id, factory: employee.factory_code })
     : t('home.greetingNoFactory', { name: employee?.name ?? employee?.emp_id ?? '' })
+
+  // A phone gets its own 首頁 (mockups 03, 12): the greeting without the 廠別代碼, which the menu's foot already says.
+  if (phone)
+    return (
+      <AppShell>
+        <HomePhone greeting={t('home.greetingNoFactory', { name: employee?.name ?? employee?.emp_id ?? '' })} empId={employee?.emp_id} seesTracking={!tracking.isLoading && progress} />
+      </AppShell>
+    )
 
   return (
     <AppShell>

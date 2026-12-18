@@ -160,5 +160,40 @@
     "exceptions_required": "「除下列事項外」請寫說明",
     "statement_required": "請寫集團整體自評結論"
   },
-  "allPlants": "全廠區"
+  "allPlants": "全廠區",
+  "phone": {
+    "changeYear": "換年度",
+    "close": "關閉",
+    "chairLabel": "簽核人（董事長）",
+    "plants": "各廠區",
+    "state": {
+      "open": "還有 {{count}} 張未結案",
+      "waiting": "等各廠區發出"
+    },
+    "issuedOf": "{{issued}}／{{total}} 廠區已發出",
+    "closedOf": "{{closed}}／{{total}} 結案",
+    "facts": {
+      "closed": "自評表 {{closed}}／{{total}} 結案",
+      "issued": "{{date}} 發出",
+      "signed": "{{date}} 簽核",
+      "separator": "・"
+    },
+    "preview": "預覽",
+    "view": "查看",
+    "issue": "發出",
+    "fillAndIssue": "填寫結論並發出",
+    "reissue": "重新發出",
+    "which": "看哪 {{count}} 張",
+    "download": "下載 PDF",
+    "detailSubtitle": "{{year}} 年度自評彙整",
+    "show": {
+      "all": "全部",
+      "open": "未結案",
+      "exceptions": "除下列事項外"
+    },
+    "showLabel": "要看哪些自評表",
+    "closedAt": "{{date}} 結案",
+    "issueTitle": "填寫結論並發出",
+    "noOpen": "沒有未結案的自評表"
+  }
 }

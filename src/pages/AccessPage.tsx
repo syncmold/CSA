@@ -1,33 +1,31 @@
 import { TeamOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Flex, Input, Select, Table, Typography } from 'antd'
 import dayjs from 'dayjs'
-import type { TFunction } from 'i18next'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ADMIN_EMP_ID } from '../../exchange/adminAccount'
-import { CHANGE_LOG_LIMIT, type AccessMember, type AccessSettings, type ChangeLogRow } from '../api/access'
+import { CHANGE_LOG_LIMIT, type AccessMember, type ChangeLogRow } from '../api/access'
 import type { ChangeAction } from '../api/accessModel'
 import type { AuditRole } from '../api/employee'
 import type { Plant } from '../api/plants'
-import { useAuth } from '../auth/AuthContext'
 import { AccessGuide, IdentityTag } from '../components/AccessGuide'
-import { AddMembersModal, EditMemberModal, PlantRightsModal, RemoveMemberModal } from '../components/AccessModals'
+import { MemberDialogs, operatorText, useCoordinatorWrites, type MemberDialog } from '../components/AccessModals'
 import { AppShell } from '../components/AppShell'
 import { EdgeTabs } from '../components/EdgeTabs'
 import { PageHeader } from '../components/PageHeader'
+import { AccessPhone } from '../components/phone/AccessPhone'
 import { PlantCoordinators } from '../components/PlantCoordinators'
 import { NO_WRAP } from '../components/tableColumns'
 import { useFillToBottom } from '../components/useFillToBottom'
 import { useWriteToast } from '../components/useWriteToast'
 import {
-  accessWriteError, admitsPeople, assignableRoles, AUDIT_ROLES, CHANGE_ACTIONS, changeText, filterLog, filterMembers, mayEditPlantRights, mayEditViewerPlants,
-  personLabel, plantText,
+  accessWriteError, admitsPeople, AUDIT_ROLES, byMemberPlant, CHANGE_ACTIONS, changeText, filterLog, filterMembers, mayEditPlantRights, personLabel,
+  plantText,
 } from '../domain/access'
 import { errorText } from '../domain/errors'
 import { listLoading } from '../domain/lists'
-import { useAccessEditing, useAccessMembers, useChangeLog } from '../hooks/useAccess'
+import { useAccessMembers, useChangeLog } from '../hooks/useAccess'
 import { useExchangeStatus } from '../hooks/useExchangeStatus'
-import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useMediaQuery, usePhone } from '../hooks/useMediaQuery'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { usePlants } from '../hooks/usePlants'
 import { ACCESS_CARD_BODY, ACCESS_CARD_STYLE, CARD_BODY_STYLE, LINK_BUTTON, LIST_CARD_STYLE, palette, textSize } from '../theme'
@@ -54,7 +52,7 @@ const TABLE_MIN_WIDTH = 720
  * 權限管理 (#58, Q98; three tabs since Q117): 人員 (the 放行名單 with each person's role and plants, and each plant's
  * 廠區管理員), 異動紀錄, and 權限說明. Not hidden behind a front-end role check (same as the other /admin pages):
  * anyone else gets empty lists from RLS and refused writes. #215: the tabs sit on the page; 人員 is two cards side by
- * side, the other two one card each.
+ * side, the other two one card each. On a phone (mockup 23) the same three tabs are lists of rows: AccessPhone.
  */
 export function AccessPage() {
   const { t } = useTranslation('access')
@@ -63,7 +61,10 @@ export function AccessPage() {
   const plants = usePlants()
   // Both lists name plants, so they wait for the plant master instead of showing ids meanwhile; without it they show ids.
   const master = plants.isError ? [] : plants.data
+  const phone = usePhone()
 
+  if (phone)
+    return <AccessPhone master={master} accessAll={Boolean(exchangeStatus.data?.accessAll)} plantsError={plants.isError ? errorText(plants.error) : null} />
   return (
     <AppShell>
       {/* No grey line under the title (使用者 2026-11-23): the lists get the room; 權限說明 says what the page is for. */}
@@ -90,36 +91,34 @@ function TabCard({ children }: { children: ReactNode }) {
   )
 }
 
-type Dialog = { kind: 'add' } | { kind: 'edit' | 'rights' | 'remove'; member: AccessMember } | null
-
 /** `master` is the plant master, undefined while it loads. */
 function MembersTab({ master }: { master: Plant[] | undefined }) {
   const { t } = useTranslation('access')
-  const { session } = useAuth()
   const members = useAccessMembers()
   const plants = master ?? []
   const loading = listLoading(members) || !master
-  const edit = useAccessEditing()
   const { holder, messageApi } = useWriteToast((e) => accessWriteError(t, e))
+  const coordinator = useCoordinatorWrites(messageApi)
   // Who may give which role and edit whom (Q122 (3)): for showing and hiding only, the database decides.
   const myRole = useMyAuditRole().data
-  const roles = assignableRoles(myRole)
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<AuditRole | null>(null)
   /** Only the people of this plant (their 廠區 column), by 廠區代碼. */
   const [plantCode, setPlantCode] = useState<string | null>(null)
   /** The person whose plants alone the right-hand card shows: picked by name here or in its 管理員 filter. */
   const [focus, setFocus] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<MemberDialog>(null)
   const sideBySide = useMediaQuery(SIDE_BY_SIDE)
   const fill = useFillToBottom<HTMLDivElement>()
   const height = sideBySide ? Math.max(MIN_CARDS_HEIGHT, fill.style.minHeight ?? 0) : undefined
   const all = useMemo(() => members.data ?? [], [members.data])
-  const shown = useMemo(() => filterMembers(all, { query, identity: role, plantCode }), [all, query, role, plantCode])
-  const saveSettings = async (member: AccessMember, settings: AccessSettings) => {
-    await edit.update.run(member.emp_id, settings)
-    messageApi.success(t('saved'))
-  }
+  // Plants in the order of the 廠區 filter, people by 工號 within one (使用者 2026-12-18): the list's own order, which a
+  // click on a column head changes and a third click brings back. Not a column sorter with a default: the Table keeps the
+  // sorter it first saw, from before the plant master arrived.
+  const shown = useMemo(
+    () => filterMembers(all, { query, identity: role, plantCode }).sort(byMemberPlant(plants.map((p) => p.factory_code))),
+    [all, query, role, plantCode, plants],
+  )
 
   const peopleCard = (
     <Card
@@ -181,13 +180,7 @@ function MembersTab({ master }: { master: Plant[] | undefined }) {
             onRow={(m) => ({ 'data-testid': `access-member-${m.emp_id}` }) as object}
             columns={[
               { title: t('column.plant'), dataIndex: 'factory_code', width: 80, render: (v: string | null) => <Typography.Text strong>{v ?? '—'}</Typography.Text> },
-              {
-                title: t('column.empId'),
-                dataIndex: 'emp_id',
-                width: 110,
-                sorter: (a, b) => a.emp_id.localeCompare(b.emp_id),
-                defaultSortOrder: 'ascend',
-              },
+              { title: t('column.empId'), dataIndex: 'emp_id', width: 110, sorter: (a, b) => a.emp_id.localeCompare(b.emp_id) },
               {
                 title: t('column.name'),
                 key: 'name',
@@ -274,73 +267,24 @@ function MembersTab({ master }: { master: Plant[] | undefined }) {
             focus={focus}
             onFocus={setFocus}
             style={height ? { height } : STACKED_HEIGHT}
-            onSet={async (plant, member) => {
-              await edit.setCoordinator.run(plant.id, member.emp_id)
-              messageApi.success(t('coordinator.saved', { name: personLabel(member.emp_id, member.name), plant: plantText(plant) }))
-            }}
-            onRemove={async (plant) => {
-              await edit.removeCoordinator.run(plant.id)
-              messageApi.success(t('coordinator.removed', { plant: plantText(plant) }))
-            }}
+            onSet={coordinator.onSet}
+            onRemove={coordinator.onRemove}
           />
         ) : (
           <Card loading style={height ? { height } : undefined} />
         )}
       </div>
-      {dialog?.kind === 'add' && (
-        <AddMembersModal
-          roles={roles}
-          plants={plants}
-          members={all}
-          onAdd={async (people, settings) => {
-            const result = await edit.add.run(people, settings)
-            const skipped = result.skipped.length ? t('skipped', { count: result.skipped.length, ids: result.skipped.join('、') }) : ''
-            messageApi.success(t('added', { added: result.added.length }) + skipped)
-            return result
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'edit' && (
-        <EditMemberModal
-          roles={roles}
-          member={dialog.member}
-          plants={plants}
-          created={{
-            added: t('source.added', {
-              at: dayjs(dialog.member.added_at).format('YYYY-MM-DD'),
-              by: operatorText(t, dialog.member.added_by_emp_id, dialog.member.added_by_name ?? dialog.member.added_by_emp_id ?? ''),
-            }),
-            lastLogin: dialog.member.last_login_at ? at(dialog.member.last_login_at) : t('neverLoggedIn'),
-          }}
-          onSave={(settings) => saveSettings(dialog.member, settings)}
-          onRemove={() => setDialog({ kind: 'remove', member: dialog.member })}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'rights' && (
-        <PlantRightsModal
-          member={dialog.member}
-          members={all}
-          plants={plants}
-          canEditViewerPlants={mayEditViewerPlants(myRole)}
-          onSave={(settings) => saveSettings(dialog.member, settings)}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'remove' && (
-        <RemoveMemberModal
-          member={dialog.member}
-          plants={plants}
-          isSelf={dialog.member.emp_id === session?.employee.emp_id}
-          onRemove={async () => {
-            await edit.remove.run(dialog.member.emp_id)
-            if (focus === dialog.member.emp_id) setFocus(null)
-            messageApi.success(t('removed', { name: personLabel(dialog.member.emp_id, dialog.member.name) }))
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
+      <MemberDialogs
+        dialog={dialog}
+        onDialog={setDialog}
+        members={all}
+        plants={plants}
+        myRole={myRole}
+        messageApi={messageApi}
+        onRemoved={(empId) => {
+          if (focus === empId) setFocus(null)
+        }}
+      />
     </Flex>
   )
 }
@@ -411,13 +355,4 @@ function ChangeLogTab({ master }: { master: Plant[] | undefined }) {
       <Typography.Text className="csa-edge-row" type="secondary" style={AFTER_TABLE_STYLE}>{t('log.footnote')}</Typography.Text>
     </Flex>
   )
-}
-
-/**
- * Who made a change, as 加入者 and the log's 操作者 show it: `person` for an employee, 管理員帳號 for the 管理員帳號
- * (#161, which has no name of its own), 部署指令 when there is no 工號 (the command or db:set-role).
- */
-function operatorText(t: TFunction<'access'>, empId: string | null, person: string): string {
-  if (empId === ADMIN_EMP_ID) return t('byAdminAccount')
-  return empId ? person : t('byCommand')
 }

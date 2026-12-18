@@ -250,7 +250,11 @@
     "emptySection": "No control points in this section",
     "level": "Level",
     "code": "No.",
-    "levels": { "1": "Level 1", "2": "Level 2", "3": "Level 3" },
+    "levels": {
+      "1": "Level 1",
+      "2": "Level 2",
+      "3": "Level 3"
+    },
     "outlineHint": "Level 1 starts a card; levels 2 and 3 are parts inside it, each at most one deeper than the one before. Type the number of the paper form, or leave it empty to number in order within the card. For a section that is only a heading, delete the blank control point under it.",
     "emptyVersion": "This version has no content yet",
     "removedNote": "Struck-through rows were in v{{no}} and are gone from this version; they are shown for comparison only.",
@@ -335,5 +339,59 @@
     "not_element": "A control-activity template takes units control point by control point.",
     "no_unit_alone": "無自評單位 stands alone: a control point with it cannot have other units.",
     "no_unit_element": "A whole-template unit cannot be 無自評單位; if nothing in the template is answered, leave it out of the selection."
+  },
+  "phone": {
+    "close": "Close",
+    "more": "More",
+    "backToLibrary": "Back to the template library",
+    "backToUnits": "Back to assessing units",
+    "selection": {
+      "launched": "{{count}} launched",
+      "more": "{{count}} more categories",
+      "sameTint": "Same colour = same template",
+      "readOnly": "You cannot change this plant’s template selection",
+      "nextLaunch": "Next launch"
+    },
+    "library": {
+      "search": "Search by code or name",
+      "usedBy_one": "Used by {{count}} plant",
+      "usedBy_other": "Used by {{count}} plants",
+      "usedByNamed": "Used by {{count}}: {{codes}}",
+      "launchUses": "a launch uses version {{no}}",
+      "none": "No matching templates"
+    },
+    "units": {
+      "hint": "Changing units leaves the template as it is and takes effect at once",
+      "defaultTitle": "The template’s default units",
+      "splitBy": "Shared among these {{count}} units by question",
+      "whole": "One unit for the whole template; a plant may set its own, or set units per question",
+      "plants_one": "{{count}} plant uses it",
+      "plants_other": "{{count}} plants use it",
+      "special": "{{count}} with their own",
+      "morePlants": "{{count}} more plants",
+      "own": "Own units",
+      "eachPoint": "Set per question",
+      "view": "View",
+      "foot": "The plants are those of the next launch ({{year}}); assessing units are not yearly",
+      "compareHint": "Only the cells that differ from the default are written out; “·” = same as default. The table scrolls both ways",
+      "pointTitle": "Assessing units of question {{no}}",
+      "wholeUnit": "Whole-template unit",
+      "bulkHint": "Tick questions to give them one unit together",
+      "bulkOpen": "Choose the unit to apply"
+    },
+    "version": {
+      "plants": "Used by",
+      "nextLaunch": "Next launch ({{year}})",
+      "goSelect": "Assign ›",
+      "perPoint": "Set per question (under each question)",
+      "wholeUnit": "{{unit}} (one unit for the whole template)",
+      "blank": "Blank form",
+      "modified": "Last change",
+      "plantUnits": "Each plant’s assessing units",
+      "questions": "Questions: {{count}}",
+      "find": "Find",
+      "findPlaceholder": "A number or words of a question",
+      "findNone": "No matching questions"
+    }
   }
 }

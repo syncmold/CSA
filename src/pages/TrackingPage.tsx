@@ -1,10 +1,12 @@
-import { DownloadOutlined } from '@ant-design/icons'
+import { DownloadOutlined, LoadingOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, ConfigProvider, Empty, Flex, message, Radio, Select, Spin } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppShell } from '../components/AppShell'
 import { Field } from '../components/Field'
 import { PageHeader } from '../components/PageHeader'
+import { ICON_BUTTON } from '../components/phone/kit'
+import { TrackingPhoneFilters, TrackingPhoneHeat, TrackingPhoneKpis, TrackingPhoneQueue, TrackingPhoneSwitch } from '../components/phone/TrackingPhone'
 import { TrackingHeatmap } from '../components/TrackingHeatmap'
 import { TrackingQueueList } from '../components/TrackingQueueList'
 import { TrackingSummaryCards } from '../components/TrackingSummaryCards'
@@ -14,6 +16,7 @@ import {
   type StatusFilter, type TrackingData, type TrackingFilter,
 } from '../domain/tracking'
 import { useLaunchedCycles } from '../hooks/useLaunch'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useExportablePlants } from '../hooks/useMyAuditRole'
 import { useTracking } from '../hooks/useTracking'
 import { useUrlParam } from '../hooks/useUrlParam'
@@ -40,10 +43,13 @@ const VIEW_SWITCH_THEME = { components: { Radio: { colorPrimary: palette.selecte
  * 待處理優先. The filters, the counts above and 匯出 Excel are shared, and the Excel is built from that matrix
  * whichever view is open (domain/tracking), with 控制作業 expanded however the 熱度矩陣 shows it (#86).
  * 方向 A (#128): the counts one strip, the filters a row of labelled dropdowns along the card's top.
+ * On a phone (mockups 13 and 14, 使用者 2026-12-17) the same matrix, counts, filters and export are drawn by
+ * components/phone/TrackingPhone: 匯出 Excel is the top bar's button, the counts stand over the 熱度矩陣 only.
  */
 export function TrackingPage() {
   const { t } = useTranslation('tracking')
   const [notify, notifyHolder] = message.useMessage()
+  const phone = usePhone()
   // The launched 年度, newest first; shared with 年度發起, so a launch there refreshes this list too.
   const cycles = useLaunchedCycles()
   const years = (cycles.data ?? []).map((c) => c.year)
@@ -91,6 +97,45 @@ export function TrackingPage() {
   const error = cycles.error ?? tracking.error
   const due = cycles.data?.find((c) => c.year === year)?.due_date
   const showData = !error && !loading && matrix.plants.length > 0
+  const chooseYear = (y: number) => {
+    setChosenYear(y)
+    setFilter(NO_FILTER)
+  }
+  const state = error ? (
+    <Alert type="warning" showIcon title={error.message} style={{ marginBlock: 16 }} />
+  ) : loading ? (
+    <Flex justify="center" style={{ padding: 24 }}>
+      <Spin />
+    </Flex>
+  ) : year === null ? (
+    <Empty description={t('noYears')} style={{ marginBlock: 24 }} />
+  ) : matrix.plants.length === 0 ? (
+    <Empty description={t('empty')} style={{ marginBlock: 24 }} />
+  ) : null
+
+  if (phone) {
+    // The 截止日 without its year when it falls in the 年度 beside it.
+    const shortDue = due && year !== null && due.startsWith(`${year}-`) ? due.slice(5) : due
+    return (
+      <AppShell
+        phoneBar={{
+          title: t('title'),
+          subtitle: year !== null && shortDue ? t('phone.subtitle', { year, due: shortDue }) : undefined,
+          extra: exported.plants.length > 0 && (
+            <button type="button" data-testid="tracking-export" aria-label={t('export')} disabled={exporting} onClick={() => void exportExcel()} style={ICON_BUTTON}>
+              {exporting ? <LoadingOutlined /> : <DownloadOutlined />}
+            </button>
+          ),
+        }}
+      >
+        {notifyHolder}
+        <TrackingPhoneSwitch view={view} onChange={(v) => setView(v === 'queue' ? 'queue' : null)} />
+        {showData && view === 'heatmap' && <TrackingPhoneKpis summary={summary} />}
+        {year !== null && <TrackingPhoneFilters years={years} year={year} onYear={chooseYear} plants={plants} filter={filter} onFilter={setFilter} />}
+        {state ?? (view === 'queue' ? <TrackingPhoneQueue key={JSON.stringify([year, filter])} matrix={matrix} /> : <TrackingPhoneHeat matrix={matrix} />)}
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell>
@@ -121,10 +166,7 @@ export function TrackingPage() {
               showSearch
               value={year ?? undefined}
               options={years.map((y) => ({ value: y, label: String(y) }))}
-              onChange={(y: number) => {
-                setChosenYear(y)
-                setFilter(NO_FILTER)
-              }}
+              onChange={chooseYear}
             />
           </Field>
           <Field label={t('filters.plant')}>
@@ -157,21 +199,12 @@ export function TrackingPage() {
             </Button>
           )}
         </Flex>
-        {error ? (
-          <Alert type="warning" showIcon title={error.message} style={{ marginBlock: 16 }} />
-        ) : loading ? (
-          <Flex justify="center" style={{ padding: 24 }}>
-            <Spin />
-          </Flex>
-        ) : year === null ? (
-          <Empty description={t('noYears')} style={{ marginBlock: 24 }} />
-        ) : matrix.plants.length === 0 ? (
-          <Empty description={t('empty')} style={{ marginBlock: 24 }} />
-        ) : view === 'queue' ? (
-          <TrackingQueueList key={JSON.stringify([year, filter])} matrix={matrix} />
-        ) : (
-          <TrackingHeatmap matrix={matrix} expanded={controlsOpen} onToggleExpanded={() => setControls(controlsOpen ? null : 'open')} />
-        )}
+        {state ??
+          (view === 'queue' ? (
+            <TrackingQueueList key={JSON.stringify([year, filter])} matrix={matrix} />
+          ) : (
+            <TrackingHeatmap matrix={matrix} expanded={controlsOpen} onToggleExpanded={() => setControls(controlsOpen ? null : 'open')} />
+          ))}
       </Card>
     </AppShell>
   )

@@ -117,5 +117,13 @@
     "sentNote": "\"Sent\" means the mail server accepted it, not that it arrived; check the junk folder first, then ask MIS",
     "empty": "No matching records",
     "emptyAll": "No emails in this period"
+  },
+  "phone": {
+    "close": "Close",
+    "onSays": "Turn, returned, reminder and deadline emails",
+    "eventsBrief": "Reminder after 5 days・deadline notice 5 days ahead",
+    "to": "To: {{to}}",
+    "step": "Step: {{step}}",
+    "more": "Show {{count}} more"
   }
 }

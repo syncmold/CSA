@@ -1,8 +1,9 @@
 import { Flex, Table, Typography } from 'antd'
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IDENTITIES, type Identity } from '../domain/access'
 import { INK, palette, textSize } from '../theme'
+import { PHONE_SUB, PhoneCard, PhoneList, PhoneNote, PhonePicks, PhoneRow, PhoneSection } from './phone/kit'
 
 /**
  * Each 身分's colour (方向 A, #127), the same on the 人員 tab and here: 一般使用者 blue, 廠區管理員 orange,
@@ -225,5 +226,63 @@ export function AccessGuide() {
         ))}
       </ul>
     </Flex>
+  )
+}
+
+/**
+ * 權限說明 on a phone (mockup 23's third tab): the matrix is six columns wide, so here one 身分 is picked from a strip and
+ * its column is read downwards, a list of rows per group with the same ✓, — and reach as the desktop's cells. The notes
+ * follow as they are.
+ */
+export function AccessGuidePhone({ initial }: { initial?: Identity }) {
+  const { t } = useTranslation('access')
+  const [identity, setIdentity] = useState<Identity>(initial && COLUMNS.includes(initial) ? initial : COLUMNS[0]!)
+  const column = COLUMNS.indexOf(identity)
+  const nameOf = (i: Identity) => (i === 'coordinator' ? t('guide.addOn.name') : t(`role.${i}`))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="access-guide">
+      <PhonePicks<Identity>
+        label={t('guide.matrixTitle')}
+        items={COLUMNS.map((i) => ({ key: i, label: nameOf(i), testId: `access-guide-role-${i}` }))}
+        value={identity}
+        onChange={setIdentity}
+      />
+      {identity === 'coordinator' && <PhoneNote tone="orange" testId="access-guide-add-on-hint">{t('guide.addOn.hint')}</PhoneNote>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="access-guide-matrix">
+        {MATRIX.map((g) => (
+          <div key={g.group} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <PhoneSection>{t(`guide.group.${g.group}`)}</PhoneSection>
+            <PhoneList>
+              {g.rows.map((r) => {
+                const c = r.cells[column]!
+                return (
+                  <PhoneRow
+                    key={r.key}
+                    testId={`access-guide-row-${r.key}`}
+                    title={<span style={{ fontWeight: 400, color: c === 'no' ? palette.textTertiary : undefined }}>{t(`guide.row.${r.key}`)}</span>}
+                    trail={
+                      c === 'same' ? undefined : (
+                        <span
+                          data-cell={c}
+                          style={{ flex: 'none', minWidth: 24, textAlign: 'center', color: CELL_COLOR[c], fontWeight: c === 'yes' ? 700 : 500, fontSize: textSize(c === 'yes' || c === 'no' ? 14 : 11), whiteSpace: 'nowrap' }}
+                          aria-label={c === 'yes' ? '✓' : undefined}
+                        >
+                          {c === 'yes' ? '✓' : c === 'no' ? '—' : t(`guide.cell.${c}`)}
+                        </span>
+                      )
+                    }
+                  />
+                )
+              })}
+            </PhoneList>
+          </div>
+        ))}
+      </div>
+      <PhoneCard kind="muted" gap={6} testId="access-guide-notes">
+        {(t('guide.notes', { returnObjects: true }) as string[]).map((note) => (
+          <div key={note} style={PHONE_SUB}>{note}</div>
+        ))}
+      </PhoneCard>
+    </div>
   )
 }

@@ -61,5 +61,40 @@
       "current": "Current step",
       "todo": "Not started"
     }
+  },
+  "phone": {
+    "yours": "Your turn to sign",
+    "yourStep": "Your step",
+    "stepOf": "Step {{n}} of {{total}}",
+    "lastAction": "{{who}}: {{action}}",
+    "noRecords": "No sign-off records yet",
+    "openFlow": "Sign-off route and history",
+    "revise": "Edit answers",
+    "reviseDone": "Done editing",
+    "returnTitle": "Return this form",
+    "redoAnswer": "answers again",
+    "redoSign": "signs again",
+    "reasonHint": "The reason is kept in the sign-off history and sent with the return notice.",
+    "required": "Required",
+    "optional": "Optional",
+    "commentLabel": "Comment",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirmReturn": "Return",
+    "confirmApprove": "Approve",
+    "flowSubtitle": "{{sheet}} · {{year}}",
+    "backToSheet": "Back to the form",
+    "chart": "Route",
+    "legend": {
+      "done": "Done",
+      "current": "Current",
+      "todo": "Not yet"
+    },
+    "merge": "Merge: all {{total}} units must finish before it moves on ({{done}} done)",
+    "currentChip": "Current step",
+    "waiting": "Waiting",
+    "waitingDays_one": "Waiting for {{count}} day",
+    "waitingDays_other": "Waiting for {{count}} days",
+    "serial": "No. {{no}}"
   }
 }

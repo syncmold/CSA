@@ -242,5 +242,14 @@
     "runBy": "目前 {{name}}",
     "close": "關閉"
   },
-  "allPlants": "全部廠區"
+  "allPlants": "全部廠區",
+  "phone": {
+    "lastLogin": "最後登入 {{at}}",
+    "viewPlants": "檢視廠區：{{plants}}",
+    "runPlants": "負責廠區：{{plants}}",
+    "morePeople": "再看 {{count}} 人",
+    "moreRows": "再看 {{count}} 筆",
+    "plantSearch": "搜尋廠區或管理員",
+    "plantsMany": "{{plants}} 等 {{count}} 廠"
+  }
 }

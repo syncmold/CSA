@@ -145,3 +145,31 @@ test('a wrong password on the 管理員 face shows the same wording as the emplo
   await page.getByTestId('employee-login-link').click()
   await expect(page.getByTestId('login-error')).toHaveCount(0)
 })
+
+// Mockup 01 (使用者 2026-12-17): on a phone the page itself frames the card, and the fields are as tall as a thumb.
+test('on a phone the brand sits above the card, the fields and 登入 are 48 high, and the quiet lines are at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/login')
+  const box = async (locator: Locator) => (await locator.boundingBox())!
+  const [language, logo, name, account, password, submit, help, admin, recorded, back] = await Promise.all(
+    [
+      page.getByTestId('language-switcher'),
+      page.getByRole('img', { name: '集團 Logo' }),
+      page.getByRole('heading', { name: ZH_NAME }),
+      page.getByLabel('工號或 Email'),
+      page.getByLabel('密碼'),
+      page.getByTestId('login-submit'),
+      page.getByTestId('login-help'),
+      page.getByTestId('admin-login-link'),
+      page.getByTestId('login-recorded'),
+      page.getByTestId('back-to-synchub'),
+    ].map(box),
+  )
+  const tops = [language, logo, name, account, password, submit, help, admin, recorded, back].map((b) => b!.y)
+  expect(tops).toEqual([...tops].sort((a, b) => a - b))
+  for (const control of [account, submit]) expect(control!.height).toBeGreaterThanOrEqual(48)
+  // The brand is outside the white card: the card starts below the system's name.
+  const card = await box(page.locator('.ant-card').first())
+  expect(card.y).toBeGreaterThan(name!.y + name!.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})

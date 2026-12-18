@@ -186,5 +186,19 @@
     "password": "猜密碼：密碼由 OMS 驗證，輸錯密碼的紀錄在 OMS，不會進到 CSA。",
     "api": "繞過網站直接打資料庫 API：只有 Supabase 後台的短期紀錄有，這裡不會出現。",
     "loginPage": "沒登入的人只看了登入頁就離開：不記錄。"
+  },
+  "phone": {
+    "close": "關閉",
+    "days30": "近 30 天",
+    "errorsToday": "今天錯誤 {{count}} 次",
+    "dayUsers": "{{day}}　{{count}} 人",
+    "pages": "最常用的頁面",
+    "pageCount": "{{views}} 次・{{users}} 人",
+    "pageErrors": "錯誤 {{count}} 次",
+    "allPages": "看全部 {{count}} 頁",
+    "fewerPages": "收起",
+    "suspiciousCount": "最近 7 天 {{count}} 件",
+    "loginsSummary": "今天 {{total}} 次・失敗 {{failed}} 次",
+    "errorCount": "{{count}} 次・{{people}} 人"
   }
 }

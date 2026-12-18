@@ -1,4 +1,6 @@
+import { FilterOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, ConfigProvider, DatePicker, Flex, Modal, Select, Spin, Table } from 'antd'
+import type { TFunction } from 'i18next'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +11,8 @@ import { EdgeTabs, TabLabel } from '../components/EdgeTabs'
 import { Field } from '../components/Field'
 import { InkDot } from '../components/InkDot'
 import { PageHeader } from '../components/PageHeader'
+import { ICON_BUTTON, PhoneNote } from '../components/phone/kit'
+import { LaunchFilterSheet, LaunchPhone, type LaunchRowState } from '../components/phone/LaunchPhone'
 import { YearBar } from '../components/YearBar'
 import { actsAsAuditAdmin } from '../domain/access'
 import { errorText } from '../domain/errors'
@@ -38,11 +42,12 @@ import { launchProblems } from '../domain/routes'
 import { categoryLabel } from '../domain/templateVersions'
 import { writeErrorMessage } from '../domain/templates'
 import { useLaunchCandidates, useLaunchCycle, useLaunchedCycles } from '../hooks/useLaunch'
+import { usePhone } from '../hooks/useMediaQuery'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { usePlants } from '../hooks/usePlants'
 import { useYearChoice } from '../hooks/useYearChoice'
 import { NO_WRAP } from '../components/tableColumns'
-import { CARD_BODY_STYLE, LIST_CARD_STYLE, palette, textSize } from '../theme'
+import { CARD_BODY_STYLE, type Ink, LIST_CARD_STYLE, palette, textSize } from '../theme'
 
 /** Words that explain rather than say: the hint, the kept 截止日's note, the launched years, the count, what a route lacks. */
 const MUTED: CSSProperties = { color: palette.textTertiary, fontSize: textSize(13) }
@@ -61,6 +66,9 @@ const TABLE_THEME = { components: { Table: { rowSelectedBg: palette.surface, row
 
 /** A launch's outcome; a refusal for people who have left (Q147 (4)) names them under the text. */
 type Outcome = { type: 'success' | 'warning' | 'error'; text: string; year: number; departed?: DepartedSigner[] }
+
+/** An outcome's colour on a phone, as the desktop's alert types. */
+const OUTCOME_TONE: Record<Outcome['type'], Ink> = { success: 'green', warning: 'orange', error: 'red' }
 
 /** The words of a first launch and of a top-up (Q119): the button, the confirmation and the outcome. */
 const WORDING = {
@@ -96,6 +104,11 @@ export function LaunchPage() {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set())
   const [outcome, setOutcome] = useState<Outcome | null>(null)
+  // A phone gets its own screen (mockup 15); the wider layouts are as they were.
+  const phone = usePhone()
+  const [filtering, setFiltering] = useState(false)
+  // The filter sheet belongs to a phone: on a wider screen it closes, so turning back does not reopen it.
+  if (filtering && !phone) setFiltering(false)
 
   // After a launch the page stays on its year to show the outcome, though the menu's default moves on to the next. Kept
   // here, not in the URL, so the other pages (and this one, opened again) still start on the next year (#175).
@@ -114,7 +127,10 @@ export function LaunchPage() {
   // One 截止日 a year: a top-up keeps the year's.
   const due = existing ? dayjs(existing.due_date) : chosenDue
   const full = isYearFull(rows, year)
-  const { visible, selectable, picked, blocked, counts } = launchSelection(rows, { plants, templates, status, unchecked, year })
+  // On a phone a row with something missing cannot be ticked (it is grey, with where to fix it), so it counts as unticked:
+  // what the button sends is always launchable.
+  const unticked = phone ? new Set([...unchecked, ...rows.filter((c) => c.problem !== null).map(candidateKey)]) : unchecked
+  const { visible, selectable, picked, blocked, counts } = launchSelection(rows, { plants, templates, status, unchecked: unticked, year })
   const wording = WORDING[existing ? 'topUp' : 'launch']
   // While a launch refreshes the lists, the rows it just issued may still look selectable, or the year not yet launched.
   const refreshing = candidates.isFetching || cycles.isFetching
@@ -161,6 +177,31 @@ export function LaunchPage() {
     })
   }
 
+  const changeYear = (next: number) => {
+    // Another year is another launch: nothing picked for this one carries over.
+    setLaunchedYear(null)
+    choose(next)
+    setOutcome(null)
+    setChosenDue(null)
+    setUnchecked(new Set())
+    // Another year may have other templates chosen: the 範本 filter starts over.
+    setTemplates([])
+  }
+  const choosePlants = (ids: string[]) => {
+    setPlants(ids)
+    // A new scope is a new launch: the last one's outcome would hide what this year already has.
+    setOutcome(null)
+  }
+  const chooseTemplates = (ids: string[]) => {
+    setTemplates(ids)
+    setOutcome(null)
+  }
+  const plantChoices = plantOptions(rows, plantOrder).map((p) => ({ value: p.plant_id, label: plantLabel(p) }))
+  const templateChoices = templateOptions(rows).map((o) => ({ value: o.template_id, label: t('templateLabel', { code: o.template_code, name: o.template_name }) }))
+  const launchedYears = cycles.data?.length
+    ? t('launched') + cycles.data.map((c) => t('launchedItem', { year: c.year, count: c.assessments })).join(t('listSeparator'))
+    : t('noneLaunched')
+
   // Where the chosen year stands, under the title (使用者 2026-11-10: in the card it crowded the list). The outcome of
   // launching this year already says what it launched.
   const yearNote =
@@ -185,6 +226,102 @@ export function LaunchPage() {
       )
     )
 
+  if (phone) {
+    const launchable = selectable.filter((c) => c.problem === null)
+    const filtered = plants.length > 0 || templates.length > 0
+    const rowState = (c: LaunchCandidate): LaunchRowState => {
+      if (isLaunched(c, year)) return { kind: 'launched' }
+      const detail = problemDetail(t, c)
+      if (!detail) return { kind: 'ready' }
+      const links = [{ to: detail.view.to(c), label: t(`phone.fix.${detail.view.fix}`) }]
+      if (detail.alsoAssign) links.push({ to: PROBLEM_VIEW.unassigned.to(c), label: t('phone.fix.toAssign') })
+      return { kind: 'problem', problem: detail.problem, ink: detail.view.ink, label: t(detail.view.label), links, faults: detail.routeFaults }
+    }
+    const phoneNote =
+      outcome && outcome.year === year ? (
+        <PhoneNote tone={OUTCOME_TONE[outcome.type]} testId="launch-outcome">
+          {outcome.text}
+          {outcome.departed && <DepartedList departed={outcome.departed} />}
+        </PhoneNote>
+      ) : full && existing ? (
+        <PhoneNote tone="orange" testId="year-full">{t('yearFull', { year, due: existing.due_date })}</PhoneNote>
+      ) : (
+        existing && <PhoneNote tone="blue" testId="already-launched">{t('alreadyLaunched', { year, count: existing.assessments, due: existing.due_date })}</PhoneNote>
+      )
+    return (
+      <AppShell
+        phoneBar={{
+          title: t('title'),
+          subtitle: t('phone.subtitle'),
+          extra: (
+            <button
+              type="button"
+              style={{ ...ICON_BUTTON, color: filtered ? palette.primary : ICON_BUTTON.color }}
+              aria-label={t(filtered ? 'phone.filterOn' : 'phone.filter')}
+              onClick={() => setFiltering(true)}
+              data-testid="launch-filter"
+            >
+              <FilterOutlined />
+            </button>
+          ),
+        }}
+      >
+        {modalHolder}
+        <LaunchPhone
+          year={year}
+          choice={shown}
+          yearsFailed={years.isError}
+          onYear={changeYear}
+          dueKept={existing?.due_date ?? null}
+          due={chosenDue}
+          onDue={setChosenDue}
+          status={status}
+          onStatus={(next) => {
+            setStatus(next)
+            setOutcome(null)
+          }}
+          counts={candidates.data ? counts : undefined}
+          // Pending without a year is the 年度 menu still loading, not this list.
+          loading={candidates.isLoading || year === null}
+          error={candidates.isError ? errorText(candidates.error) : null}
+          visible={visible}
+          launchable={launchable}
+          picked={picked}
+          onToggle={(c) => {
+            const next = new Set(unchecked)
+            if (!next.delete(candidateKey(c))) next.add(candidateKey(c))
+            setUnchecked(next)
+          }}
+          onToggleAll={() => setUnchecked(uncheckAfter(unchecked, launchable, picked.length === launchable.length ? [] : launchable.map(candidateKey)))}
+          stateOf={rowState}
+          scope={filterScope(t, rows, plants, 'all', plantOrder, templates)}
+          empty={t(rows.length ? 'emptyFiltered' : 'empty')}
+          notes={
+            <>
+              {years.isError && <PhoneNote tone="orange">{t('common:years.loadError', { error: errorText(years.error) })}</PhoneNote>}
+              {phoneNote}
+            </>
+          }
+          blocked={blocked.length > 0 && <PhoneNote tone="red" testId="launch-blocked">{t('blocked', { count: blocked.length })}</PhoneNote>}
+          ready={ready}
+          pending={launch.isPending}
+          onLaunch={confirmLaunch}
+        />
+        <LaunchFilterSheet
+          open={filtering}
+          onClose={() => setFiltering(false)}
+          plants={plants}
+          plantOptions={plantChoices}
+          onPlants={choosePlants}
+          templates={templates}
+          templateOptions={templateChoices}
+          onTemplates={chooseTemplates}
+          launchedYears={actsAsAuditAdmin(role.data) ? launchedYears : null}
+        />
+      </AppShell>
+    )
+  }
+
   return (
     <AppShell>
       {modalHolder}
@@ -201,16 +338,7 @@ export function LaunchPage() {
         {shown ? (
           <YearBar
             choice={shown}
-            onChange={(next) => {
-              // Another year is another launch: nothing picked for this one carries over.
-              setLaunchedYear(null)
-              choose(next)
-              setOutcome(null)
-              setChosenDue(null)
-              setUnchecked(new Set())
-              // Another year may have other templates chosen: the 範本 filter starts over.
-              setTemplates([])
-            }}
+            onChange={changeYear}
             // A launched year is topped up here: say what a top-up issues (使用者 2026-11-12). Whether it was
             // launched is read as the 截止日 is, from its 年度作業.
             note={t(existing ? 'topUpNote' : 'nextNote', { year: shown.year })}
@@ -263,13 +391,9 @@ export function LaunchPage() {
               allowClear
               placeholder={t('allPlants')}
               value={plants}
-              options={plantOptions(rows, plantOrder).map((p) => ({ value: p.plant_id, label: plantLabel(p) }))}
+              options={plantChoices}
               showSearch={{ optionFilterProp: 'label' }}
-              onChange={(ids: string[]) => {
-                setPlants(ids)
-                // A new scope is a new launch: the last one's outcome would hide what this year already has.
-                setOutcome(null)
-              }}
+              onChange={choosePlants}
             />
           </Field>
           <Field label={t('templateFilter')}>
@@ -282,19 +406,14 @@ export function LaunchPage() {
               maxTagCount="responsive"
               placeholder={t('allTemplates')}
               value={templates}
-              options={templateOptions(rows).map((o) => ({ value: o.template_id, label: t('templateLabel', { code: o.template_code, name: o.template_name }) }))}
+              options={templateChoices}
               showSearch={{ optionFilterProp: 'label' }}
-              onChange={(ids: string[]) => {
-                setTemplates(ids)
-                setOutcome(null)
-              }}
+              onChange={chooseTemplates}
             />
           </Field>
           {actsAsAuditAdmin(role.data) && (
             <span data-testid="launched-years" style={{ ...MUTED, marginInlineStart: 'auto' }}>
-              {cycles.data?.length
-                ? t('launched') + cycles.data.map((c) => t('launchedItem', { year: c.year, count: c.assessments })).join(t('listSeparator'))
-                : t('noneLaunched')}
+              {launchedYears}
             </span>
           )}
         </Flex>
@@ -432,6 +551,23 @@ const PROBLEM_VIEW = {
   no_coordinator: { ink: 'orange', label: 'noCoordinator', fix: 'toAccess', to: () => '/admin/access' },
 } as const
 
+/**
+ * What stands in a combination's way, for the desktop cell and the phone row alike: which problem, how it is shown, and
+ * what else the route lacks. null when it can be launched.
+ */
+function problemDetail(t: TFunction, candidate: LaunchCandidate) {
+  const problem = candidateProblem(candidate)
+  if (problem === null) return null
+  // A route with other faults besides 關卡 nobody is 分派 to: fixed in the 流程編輯器, and 分派 too.
+  const alsoAssign = problem === 'not_ready' && !!candidate.launch_check?.unassigned_steps.length
+  // 還沒分派 is said by its tag and link alone, without naming each 關卡; the route's other faults are still spelled out.
+  // A row without a 自評範本 or a 生效 version has nothing a route could be checked against yet.
+  const routeFaults = canPick(candidate) && candidate.launch_check && !candidate.launch_check.ready
+    ? launchProblems(t, { ...candidate.launch_check, unassigned_steps: [] })
+    : []
+  return { problem, view: PROBLEM_VIEW[problem], alsoAssign, routeFaults }
+}
+
 /** Whether the combination was launched this year or its route can be launched; if neither, why and where to fix it. */
 function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launched: boolean }) {
   const { t } = useTranslation('launch')
@@ -442,8 +578,8 @@ function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launch
       </span>
     )
   }
-  const problem = candidateProblem(candidate)
-  if (problem === null) {
+  const detail = problemDetail(t, candidate)
+  if (detail === null) {
     return (
       <Flex gap={16} align="center" wrap data-testid="candidate-ready">
         <InkDot ink="green">{t('canLaunch')}</InkDot>
@@ -451,14 +587,7 @@ function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launch
       </Flex>
     )
   }
-  const view = PROBLEM_VIEW[problem]
-  // A route with other faults besides 關卡 nobody is 分派 to: fixed in the 流程編輯器, and 分派 too.
-  const alsoAssign = problem === 'not_ready' && !!candidate.launch_check?.unassigned_steps.length
-  // 還沒分派 is said by its tag and link alone, without naming each 關卡; the route's other faults are still spelled out.
-  // A row without a 自評範本 or a 生效 version has nothing a route could be checked against yet.
-  const routeFaults = canPick(candidate) && candidate.launch_check && !candidate.launch_check.ready
-    ? launchProblems(t, { ...candidate.launch_check, unassigned_steps: [] })
-    : []
+  const { problem, view, alsoAssign, routeFaults } = detail
   // One line per row: the cell does not widen the table (width 0, min 100%), and the faults are cut with … and shown
   // whole on hover. Only a column too narrow for the links themselves wraps.
   return (

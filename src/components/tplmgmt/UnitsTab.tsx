@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import type { AssessingUnit } from '../../api/assessingUnits'
 import type { Plant } from '../../api/plants'
 import type { Category, PlantElementUnitRow, PlantPerPointRow, PlantUnitRow, SectionRow, SelectionRow, TemplateRow } from '../../api/templateVersions'
-import { formUnitIds } from '../../domain/blankForm'
+import { elementPlantUnits } from '../../domain/blankForm'
 import { errorText } from '../../domain/errors'
 import { outline, pointNumbers, sectionLabel } from '../../domain/outline'
 import { elementUnitOptions, noUnitId, pickUnits } from '../../domain/reservedUnits'
@@ -33,7 +33,7 @@ interface Props {
 
 type View = 'one' | 'all'
 /** The four sentences behind 「完整說明」 (使用者 2026-12-02): what follows the version and what follows the plant. */
-const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
+export const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
 
 /**
  * 自評單位 (Q160 (3)(4)): the questions stay on the 範本版本, the 自評單位 are each plant's own. A 控制作業 template's
@@ -458,7 +458,7 @@ interface AllProps {
 }
 
 /** Every plant that uses the template, side by side: only the cells that differ from the 預設單位 are written out. */
-function AllPlants({ sections, plants, units, own }: AllProps) {
+export function AllPlants({ sections, plants, units, own }: AllProps) {
   const { t } = useTranslation('tplmgmt')
   const name = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
   // 「單位」 is on every name; without it a column stays narrow.
@@ -553,32 +553,11 @@ function ElementTemplate({ sections, stored, elementStored, perPointStored, show
   // The ticks belong to the plant they were made for: another plant's list starts with none.
   const [ticked, setTicked] = useState<{ plantId: string; keys: ReadonlySet<string> } | null>(null)
   const [bulk, setBulk] = useState<string | undefined>()
-  const perPointPlants = new Set(perPointStored.map((r) => r.plant_id))
+  const { onPoint: perPointPlants, wholeOf, unitCounts, ownPoints } = elementPlantUnits(sections, stored, elementStored, perPointStored, defaultUnitId)
   const onPoint = plants.filter((p) => perPointPlants.has(p.id))
   const shown = onPoint.find((p) => p.id === shownPlantId) ?? onPoint[0]
   const at = plantUnitIndex(stored)
   const keys = sections.flatMap((s) => s.tpl_control_point.map((cp) => cp.key))
-  const wholeOf = (plantId: string): string[] => {
-    const unit = own(plantId) ?? defaultUnitId
-    return unit ? [unit] : []
-  }
-  /** What each 控制要點 of a plant is answered by, by the rule the launch freezes (formUnitIds, as tpl_form_units). */
-  const unitsOf = (plantId: string) => [
-    ...formUnitIds({
-      content: sections, perPoint: false, elementUnitId: defaultUnitId, plantId, plantUnits: stored, plantElementUnits: elementStored, plantPerPoint: perPointStored,
-    }).values(),
-  ]
-  const unitCounts = (plantId: string) => {
-    const counts = new Map<string, number>()
-    // The unit for the whole template first, then the others as the 控制要點 come.
-    for (const id of wholeOf(plantId)) counts.set(id, 0)
-    for (const ids of unitsOf(plantId)) for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1)
-    return [...counts].filter(([, count]) => count > 0).map(([unitId, count]) => ({ unitId, count }))
-  }
-  const ownPoints = (plantId: string) => {
-    const whole = wholeOf(plantId)
-    return unitsOf(plantId).filter((ids) => !sameUnits(ids, whole)).length
-  }
   const picked: ReadonlySet<string> = shown && ticked?.plantId === shown.id ? ticked.keys : new Set()
   const pick = (toggled: string[], on: boolean) => {
     if (!shown) return

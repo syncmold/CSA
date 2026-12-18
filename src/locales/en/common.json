@@ -18,7 +18,15 @@
     "accountMenu": "Account menu: {{name}}",
     "launchSteps": "Issue assessments",
     "navRecords": "Records",
-    "navSettings": "System settings"
+    "navSettings": "System settings",
+    "closeMenu": "Close menu",
+    "languageNow": "Language: {{language}}. Tap to switch",
+    "backToSyncHubShort": "SyncHub",
+    "phoneNav": {
+      "mine": "Mine",
+      "audit": "Audit work",
+      "settings": "Settings"
+    }
   },
   "login": {
     "systemName": "📋 CSA Internal Control Sign-off System",

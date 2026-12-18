@@ -19,18 +19,21 @@ export type PickNote = Reminder | 'unchecked'
  * Whoever is chosen is checked with OMS first (bringInToStep: 在職 and on the 放行名單, Q150), so someone who left since last year is not assigned
  * again. When OMS itself cannot answer, someone already on this plant's forms is assigned all the same, and the page is
  * told so ('unchecked'). Choosing is the save; the page shows the person once the database has them. `open` starts it
- * unfolded, for 換人; `onClose` is told when it is left without choosing.
+ * unfolded, for 換人; `onClose` is told when it is left without choosing. `size`: as tall as a fingertip in the phone's
+ * sheet.
  */
 export function PlantEmployeeSelect({
   factoryCode,
   onPick,
   open = false,
   onClose,
+  size,
 }: {
   factoryCode: string
   onPick: (row: PickerRow, notes: PickNote[]) => void
   open?: boolean
   onClose?: () => void
+  size?: 'large'
 }) {
   const { t } = useTranslation('assignment')
   const [term, setTerm] = useState('')
@@ -104,6 +107,7 @@ export function PlantEmployeeSelect({
     <>
       <Select
         key={round}
+        size={size}
         loading={checking}
         disabled={checking}
         onChange={(empId: string) => void choose(empId)}
