@@ -6,6 +6,7 @@ import type { TrackingRow } from '../api/tracking'
 import { Link } from 'react-router'
 import { errorText } from '../domain/errors'
 import { plantsProgress, type StageCounts } from '../domain/home'
+import { plantShort, shownPlantCode } from '../domain/plantChoice'
 import { plantOptionLabel } from '../domain/tracking'
 import { useLatestTracking } from '../hooks/useTracking'
 import { TAB_ROW_HEIGHT } from './MyAssessmentsCard'
@@ -69,8 +70,8 @@ function PlantsProgressBody({ rows }: { rows: readonly TrackingRow[] }) {
   const { t } = useTranslation('home')
   const progress = plantsProgress(rows)
   const { total, overdueFilling } = progress
-  // Each 廠區 has its own copy of a 範本編號, so the 廠別代碼 goes with it.
-  const named = overdueFilling.slice(0, NAMED_OVERDUE).map((r) => `${r.factory_code} ${r.template_code}`).join('、')
+  // Each 廠區 has its own copy of a 範本編號, so the 廠別代碼 goes with it (其他廠區 by its name, Q175).
+  const named = overdueFilling.slice(0, NAMED_OVERDUE).map((r) => `${plantShort(r.factory_code, r.plant_name)} ${r.template_code}`).join('、')
   const tabular: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
   return (
     <div style={{ fontSize: textSize(13), color: palette.textSecondary }}>
@@ -102,7 +103,8 @@ function PlantsProgressBody({ rows }: { rows: readonly TrackingRow[] }) {
       >
         {progress.plants.map((plant) => (
           <div key={plant.id} style={{ display: 'contents' }} data-testid="plant-progress-row">
-            <b style={{ fontWeight: 600, color: palette.text }}>{plant.factory_code}</b>
+            {/* 其他廠區 has no code to show (Q175): its name alone, in the name column. */}
+            <b style={{ fontWeight: 600, color: palette.text }}>{shownPlantCode(plant.factory_code, plant.name)}</b>
             <span title={plantOptionLabel(plant)} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {plant.name}
             </span>
