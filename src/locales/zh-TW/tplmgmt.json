@@ -391,5 +391,39 @@
       "findPlaceholder": "輸入題號或題目裡的字",
       "findNone": "沒有符合的題目"
     }
-  }
+  },
+  "translation": {
+    "show": "顯示譯文",
+    "none": "不顯示",
+    "lang": {
+      "vi": "越南文",
+      "th": "泰文"
+    },
+    "tag": {
+      "vi": "越",
+      "th": "泰"
+    },
+    "langPlants": "{{lang}}（{{codes}}）",
+    "missingCount": "缺{{lang}} {{count}} 句",
+    "missingUnits": "缺{{lang}} {{count}} 個",
+    "complete": "{{lang}}已譯齊",
+    "onlyMissing": "只看缺譯文的句子",
+    "onlyMissingUnits": "只看缺譯文的單位",
+    "hint": "譯文存檔就生效，不必核定；PDF 一律中文",
+    "full": "完整說明",
+    "fullNote": "譯文以中文原文為準，同一句中文在所有範本共用一個譯文。\n存檔就生效：不必複製新版、不必核定，已發出的自評表也立刻換成新譯文。\n中文改過、譯文還沒補的句子標「缺譯文」，填答畫面先顯示中文。\n「缺譯文」只在有越南廠、泰國廠選用這份範本時提醒。\nPDF 一律中文。",
+    "missing": "缺{{lang}}",
+    "noneYet": "沒有{{lang}}",
+    "edit": "改譯文",
+    "add": "補譯文",
+    "save": "存檔",
+    "cancel": "取消",
+    "fieldLabel": "{{lang}}譯文",
+    "sharedNote": "同一句中文在其他範本也會用這個譯文",
+    "saved": "譯文已存檔",
+    "unitsNote": "單位名稱的譯文在題目、簽核關卡、通知信裡一起換",
+    "stillChinese": "譯文裡還有中文字，請整句翻成{{lang}}"
+  },
+  "colon": "：",
+  "listSep": "、"
 }

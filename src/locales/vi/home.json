@@ -44,7 +44,7 @@
     "plantAria": "{{plant}}: đã hoàn tất {{closed}}/{{total}} bảng",
     "overdueFilling": "Quá hạn nhưng vẫn đang điền: {{count}} bảng",
     "noOverdue": "Không có bảng tự đánh giá nào quá hạn mà vẫn đang điền",
-    "empty": "Năm này chưa phát hành bảng tự đánh giá nào"
+    "empty": "Năm này chưa khởi tạo bảng tự đánh giá nào"
   },
   "phone": {
     "yearLine": "Tự đánh giá năm {{year}} – Thời hạn {{due}}",

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { composeMail, type MailFacts } from './compose.ts'
+import { composeMail as compose, type ContentDictionaries, type MailFacts } from './compose.ts'
+
+/** 資料庫譯文表（content_translation）裡這幾個名稱的譯文。 */
+const DICTIONARIES: ContentDictionaries = {
+  vi: { 監督: 'Giám sát', 自行檢查人員: 'Người tự đánh giá', 財會單位: 'Bộ phận Tài chính Kế toán' },
+  th: { 監督: 'กิจกรรมการกำกับดูแล', 自行檢查人員: 'ผู้ประเมิน', 財會單位: 'หน่วยงานบัญชีและการเงิน' },
+}
+const composeMail = (m: MailFacts, site: string) => compose(m, site, DICTIONARIES)
 
 const FACTS: MailFacts = {
   kind: 'turn', recipientName: '王小明', assessmentId: 'a1', year: 2026, dueDate: '2026-12-31',
@@ -148,6 +155,8 @@ describe('越南廠的自評表寄雙語（2026-12-18）', () => {
 
   it('沒有譯文的名稱只寫中文；其他廠區、測試信照舊只有中文；越南廠的子代碼也寄雙語', () => {
     expect(composeMail({ ...VN, templateName: '沒有這份' }, 'https://x').html).toContain('>M00_B00 沒有這份<')
+    // 譯文沒讀到（資料庫暫時讀不到）：信照寄，名稱只寫中文。
+    expect(compose(VN, 'https://x').html).toContain('>M00_B00 監督<')
     expect(composeMail(FACTS, 'https://x').html).not.toContain('Kính gửi')
     expect(composeMail({ ...VN, kind: 'test' }, 'https://x').subject).toBe('【CSA 內控自評系統通知】測試信')
     expect(composeMail({ ...VN, factoryCode: 'vn-02' }, 'https://x').html).toContain('Kính gửi')

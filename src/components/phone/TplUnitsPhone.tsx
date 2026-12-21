@@ -2,6 +2,7 @@ import { ExclamationCircleFilled, LockOutlined, SearchOutlined } from '@ant-desi
 import { Alert, App, Button, Checkbox, Input, Spin } from 'antd'
 import { Fragment, useState, type ComponentProps, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import { Link } from 'react-router'
 import type { AssessingUnit } from '../../api/assessingUnits'
 import type { Plant } from '../../api/plants'
@@ -45,6 +46,7 @@ const unique = (ids: readonly string[]) => [...new Set(ids)]
  */
 export function TplUnitsPhone({ year, plants, categories, templates, selection, canSelect }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [templateParam, setTemplate] = useUrlParam('template')
   const [detailParam, setDetail] = useUrlParam('detail')
   const [sheet, setSheet] = useState<'template' | 'rules' | 'all' | null>(null)
@@ -68,7 +70,7 @@ export function TplUnitsPhone({ year, plants, categories, templates, selection, 
   const sections = content.data ?? []
   const points = sections.flatMap((s) => s.tpl_control_point.map(toPoint))
   const at = plantUnitIndex(stored.data ?? [])
-  const nameOf = (id: string) => units.data?.find((u) => u.id === id)?.name ?? '—'
+  const nameOf = (id: string) => tContent(units.data?.find((u) => u.id === id)?.name ?? '—')
   const names = (ids: readonly string[]) => ids.map(nameOf).join('、')
   const element = elementPlantUnits(sections, stored.data ?? [], elementStored.data ?? [], perPointStored.data ?? [], version.element_unit_id)
   const ownCount = (plantId: string) => points.filter((p) => at(plantId, p)).length
@@ -151,7 +153,7 @@ export function TplUnitsPhone({ year, plants, categories, templates, selection, 
     <>
       <PhoneHero style={UNDER_TABS}>
         <TplSelectButton onClick={() => setSheet('template')} label={t('units.template')} testId="tpl-units-template">
-          <b style={PHONE_NUM}>{tpl.code}</b>　{tpl.name}
+          <b style={PHONE_NUM}>{tpl.code}</b>　{tContent(tpl.name)}
         </TplSelectButton>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} data-testid="tpl-units-note">
           <LockOutlined aria-hidden style={{ flex: 'none', color: palette.textTertiary }} />
@@ -248,6 +250,7 @@ export function TplUnitsPhone({ year, plants, categories, templates, selection, 
 /** The templates to choose from, in 範本版本庫's order, with a box to find one by 編號 or name. */
 function TemplateChoices({ templates, value, onPick }: { templates: TemplateRow[]; value: string; onPick: (id: string) => void }) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
   const list = templates.filter((x) => !q || x.code.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
@@ -272,7 +275,7 @@ function TemplateChoices({ templates, value, onPick }: { templates: TemplateRow[
             label={x.code}
             title={
               <>
-                <b style={PHONE_NUM}>{x.code}</b>　{x.name}
+                <b style={PHONE_NUM}>{x.code}</b>　{tContent(x.name)}
               </>
             }
             testId={`tpl-units-template-${x.code}`}
@@ -308,6 +311,7 @@ interface ElementSheetProps {
  */
 function ElementSheet({ templateId, plant, units, defaultUnitId, mine, onPoint, counts, dropped, onDetail, onClose }: ElementSheetProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message, modal } = App.useApp()
   const writes = useTemplateVersionWrites()
   const current = mine ?? defaultUnitId
@@ -315,7 +319,7 @@ function ElementSheet({ templateId, plant, units, defaultUnitId, mine, onPoint, 
   const code = plant.factory_code
   // In sentences the plant goes by its code; 其他廠區 has none to show and goes by its name.
   const who = plantShort(plant.factory_code, plant.name)
-  const nameOf = (id: string | null) => units.find((u) => u.id === id)?.name
+  const nameOf = (id: string | null) => { const name = units.find((u) => u.id === id)?.name; return name === undefined ? undefined : tContent(name) }
 
   const setMode = async (mode: Mode) => {
     try {
@@ -417,7 +421,7 @@ function ElementSheet({ templateId, plant, units, defaultUnitId, mine, onPoint, 
         <>
           <div style={PHONE_LABEL}>{t('units.ofThePlant')}</div>
           <div role="radiogroup" aria-label={t('units.ofThePlant')} style={TPL_OPTIONS}>
-            {elementUnitOptions(units).map((o) => (
+            {elementUnitOptions(units, tContent).map((o) => (
               <TplOption
                 key={o.value}
                 on={chosen === o.value}
@@ -456,6 +460,7 @@ interface PlantPointsProps {
  */
 function PlantPoints({ tpl, version, plant, sections, units, own, editable, whole, count, routeHint }: PlantPointsProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const writes = useTemplateVersionWrites()
   const [editing, setEditing] = useState<{ point: UnitPoint; no: string; text: string; ids: string[] } | null>(null)
@@ -468,9 +473,9 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
   const keys = sections.flatMap((s) => s.tpl_control_point.map((cp) => cp.key))
   const pickedKeys = keys.filter((k) => ticked.has(k))
   const pointOf = (cp: SectionRow['tpl_control_point'][number]): UnitPoint => (whole ? { key: cp.key, unitIds: whole } : toPoint(cp))
-  const nameOf = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
+  const nameOf = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
   // A 要素類 template cannot take 無自評單位 (Q166), 逐題指定 or not.
-  const options = whole ? elementUnitOptions(units) : units.map((u) => ({ value: u.id, label: u.name }))
+  const options = whole ? elementUnitOptions(units, tContent) : units.map((u) => ({ value: u.id, label: tContent(u.name) }))
 
   const tick = (toggled: string[], on: boolean) => {
     const next = new Set(ticked)
@@ -511,7 +516,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
       <PhoneCard kind="muted" gap={6} testId="tpl-units-plant-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ ...PHONE_H2, flex: 1, minWidth: 0 }}>
-            <span style={PHONE_NUM}>{tpl.code}</span>　{tpl.name}
+            <span style={PHONE_NUM}>{tpl.code}</span>　{tContent(tpl.name)}
           </span>
           <TplStatusChip status={version.status} no={version.no} />
         </div>
@@ -548,7 +553,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
             <PhoneCard key={card.parts[0]!.section.key} gap={12}>
               {card.parts.map(({ section: s, level }) => (
                 <Fragment key={s.key}>
-                  <TplOutlineHead level={level} code={s.code}>{s.name}</TplOutlineHead>
+                  <TplOutlineHead level={level} code={s.code}>{tContent(s.name)}</TplOutlineHead>
                   {s.tpl_control_point.map((cp) => {
                     const point = pointOf(cp)
                     const mine = own(point)
@@ -571,7 +576,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
                           ) : undefined
                         }
                       >
-                        <span style={TPL_POINT_TEXT}>{cp.text}</span>
+                        <span style={TPL_POINT_TEXT}>{tContent(cp.text)}</span>
                         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }} data-testid="tpl-units-own">
                           {(mine ?? point.unitIds).map((id) => (
                             <PhoneChip key={id} tone={mine ? 'purple' : undefined}>{nameOf(id)}</PhoneChip>
@@ -581,7 +586,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
                             <button
                               type="button"
                               style={POINT_LINK}
-                              onClick={() => setEditing({ point, no, text: cp.text, ids: [...(mine ?? point.unitIds)] })}
+                              onClick={() => setEditing({ point, no, text: tContent(cp.text), ids: [...(mine ?? point.unitIds)] })}
                               aria-label={`${no} ${t('units.change')}`}
                               data-testid="tpl-units-change"
                             >
@@ -670,7 +675,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
       >
         <div style={PHONE_LABEL}>{t('units.bulk.pick')}</div>
         <div role="radiogroup" aria-label={t('units.bulk.pick')} style={TPL_OPTIONS} data-testid="tpl-units-bulk-pick">
-          {elementUnitOptions(units).map((o) => (
+          {elementUnitOptions(units, tContent).map((o) => (
             <TplOption key={o.value} on={bulk === o.value} onPick={() => setBulk(o.value)} title={o.label} testId="tpl-units-option" />
           ))}
         </div>

@@ -21,10 +21,15 @@ function isSupported(value: string | null | undefined): value is Language {
   return !!value && (SUPPORTED_LANGUAGES as readonly string[]).includes(value)
 }
 
+/** The language a 廠區's people read by default (越南文 for VN, 泰文 for TH and LT); null for those that read 繁中. */
+export function plantLanguage(factoryCode: string | null | undefined): Language | null {
+  const prefix = factoryCode?.split('-')[0]?.toUpperCase() ?? ''
+  const inferred = FACTORY_LANGUAGE[prefix]
+  return isSupported(inferred) ? inferred : null
+}
+
 /** Q19 order: the user's stored choice → inferred from 廠區 → 繁中. */
 export function chooseLanguage(input: { stored: string | null; factoryCode: string | null }): Language {
   if (isSupported(input.stored)) return input.stored
-  const prefix = input.factoryCode?.split('-')[0]?.toUpperCase() ?? ''
-  const inferred = FACTORY_LANGUAGE[prefix]
-  return isSupported(inferred) ? inferred : DEFAULT_LANGUAGE
+  return plantLanguage(input.factoryCode) ?? DEFAULT_LANGUAGE
 }

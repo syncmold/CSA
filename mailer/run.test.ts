@@ -25,6 +25,8 @@ interface Fake {
   remindersCalled: number
   /** 每次執行完記下的原因。 */
   ran: (string | null)[]
+  /** 讀了哪幾種語言的資料譯文。 */
+  dictionaries: string[]
 }
 
 function fake(options: {
@@ -33,9 +35,10 @@ function fake(options: {
   refresh?: () => Promise<{ accessToken: string; refreshToken: string | null; account: null; accountNames: string[] }>
   send?: (m: OutgoingMail) => Promise<void>
   emails?: (ids: string[]) => Promise<Map<string, string | null>>
+  dictionary?: (lang: 'vi' | 'th') => Promise<Record<string, string>>
 } = {}): Fake {
   const f: Fake = {
-    updates: new Map(), released: [], sent: [], claimedLimit: [], remindersCalled: 0, ran: [],
+    updates: new Map(), released: [], sent: [], claimedLimit: [], remindersCalled: 0, ran: [], dictionaries: [],
     auth: options.auth === undefined ? { refresh_token: 'rt-old', refreshed_at: daysAgo(1), last_error_at: null } : options.auth,
     deps: undefined as unknown as MailerDeps,
   }
@@ -49,6 +52,7 @@ function fake(options: {
       async authFailed(message, at) { f.auth = { ...f.auth!, last_error: message, last_error_at: at.toISOString() } },
       async update(id, change) { f.updates.set(id, { ...f.updates.get(id), ...change }) },
       async ran(problem) { f.ran.push(problem) },
+      async contentDictionary(lang) { f.dictionaries.push(lang); return (options.dictionary ?? (async () => ({})))(lang) },
     },
     refresh: options.refresh ?? (async () => ({ accessToken: 'at', refreshToken: 'rt-new', account: null, accountNames: [] })),
     async send(_token, m) {
@@ -279,5 +283,28 @@ describe('執行紀錄與新的通知種類（Q176）', () => {
     const report = await runMailer(f.deps, REDIRECT)
     expect(f.updates.get('1')).toMatchObject({ status: 'failed', last_error: 'unknown_kind' })
     expect(report).toMatchObject({ sent: 1, failed: 1 })
+  })
+})
+
+describe('越南廠、泰國廠的雙語信讀資料庫的譯文（Q186）', () => {
+  const vn = (id: string, over: Partial<PendingMail> = {}) => mail(id, { factory_code: 'VN', plant_name: '越南廠', ...over })
+
+  it('這一批用到的語言各讀一次；範本名稱用讀到的譯文', async () => {
+    const f = fake({
+      pending: [vn('1'), vn('2'), mail('3', { factory_code: 'LT' }), mail('4')],
+      dictionary: async (lang): Promise<Record<string, string>> => (lang === 'vi' ? { 採購及付款循環: 'Chu trình mua hàng và thanh toán' } : {}),
+    })
+    await runMailer(f.deps, REDIRECT)
+    expect(f.dictionaries.sort()).toEqual(['th', 'vi'])
+    expect(f.sent[0]!.html).toContain('CA-01 Chu trình mua hàng và thanh toán<br>CA-01 採購及付款循環')
+  })
+
+  it('只有中文的信不讀譯文；讀不到譯文時信照寄，名稱只寫中文', async () => {
+    const zh = fake({ pending: [mail('1'), vn('2', { kind: 'test' }), vn('3', { flow: 'summary', assessment_id: null, step_name: null })] })
+    await runMailer(zh.deps, REDIRECT)
+    expect(zh.dictionaries).toEqual([])
+    const down = fake({ pending: [vn('1')], dictionary: async () => { throw new Error('db down') } })
+    expect(await runMailer(down.deps, REDIRECT)).toMatchObject({ sent: 1, failed: 0 })
+    expect(down.sent[0]!.html).toContain('>CA-01 採購及付款循環<')
   })
 })

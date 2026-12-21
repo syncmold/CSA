@@ -2,6 +2,7 @@ import { CheckOutlined, DownOutlined, LockOutlined } from '@ant-design/icons'
 import { App, Button } from 'antd'
 import { useState, type ComponentProps, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import { Link } from 'react-router'
 import type { Plant } from '../../api/plants'
 import type { Category, SelectionRow, TemplateRow } from '../../api/templateVersions'
@@ -38,6 +39,7 @@ const YEAR_BUTTON: CSSProperties = {
  */
 export function TplSelectionPhone({ year, years, onYear, nextYear, ownYears, plants, categories, templates, selection, launches, canSelect, ownCodes }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [plantParam, setPlant] = useUrlParam('plant')
   const [picking, setPicking] = useState<Category | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -80,7 +82,7 @@ export function TplSelectionPhone({ year, years, onYear, nextYear, ownYears, pla
       return (
         <PhoneRow
           key={c.id}
-          title={categoryShort(t, c)}
+          title={categoryShort(t, c, tContent)}
           sub={t('selection.legendLocked')}
           trail={
             <PhoneChip icon={<LockOutlined />} style={chip}>
@@ -104,11 +106,11 @@ export function TplSelectionPhone({ year, years, onYear, nextYear, ownYears, pla
     return (
       <PhoneRow
         key={c.id}
-        title={categoryShort(t, c)}
+        title={categoryShort(t, c, tContent)}
         sub={tpl && !eff ? <span style={{ color: INK.orange.color }}>{t('selection.noEffective')}</span> : undefined}
         trail={state}
         onClick={editable ? () => setPicking(c) : undefined}
-        label={editable ? `${plantShort(plant.factory_code, plant.name)} ${categoryLabel(t, c)}` : undefined}
+        label={editable ? `${plantShort(plant.factory_code, plant.name)} ${categoryLabel(t, c, tContent)}` : undefined}
         testId={testId}
       />
     )
@@ -211,10 +213,11 @@ interface PickProps {
 /** Choosing one 評估類別's template for the plant: the category's templates, then 本廠沒有這份自評項目 and 未選用; the same write as the desktop's dialog. */
 function PickSheet({ year, plant, category, current, templates, plantsUsing, onClose }: PickProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const writes = useTemplateVersionWrites()
   const [chosen, setChosen] = useState<string>(current)
-  const name = categoryLabel(t, category)
+  const name = categoryLabel(t, category, tContent)
 
   const save = async () => {
     try {
@@ -257,7 +260,7 @@ function PickSheet({ year, plant, category, current, templates, plantsUsing, onC
               testId={`tpl-pick-${tpl.code}`}
               title={
                 <>
-                  <b style={PHONE_NUM}>{tpl.code}</b>　{tpl.name}
+                  <b style={PHONE_NUM}>{tpl.code}</b>　{tContent(tpl.name)}
                 </>
               }
               sub={

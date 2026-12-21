@@ -15,7 +15,10 @@ import { PageHeader } from '../components/PageHeader'
 import { ICON_BUTTON, PHONE_BUTTON, PHONE_NUM, PHONE_SUB, PHONE_UI, PhoneCard, PhoneChip, PhoneList, PhoneNote, PhonePicks, PhoneRow, PhoneSection, PhoneSheet } from '../components/phone/kit'
 import { TPL_LINK, TPL_POINT_TEXT, TPL_SCREEN, TPL_TEXT_BUTTON, TplFact, TplOutlineHead, TplOutlinePoint, TplStatusChip } from '../components/phone/TplParts'
 import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useWho } from '../components/tplmgmt/shared'
-import { actsAsAuditAdmin } from '../domain/access'
+import { missingCount, translated, TranslatedText, TranslationBar, useTranslationView, type TranslationView } from '../components/tplmgmt/Translations'
+import { CONTENT_LANGUAGES, type ContentLanguage } from '../i18n/content'
+import { useContentText } from '../hooks/useContentText'
+import { actsAsAuditAdmin, translatesContent } from '../domain/access'
 import { errorText } from '../domain/errors'
 import { elementUnitOptions, noUnitId, pickUnits } from '../domain/reservedUnits'
 import { afterPieces, beforePieces, textDiff, type Piece } from '../domain/textDiff'
@@ -82,6 +85,10 @@ export function TemplateVersionPage() {
     if (version && settled && shownFor !== version.id) setShownFor(version.id)
   }, [version, settled, shownFor])
   const category = tpl && categories.data?.find((c) => c.id === tpl.category_id)
+  // 資料譯文 (Q186): shown for the plants that use this 範本 at the next launch; changed by whoever may change 範本.
+  const usingCodes = tpl && nextYear !== null && selection.data && plants.data ? plantsChoosing(tpl.id, selection.data, plants.data).map((p) => p.factory_code) : []
+  const translations = useTranslationView(usingCodes, translatesContent(role.data))
+  const tContent = useContentText()
   const failed = [templates, categories, plants, units].find((q) => q.isError)
 
   if (failed) return <AppShell phoneBar={bar(t('title'))}><Alert type="warning" showIcon title={errorText(failed.error)} /></AppShell>
@@ -127,6 +134,7 @@ export function TemplateVersionPage() {
       plants={using}
       onVersion={(no) => setNo(String(no))}
       actionsRef={bodyActions}
+      translations={translations}
     />
   )
 
@@ -152,7 +160,7 @@ export function TemplateVersionPage() {
       <AppShell
         phoneBar={bar(
           <span data-testid="tpl-detail-title">
-            {tpl.code}　{tpl.name}
+            {tpl.code}　{tContent(tpl.name)}
           </span>,
           <Dropdown menu={{ items: menu }} trigger={['click']} placement="bottomRight">
             <button type="button" style={ICON_BUTTON} aria-label={t('phone.more')} data-testid="tpl-more">
@@ -195,27 +203,28 @@ export function TemplateVersionPage() {
           {' ／ '}
           <Link to="/admin/template-mgmt?tab=library">{t('detail.crumbLibrary')}</Link>
           {' ／ '}
-          {categoryLabel(t, category)}
+          {categoryLabel(t, category, tContent)}
         </nav>
         <PageHeader
           title={
-            <span data-testid="tpl-detail-title">
-              {tpl.code}　{tpl.name}
+            <span data-testid="tpl-detail-title" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.5em' }}>
+              <span>{tpl.code}</span>
+              <TranslatedText view={translations.view} source={tpl.name} zh={tpl.name} inline />
             </span>
           }
           subtitle={
             <>
               <span>
-                {t('detail.category')}：<b style={{ color: palette.text }}>{categoryLabel(t, category)}</b>
+                {t('detail.category')}{t('colon')}<b style={{ color: palette.text }}>{categoryLabel(t, category, tContent)}</b>
               </span>
               {nextYear !== null && (
                 <span>
-                  {t('detail.plantsOfYear', { year: nextYear })}：{chosenBy.length ? <b style={{ color: palette.text }}>{chosenBy.join('、')}</b> : t('detail.noPlants')}{' '}
+                  {t('detail.plantsOfYear', { year: nextYear })}{t('colon')}{chosenBy.length ? <b style={{ color: palette.text }}>{chosenBy.join(t('listSep'))}</b> : t('detail.noPlants')}{' '}
                   <Link to={`/admin/template-mgmt?tab=selection&year=${nextYear}`}>{t('detail.goSelect')}</Link>
                 </span>
               )}
               <span>
-                {t('detail.launchUses')}：{eff ? <b style={{ color: palette.text }}>{t('versionNo', { no: eff.no })}</b> : t('detail.noEffective')}
+                {t('detail.launchUses')}{t('colon')}{eff ? <b style={{ color: palette.text }}>{t('versionNo', { no: eff.no })}</b> : t('detail.noEffective')}
               </span>
             </>
           }
@@ -286,6 +295,8 @@ interface BodyProps {
   onVersion: (no: number) => void
   /** Set while drawing, for the phone's top bar. */
   actionsRef?: MutableRefObject<BodyActions | null>
+  /** 資料譯文 (Q186): what shows beside the 中文, and the bar that picks it. */
+  translations: ReturnType<typeof useTranslationView>
 }
 
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'failed'; message: string; stale: boolean }
@@ -295,12 +306,13 @@ type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { k
  * While 編修中 and editable the content is a form that saves itself shortly after each change, one save at a time, each
  * sending the updated_at it last got back (the database refuses a stale one).
  */
-function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, year, plants, onVersion, actionsRef }: BodyProps) {
+function VersionBody({ tpl, version, category, content, base, baseNo, units, ownPlants, elementOwnPlants, unitsLink, approves, events, year, plants, onVersion, actionsRef, translations }: BodyProps) {
   const { t } = useTranslation('tplmgmt')
   const phone = usePhone()
   const { message, modal } = App.useApp()
   const navigate = useNavigate()
   const writes = useTemplateVersionWrites()
+  const tContent = useContentText()
   const editing = version.status === 'editing'
   const editable = editing && tpl.editable
   const perPoint = unitsPerPoint(category)
@@ -452,8 +464,26 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
   const removedNote = base && baseNo !== undefined && (diff?.removedSections.length || diff?.removedPoints.size) ? (
     <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.removedNote', { no: baseNo })}</p>
   ) : null
+  // 譯文 are edited on a computer only (the mockup of Q186): a phone shows them in its own language, read only.
+  const texts = [tpl.name, ...draft.sections.flatMap((x) => [x.name, ...x.points.map((p) => p.text)])]
+  const missing = Object.fromEntries(CONTENT_LANGUAGES.map((lang) => [lang, missingCount(texts, translations.dictionaries[lang])])) as Record<ContentLanguage, number>
+  // 只看缺譯文 ends by itself once the last one is in: the whole content shows again.
+  // The 範本 name is in the title, not in a card: only the cards' lines keep 只看缺譯文 on.
+  const shownLang = translations.view.lang
+  const cardsMissing = !!shownLang && missingCount(texts.slice(1), translations.dictionaries[shownLang]) > 0
+  const shownView = { ...translations.view, onlyMissing: translations.view.onlyMissing && cardsMissing }
+  const trView: TranslationView = phone ? { ...shownView, canEdit: false, onlyMissing: false } : shownView
   const questions = (
-    <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} baseNo={baseNo} change={change} setPoint={setPoint} />
+    <Content draft={draft} editable={editable} perPoint={perPoint} units={units} ownPlants={ownPlants} unitsLink={unitsLink} diff={diff} no={version.no} baseNo={baseNo} change={change} setPoint={setPoint} tr={trView} />
+  )
+  const translationBar = (
+    <TranslationBar
+      view={shownView}
+      plantCodes={plants.map((p) => p.factory_code)}
+      missing={missing}
+      setLang={translations.setLang}
+      setOnlyMissing={translations.setOnlyMissing}
+    />
   )
   const dialogs = (
     <>
@@ -484,7 +514,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
       : t('detail.created', { date: formatDate(version.created_at) })
     const wide: CSSProperties = { ...PHONE_BUTTON, flex: 2, minWidth: 0 }
     const side: CSSProperties = { ...PHONE_BUTTON, flex: 1, minWidth: 0 }
-    const unitName = units.find((u) => u.id === draft.elementUnitId)?.name
+    const unitName = tContent(units.find((u) => u.id === draft.elementUnitId)?.name ?? '') || undefined
     return (
       <>
         <PhoneCard gap={12} testId="tpl-version-card">
@@ -496,7 +526,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <TplFact label={t('detail.category')}>
-              <span style={{ flex: 1, minWidth: 0 }}>{categoryLabel(t, category)}</span>
+              <span style={{ flex: 1, minWidth: 0 }}>{categoryLabel(t, category, tContent)}</span>
             </TplFact>
             <TplFact label={t('phone.version.plants')} top>
               <span style={{ flex: 1, minWidth: 0 }} data-testid="tpl-chosen-by">
@@ -526,7 +556,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
                     status={draft.elementUnitId ? undefined : 'warning'}
                     style={{ width: '100%' }}
                     onChange={(value) => change((d) => ({ ...d, elementUnitId: value }))}
-                    options={elementUnitOptions(units)}
+                    options={elementUnitOptions(units, tContent)}
                     data-testid="tpl-element-unit-select"
                   />
                 ) : (
@@ -638,15 +668,15 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
               status={draft.elementUnitId ? undefined : 'warning'}
               style={{ minWidth: 180 }}
               onChange={(value) => change((d) => ({ ...d, elementUnitId: value }))}
-              options={elementUnitOptions(units)}
+              options={elementUnitOptions(units, tContent)}
               data-testid="tpl-element-unit-select"
             />
           ) : draft.elementUnitId ? (
-            <UnitChip>{units.find((u) => u.id === draft.elementUnitId)?.name ?? '—'}</UnitChip>
+            <UnitChip>{tContent(units.find((u) => u.id === draft.elementUnitId)?.name ?? '—')}</UnitChip>
           ) : (
             <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitNone')}</span>
           )}
-          <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitHint', { category: categoryLabel(t, category) })}</span>
+          <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitHint', { category: categoryLabel(t, category, tContent) })}</span>
           {elementOwn.length > 0 && (
             <Link to={unitsLink} style={{ ...SMALL, color: palette.textTertiary }} data-testid="tpl-own-note">
               {t('detail.ownPlants', { codes: elementOwn.join('、') })}
@@ -655,6 +685,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
         </Flex>
       )}
+      {translationBar}
       {questions}
       {removedNote}
       {dialogs}
@@ -795,15 +826,17 @@ interface ContentProps {
   baseNo: number | undefined
   change: (update: (d: Draft) => Draft) => void
   setPoint: (sKey: string, pKey: string, patch: Partial<DraftPoint>) => void
+  tr: TranslationView
 }
 
-function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, baseNo, change, setPoint }: ContentProps) {
+function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff, no, baseNo, change, setPoint, tr }: ContentProps) {
   const { t } = useTranslation('tplmgmt')
   const phone = usePhone()
+  const tContent = useContentText()
   // 「找題目」 on a phone: the words looked for, while its box is open.
   const [finding, setFinding] = useState(false)
   const [query, setQuery] = useState('')
-  const unitName = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
+  const unitName = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
   const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
   // The plants that use other units for a 控制要點 (Q160 (4)): changed on the 自評單位 tab. Shown while the 預設單位
   // are edited too: that is when it matters which plants will not follow the change.
@@ -926,7 +959,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                   </div>
                 ) : (
                   <TplOutlineHead level={level} code={s.code} testId="tpl-section">
-                    {namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name}
+                    <TranslatedText view={tr} source={s.name} zh={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name} />
                     {tags(sChanges)}
                     {nameLine}
                   </TplOutlineHead>
@@ -978,7 +1011,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                             style={{ width: '100%' }}
                             // 無自評單位 stands alone (Q166): picking it, or another unit beside it, keeps only the newer.
                             onChange={(ids) => setPoint(s.key, p.key, { unit_ids: pickUnits(p.unit_ids, ids, noUnitId(units)) })}
-                            options={units.map((u) => ({ value: u.id, label: u.name }))}
+                            options={units.map((u) => ({ value: u.id, label: tContent(u.name) }))}
                             optionFilterProp="label"
                             aria-label={t('detail.addUnit')}
                             data-testid="tpl-point-units"
@@ -991,7 +1024,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                   }
                   return (
                     <TplOutlinePoint key={p.key} level={level} no={<span data-testid="tpl-point-no">{numbers.get(p.key)}</span>} testId="tpl-point">
-                      <span style={TPL_POINT_TEXT}>{textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text}</span>
+                      <span style={TPL_POINT_TEXT}><TranslatedText view={tr} source={p.text} zh={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text} /></span>
                       {before}
                       {(pChanges.length > 0 || p.is_reverse) && (
                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -1080,7 +1113,8 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
   return (
     <Flex vertical gap={12} data-testid="tpl-content">
       {editable && <p style={{ margin: 0, fontSize: textSize(12), color: palette.textTertiary }}>{t('detail.outlineHint')}</p>}
-      {cards.map((card) => {
+      {/* 只看缺譯文: the cards with a line still to translate, their headings kept for where the line is. */}
+      {cards.filter((card) => !tr.onlyMissing || card.parts.some(({ section: s }) => !translated(tr, s.name) || s.points.some((p) => !translated(tr, p.text)))).map((card) => {
         const numbers = pointNumbers(card, (s) => s.points.map((p) => ({ id: p.key, code: p.code })))
         const numberWidth = numberColumnWidth(numbers.values(), 32)
         // Each 控制要點's place in the card, whatever 題號 it has: what the 題號 box shows when left empty.
@@ -1131,19 +1165,18 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                         />
                         {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
                         {nameLine}
+                        {tr.lang && s.name.trim() && (
+                          <div style={{ flexBasis: '100%' }}>
+                            <TranslatedText view={tr} source={s.name} zh={null} editingZh />
+                          </div>
+                        )}
                       </Flex>
                     ) : (
                       <Flex align="center" gap={8} wrap>
-                        <span>
+                        <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
                           <LevelMark level={level} />
-                          {namePieces ? (
-                            <>
-                              {s.code ? `${s.code} ` : ''}
-                              <Marked pieces={afterPieces(namePieces)} />
-                            </>
-                          ) : (
-                            sectionLabel(s)
-                          )}
+                          {s.code && <span>{`${s.code} `}</span>}
+                          <TranslatedText view={tr} source={s.name} zh={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name} />
                         </span>
                         {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
                         {nameLine}
@@ -1160,7 +1193,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                       </Flex>
                     )}
                   </div>
-                  {s.points.map((p) => {
+                  {s.points.filter((p) => !tr.onlyMissing || !translated(tr, p.text)).map((p) => {
                     const textBefore = diff?.textBefore.get(p.key)
                     const textPieces = textBefore === undefined ? undefined : textDiff(textBefore, p.text)
                     // Changed words show as the 原文 line under the text instead of a tag.
@@ -1194,9 +1227,10 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                             />
                           ) : (
                             <span className="tpl-text" style={POINT_TEXT_STYLE}>
-                              {textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text}
+                              <TranslatedText view={tr} source={p.text} zh={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text} />
                             </span>
                           )}
+                          {editable && <TranslatedText view={tr} source={p.text} zh={null} editingZh />}
                           {textPieces && <BeforeLine label={t('detail.diff.before', { no: baseNo })} pieces={textPieces} />}
                           {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
                             <Flex gap={4} wrap>
@@ -1218,7 +1252,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                                   style={{ minWidth: 180, flex: 1 }}
                                   // 無自評單位 stands alone (Q166): picking it, or another unit beside it, keeps only the newer.
                                   onChange={(ids) => setPoint(s.key, p.key, { unit_ids: pickUnits(p.unit_ids, ids, noUnitId(units)) })}
-                                  options={units.map((u) => ({ value: u.id, label: u.name }))}
+                                  options={units.map((u) => ({ value: u.id, label: tContent(u.name) }))}
                                   optionFilterProp="label"
                                   aria-label={t('detail.addUnit')}
                                   data-testid="tpl-point-units"

@@ -8,15 +8,19 @@ import { modifiedBy } from './lastModified'
 import { deepestLevelAfter, outline, subsectionsEnd } from './outline'
 import { COMPONENTS, writeErrorMessage } from './templates'
 
-/** 評估類別 as the page writes it: 「控制環境」, 「控制作業－採購及付款循環」. */
-export function categoryLabel(t: TFunction, category: Pick<Category, 'component' | 'cycle'>): string {
+/** A 資料 text in the page's language (useContentText); the 中文 as it is when left out. */
+type ContentText = (text: string) => string
+const asIs: ContentText = (text) => text
+
+/** 評估類別 as the page writes it: 「控制環境」, 「控制作業－採購及付款循環」; the cycle in the page's language through `content` (Q186). */
+export function categoryLabel(t: TFunction, category: Pick<Category, 'component' | 'cycle'>, content: ContentText = asIs): string {
   const component = t(`common:templates.components.${category.component}`)
-  return category.cycle ? `${component}－${category.cycle}` : component
+  return category.cycle ? `${component}－${content(category.cycle)}` : component
 }
 
 /** The short form a column head or a cell has room for: the cycle, or the 組成要素. */
-export function categoryShort(t: TFunction, category: Pick<Category, 'component' | 'cycle'>): string {
-  return category.cycle ?? t(`common:templates.components.${category.component}`)
+export function categoryShort(t: TFunction, category: Pick<Category, 'component' | 'cycle'>, content: ContentText = asIs): string {
+  return category.cycle ? content(category.cycle) : t(`common:templates.components.${category.component}`)
 }
 
 /** 控制作業 templates set 自評單位 per 控制要點; the other four one for the whole template (Q158 (6)). */

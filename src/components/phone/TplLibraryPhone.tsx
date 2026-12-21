@@ -2,6 +2,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import { Input } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import type { Plant } from '../../api/plants'
 import type { Category, SelectionRow, TemplateRow, VersionStatus } from '../../api/templateVersions'
 import { plantShort } from '../../domain/plantChoice'
@@ -31,6 +32,7 @@ const NAMED_PLANTS = 2
  */
 export function TplLibraryPhone({ categories, templates, selection, plants }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [statusParam, setStatus] = useUrlParam('status')
   const [comp] = useUrlParam('comp')
   const [query, setQuery] = useState('')
@@ -65,7 +67,7 @@ export function TplLibraryPhone({ categories, templates, selection, plants }: Pr
         to={`/admin/template-mgmt/${tpl.id}${v ? `?no=${v.no}` : ''}`}
         title={
           <>
-            <b style={PHONE_NUM}>{tpl.code}</b>　{tpl.name}
+            <b style={PHONE_NUM}>{tpl.code}</b>　{tContent(tpl.name)}
           </>
         }
         sub={facts.join('・')}

@@ -45,7 +45,8 @@ import viRecords from '../locales/vi/records.json'
 import viTracking from '../locales/vi/tracking.json'
 import viPdf from '../locales/vi/pdf.json'
 import viAccess from '../locales/vi/access.json'
-// 後台頁面沒有越南文、泰文，只有選單上的名稱與標籤有（menu；頁面本身照舊繁中）。
+// 後台頁面只有自評範本管理有越南文、泰文（Q186：稽核者在那裡看、改譯文）；其他後台頁只有選單上的名稱與標籤有（menu）。
+import viTplmgmt from '../locales/vi/tplmgmt.json'
 import viMenu from '../locales/vi/menu.json'
 // 泰文：泰國兩廠（TH、陸合 LT）同仁看得到的頁面，範圍同越南文。
 import thCommon from '../locales/th/common.json'
@@ -56,6 +57,7 @@ import thRecords from '../locales/th/records.json'
 import thTracking from '../locales/th/tracking.json'
 import thPdf from '../locales/th/pdf.json'
 import thAccess from '../locales/th/access.json'
+import thTplmgmt from '../locales/th/tplmgmt.json'
 import thMenu from '../locales/th/menu.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
@@ -163,9 +165,11 @@ i18n.addResourceBundle('th', 'records', thRecords)
 i18n.addResourceBundle('zh-TW', 'assignment', zhTWAssignment)
 i18n.addResourceBundle('en', 'assignment', enAssignment)
 
-// 自評範本管理 (Q154, Q158)：過渡期的新頁籤
+// 自評範本管理 (Q154, Q158)；越南文、泰文整頁都有（Q186）
 i18n.addResourceBundle('zh-TW', 'tplmgmt', zhTWTplmgmt)
 i18n.addResourceBundle('en', 'tplmgmt', enTplmgmt)
+i18n.addResourceBundle('vi', 'tplmgmt', viTplmgmt)
+i18n.addResourceBundle('th', 'tplmgmt', thTplmgmt)
 
 // 簽核設定（簽核流程管理＋指派簽核人合併頁，Q159；Q164 起取代那兩頁）
 i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)

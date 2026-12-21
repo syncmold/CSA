@@ -3,6 +3,7 @@ import { plantCodeName, shownPlantCode } from '../../domain/plantChoice'
 import { Alert, App, Button, Checkbox, Drawer, Flex, Popover, Segmented, Select, Spin } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import { Link } from 'react-router'
 import type { AssessingUnit } from '../../api/assessingUnits'
 import type { Plant } from '../../api/plants'
@@ -46,6 +47,7 @@ export const RULES = ['questions', 'units', 'noVersion', 'launch'] as const
  */
 export function UnitsTab({ year, plants, categories, templates, selection, canSelect }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   // 自評單位清單's own wording (the common namespace: it was 題庫管理's page before Q165).
   const { t: tc } = useTranslation()
   const [listOpen, setListOpen] = useState(false)
@@ -131,7 +133,7 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
           optionFilterProp="label"
           style={{ minWidth: 320 }}
           data-testid="tpl-units-template"
-          options={ordered.map((x) => ({ value: x.id, label: `${x.code}　${x.name}` }))}
+          options={ordered.map((x) => ({ value: x.id, label: `${x.code}　${tContent(x.name)}` }))}
         />
         <Flex align="center" gap={8} style={SMALL}>
           <Link to={`/admin/template-mgmt/${tpl.id}?no=${version.no}`}>{t(perPoint ? 'units.versionShown' : 'units.versionShownElement', { no: version.no })}</Link>
@@ -156,7 +158,7 @@ export function UnitsTab({ year, plants, categories, templates, selection, canSe
           )}
         </Flex>
       )}
-      <Drawer title={tc('templates.units.title')} open={listOpen} onClose={() => setListOpen(false)} size={520} destroyOnHidden>
+      <Drawer title={tc('templates.units.title')} open={listOpen} onClose={() => setListOpen(false)} size={820} destroyOnHidden>
         <p className="tpl-usame" style={{ ...SMALL, marginTop: 0 }}>{tc('templates.units.hint')}</p>
         <AssessingUnitList />
       </Drawer>
@@ -240,11 +242,12 @@ const LINK_BUTTON = { padding: '0 4px', fontSize: textSize(12) } as const
 const toPoint = (p: SectionRow['tpl_control_point'][number]): UnitPoint => ({ key: p.key, unitIds: p.tpl_control_point_unit.map((u) => u.assessing_unit_id) })
 
 function Chips({ ids, units, own }: { ids: readonly string[]; units: AssessingUnit[]; own?: boolean }) {
+  const tContent = useContentText()
   return (
     <>
       {ids.map((id) => (
         <span key={id} className={own ? 'tpl-uchip tpl-own' : 'tpl-uchip'} style={SMALL}>
-          {units.find((u) => u.id === id)?.name ?? '—'}
+          {tContent(units.find((u) => u.id === id)?.name ?? '—')}
         </span>
       ))}
     </>
@@ -256,12 +259,13 @@ function Chips({ ids, units, own }: { ids: readonly string[]; units: AssessingUn
  * is the first cell of a table whose rows are ticked (the 章節's own tick, or nothing), outside `span`.
  */
 function SectionHead({ section, level, span, check }: { section: SectionRow; level: number; span: number; check?: ReactNode }) {
+  const tContent = useContentText()
   return (
     <tr className={level === 1 ? 'tpl-usec' : 'tpl-usec tpl-usec-sub'}>
       {check !== undefined && <td className="tpl-ucheck">{check}</td>}
       <td colSpan={span} style={{ paddingLeft: 12 + (level - 1) * 16 }}>
         <LevelMark level={level} />
-        {sectionLabel(section)}
+        {sectionLabel({ code: section.code, name: tContent(section.name) })}
       </td>
     </tr>
   )
@@ -292,6 +296,7 @@ interface OneProps {
 
 function OnePlant({ templateId, plant, sections, units, own, editable, whole, picked, onPick }: OneProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const writes = useTemplateVersionWrites()
   // One 控制要點 is being changed at a time: its key and the units picked so far.
@@ -376,7 +381,7 @@ function OnePlant({ templateId, plant, sections, units, own, editable, whole, pi
                   </td>
                 )}
                 <td className="tpl-num-cell tpl-uno">{numbers.get(cp.id)}</td>
-                <td className="tpl-utext">{cp.text}</td>
+                <td className="tpl-utext">{tContent(cp.text)}</td>
                 {!whole && <td><Chips ids={point.unitIds} units={units} /></td>}
                 <td data-testid="tpl-units-own">
                   {isEditing ? (
@@ -393,7 +398,7 @@ function OnePlant({ templateId, plant, sections, units, own, editable, whole, pi
                         optionFilterProp="label"
                         style={{ width: '100%' }}
                         // A 要素類 template cannot take 無自評單位 (Q166), 逐題指定 or not.
-                        options={whole ? elementUnitOptions(units) : units.map((u) => ({ value: u.id, label: u.name }))}
+                        options={whole ? elementUnitOptions(units, tContent) : units.map((u) => ({ value: u.id, label: tContent(u.name) }))}
                         data-testid="tpl-units-pick"
                       />
                       <Flex gap={8}>
@@ -460,7 +465,8 @@ interface AllProps {
 /** Every plant that uses the template, side by side: only the cells that differ from the 預設單位 are written out. */
 export function AllPlants({ sections, plants, units, own }: AllProps) {
   const { t } = useTranslation('tplmgmt')
-  const name = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
+  const tContent = useContentText()
+  const name = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
   // 「單位」 is on every name; without it a column stays narrow.
   const short = (ids: readonly string[]) => ids.map((id) => name(id).replace(/單位$/, '')).join('、')
   const numbers = pointNumbersOf(sections)
@@ -485,7 +491,7 @@ export function AllPlants({ sections, plants, units, own }: AllProps) {
             return (
               <tr key={cp.key}>
                 <td className="tpl-num-cell tpl-uno">{numbers.get(cp.id)}</td>
-                <td className="tpl-utext">{cp.text}</td>
+                <td className="tpl-utext">{tContent(cp.text)}</td>
                 <td><Chips ids={point.unitIds} units={units} /></td>
                 {plants.map((p) => {
                   const mine = own(p.id, point)
@@ -547,6 +553,7 @@ interface ElementTemplateProps extends Pick<ElementProps, 'templateId' | 'year' 
  */
 function ElementTemplate({ sections, stored, elementStored, perPointStored, shownPlantId, onShow, notYearly, ...shared }: ElementTemplateProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const writes = useTemplateVersionWrites()
   const { templateId, plants, units, defaultUnitId, own, canSelect } = shared
@@ -580,7 +587,7 @@ function ElementTemplate({ sections, stored, elementStored, perPointStored, show
   }
 
   const used = shown ? unitCounts(shown.id).map((c) => c.unitId) : []
-  const name = (id: string) => units.find((u) => u.id === id)?.name ?? '—'
+  const name = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
   const editable = shown ? canSelect(shown.id) : false
   const special = plants.filter((p) => own(p.id) || perPointPlants.has(p.id)).length
 
@@ -608,7 +615,7 @@ function ElementTemplate({ sections, stored, elementStored, perPointStored, show
                 onChange={setBulk}
                 optionFilterProp="label"
                 style={{ minWidth: 240 }}
-                options={elementUnitOptions(units)}
+                options={elementUnitOptions(units, tContent)}
                 data-testid="tpl-units-bulk-pick"
               />
               <Button
@@ -666,6 +673,7 @@ function ElementTemplate({ sections, stored, elementStored, perPointStored, show
  */
 function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, canSelect, perPointPlants, unitCounts, ownPoints, shown, onShow }: ElementProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message, modal } = App.useApp()
   const writes = useTemplateVersionWrites()
   // One plant is being changed at a time: its id and the unit picked so far.
@@ -746,7 +754,7 @@ function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, ca
                   <Flex align="center" gap={4} wrap>
                     {unitCounts(p.id).map(({ unitId, count }) => (
                       <span key={unitId} className={unitId === (own(p.id) ?? defaultUnitId) ? 'tpl-uchip' : 'tpl-uchip tpl-own'} style={SMALL}>
-                        {t('units.perPointCount', { unit: units.find((u) => u.id === unitId)?.name ?? '—', count })}
+                        {t('units.perPointCount', { unit: tContent(units.find((u) => u.id === unitId)?.name ?? '—'), count })}
                       </span>
                     ))}
                     {shown?.id === p.id ? (
@@ -769,7 +777,7 @@ function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, ca
                       onChange={(unitId) => setEditing({ plantId: p.id, unitId })}
                       optionFilterProp="label"
                       style={{ minWidth: 200 }}
-                      options={elementUnitOptions(units)}
+                      options={elementUnitOptions(units, tContent)}
                       data-testid="tpl-units-pick"
                     />
                     <Button

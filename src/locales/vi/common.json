@@ -98,8 +98,8 @@
   },
   "years": {
     "label": "Năm",
-    "next": "{{year}} (lần phát hành tiếp theo)",
-    "launched": "{{year}} (đã phát hành)",
+    "next": "{{year}} (lần khởi tạo tiếp theo)",
+    "launched": "{{year}} (đã khởi tạo)",
     "loadError": "Không đọc được năm: {{error}}"
   },
   "typeToDelete": {

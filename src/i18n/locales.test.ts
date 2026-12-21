@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-// #16：翻譯檔不能缺鍵。越南文、泰文只翻越南廠、泰國廠同仁看得到的頁面；這些頁面的每一句都要有譯文，{{…}} 一個不少，也不留中文。
-// 其他頁（後台）照舊顯示繁中，只有選單上的名稱有譯文（menu）。
+// #16：翻譯檔不能缺鍵。越南文、泰文翻越南廠、泰國廠同仁看得到的頁面與自評範本管理（Q186）；這些頁面的每一句都要有譯文，
+// {{…}} 一個不少，也不留中文。其他後台頁照舊顯示繁中，只有選單上的名稱有譯文（menu）。
 const zhTW = import.meta.glob<Record<string, unknown>>('../locales/zh-TW/*.json', { eager: true, import: 'default' })
 const LANGUAGES = {
   越南文: import.meta.glob<Record<string, unknown>>('../locales/vi/*.json', { eager: true, import: 'default' }),
@@ -29,7 +29,7 @@ const bundleOf = (bundles: Record<string, Record<string, unknown>>, ns: string) 
 }
 
 describe.each(Object.entries(LANGUAGES))('%s介面文字', (_name, bundles) => {
-  const files = Object.entries(bundles).filter(([path]) => !['content', 'menu'].includes(namespaceOf(path)))
+  const files = Object.entries(bundles).filter(([path]) => namespaceOf(path) !== 'menu')
 
   it.each(files.map(([path, bundle]) => [namespaceOf(path), bundle] as const))('%s matches 繁中', (ns, bundle) => {
     const zh = flatten(zhTW[`../locales/zh-TW/${ns}.json`])
@@ -51,13 +51,5 @@ describe.each(Object.entries(LANGUAGES))('%s介面文字', (_name, bundles) => {
       expect({ path, placeholders: placeholders(text) }).toEqual({ path, placeholders: placeholders(zh ?? '') })
       expect({ path, chinese: /[一-鿿]/.test(text) }).toEqual({ path, chinese: false })
     }
-  })
-})
-
-describe.each(Object.entries(LANGUAGES))('%s資料譯文', (_name, bundles) => {
-  it('has a translation for every entry and no 中文 left in it', () => {
-    const content = bundleOf(bundles, 'content') as Record<string, string>
-    const bad = Object.entries(content).filter(([zh, text]) => !zh.trim() || !text.trim() || /[一-鿿]/.test(text))
-    expect(bad).toEqual([])
   })
 })

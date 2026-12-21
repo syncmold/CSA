@@ -1,4 +1,4 @@
-import { Alert, Button, Flex, Form, Input, Popconfirm, Table, Tag, Typography } from 'antd'
+import { Alert, Button, Checkbox, Flex, Form, Input, Popconfirm, Table, Tag, Typography } from 'antd'
 import type { ColumnType } from 'antd/es/table'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,8 +7,13 @@ import { errorText } from '../domain/errors'
 import { isReservedUnit, reservedFirst } from '../domain/reservedUnits'
 import { listLoading } from '../domain/lists'
 import { useAssessingUnitEditing, useAssessingUnits } from '../hooks/useAssessingUnits'
-import { useSettingsRights } from '../hooks/useMyAuditRole'
-import { palette } from '../theme'
+import { useContentDictionary } from '../hooks/useContentText'
+import { usePhone } from '../hooks/useMediaQuery'
+import { useMyAuditRole, useSettingsRights } from '../hooks/useMyAuditRole'
+import { translatesContent } from '../domain/access'
+import { CONTENT_LANGUAGES, contentKey } from '../i18n/content'
+import { INK, palette, textSize } from '../theme'
+import { lacksTranslation, missingCount, TranslationLine } from './tplmgmt/Translations'
 import { requiredText } from './TemplateEditModals'
 import { useWriteToast } from './useWriteToast'
 
@@ -21,7 +26,15 @@ const UNIT_ERRORS = { '23505': 'templates.units.duplicate', '23503': 'templates.
  */
 export function AssessingUnitList() {
   const { t } = useTranslation()
+  const { t: tt } = useTranslation('tplmgmt')
   const units = useAssessingUnits()
+  // 越南文、泰文 of the unit names (Q186): shared by every 範本, changed here by whoever may change 範本.
+  const role = useMyAuditRole()
+  const canTranslate = translatesContent(role.data)
+  const dictionaries = { vi: useContentDictionary('vi'), th: useContentDictionary('th') }
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  // 譯文 are kept on a computer: a phone's list stays one column wide (Q186).
+  const phone = usePhone()
   const loading = listLoading(units)
   const edit = useAssessingUnitEditing()
   // The list is shared by every plant, so a 稽核人員 only adds to it; renaming and deleting are the 稽核主管's (Q144).
@@ -58,9 +71,38 @@ export function AssessingUnitList() {
       ),
   }
 
+  const names = (units.data ?? []).map((u) => u.name)
+  const missing = CONTENT_LANGUAGES.map((lang) => ({ lang, count: missingCount(names, dictionaries[lang]) }))
+  const anyMissing = !phone && missing.some((m) => m.count > 0)
+  const shown = reservedFirst(units.data ?? []).filter((u) => !anyMissing || !onlyMissing || CONTENT_LANGUAGES.some((lang) => lacksTranslation(dictionaries[lang], u.name)))
+  const translationColumns: ColumnType<AssessingUnit>[] = CONTENT_LANGUAGES.map((lang) => ({
+    key: `tr-${lang}`,
+    title: tt(`translation.lang.${lang}`),
+    render: (_: unknown, row: AssessingUnit) => (
+      <TranslationLine
+        view={{ lang, dictionary: dictionaries[lang], first: false, needed: true, canEdit: canTranslate, onlyMissing: false }}
+        lang={lang}
+        source={row.name}
+        text={dictionaries[lang]?.[contentKey(row.name)]}
+        bare
+      />
+    ),
+  }))
+
   return (
     <>
       {holder}
+      {anyMissing && (
+        <Flex align="center" gap={12} wrap className="csa-edge-row" style={{ paddingBlock: 8, borderBottom: `1px solid ${palette.border}` }} data-testid="unit-tr-bar">
+          <span style={{ fontSize: textSize(13), lineHeight: '24px', padding: '0 10px', borderRadius: palette.radius, color: INK.orange.color, background: INK.orange.background, border: `1px solid ${INK.orange.border}` }}>
+            {missing.filter((m) => m.count > 0).map((m) => tt('translation.missingUnits', { lang: tt(`translation.lang.${m.lang}`), count: m.count })).join(tt('listSep'))}
+          </span>
+          <Checkbox checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} data-testid="unit-tr-only-missing">
+            {tt('translation.onlyMissingUnits')}
+          </Checkbox>
+          <span style={{ fontSize: textSize(12), color: palette.textTertiary }}>{tt('translation.unitsNote')}</span>
+        </Flex>
+      )}
       {rights.canAdd && (
         <Form
           form={form}
@@ -93,13 +135,14 @@ export function AssessingUnitList() {
           pagination={false}
           loading={loading}
           // The two reserved units on top, the rest by name (Q166).
-          dataSource={reservedFirst(units.data ?? [])}
+          dataSource={shown}
           // antd draws the empty hint under the spinner too; while loading there is nothing to say yet.
           locale={{ emptyText: loading ? null : t('templates.units.empty') }}
           columns={[
             {
               title: t('templates.units.name'),
               dataIndex: 'name',
+              width: 180,
               render: (name: string, row) => (
                 <Typography.Text
                   editable={{
@@ -121,6 +164,7 @@ export function AssessingUnitList() {
                 </Typography.Text>
               ),
             },
+            ...(phone ? [] : translationColumns),
             ...(rights.isAdmin ? [actionsColumn] : []),
           ]}
         />

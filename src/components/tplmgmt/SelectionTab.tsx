@@ -2,6 +2,7 @@ import { LockOutlined, MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/
 import { App, Flex, Modal, Radio, Tooltip } from 'antd'
 import { useState, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import { Link } from 'react-router'
 import type { Plant } from '../../api/plants'
 import type { Category, LaunchRow, SelectionRow, TemplateRow } from '../../api/templateVersions'
@@ -44,6 +45,7 @@ interface Picking {
  */
 export function SelectionTab({ year, years, onYear, nextYear, ownYears, plants, categories, templates, selection, launches, canSelect, ownCodes }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [picking, setPicking] = useState<Picking | null>(null)
   // The 組成要素 column can be hidden, and a 組成要素 of several 評估類別 folded to one line (使用者 2026-12-01).
   const [hideComponents, setHideComponents] = useState(false)
@@ -68,8 +70,8 @@ export function SelectionTab({ year, years, onYear, nextYear, ownYears, plants, 
             <ComponentHead component={c.component} foldable={group.length > 1} folded={false} onToggle={() => toggleFold(c.component)} />
           </th>
         )}
-        <th scope="row" className="tpl-rowh2" title={categoryLabel(t, c)} style={{ fontSize: textSize(13) }}>
-          {categoryShort(t, c)}
+        <th scope="row" className="tpl-rowh2" title={categoryLabel(t, c, tContent)} style={{ fontSize: textSize(13) }}>
+          {categoryShort(t, c, tContent)}
         </th>
         {plants.map((p, col) => {
           const tpl = byId.get(ids[col] ?? '')
@@ -93,7 +95,7 @@ export function SelectionTab({ year, years, onYear, nextYear, ownYears, plants, 
                 // A cell this person cannot change keeps its tint but not the coloured code, so it reads as greyed.
                 ink={editable ? tint?.fg : undefined}
                 editable={editable}
-                label={`${p.factory_code} ${categoryLabel(t, c)}`}
+                label={`${p.factory_code} ${categoryLabel(t, c, tContent)}`}
                 onPick={() => setPicking({ plant: p, category: c })}
                 testId={testId}
               />
@@ -257,6 +259,7 @@ interface CellProps {
 
 function Cell({ template, notApplicable, ink, editable, label, onPick, testId }: CellProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const eff = template && effectiveVersion(template)
   // The code, and under it the version in a pale grey so it does not pull the eye from the code (使用者 2026-12-01).
   const body = template ? (
@@ -280,7 +283,7 @@ function Cell({ template, notApplicable, ink, editable, label, onPick, testId }:
   const state = template ? (eff ? '' : ' tpl-noeff') : notApplicable ? ' tpl-na' : ' tpl-unset'
   const cls = `tpl-cell${state}${editable ? '' : ' tpl-ro'}`
   const title = template
-    ? `${template.code} ${template.name}（${eff ? t('versionNo', { no: eff.no }) : t('selection.noEffective')}）`
+    ? `${template.code} ${tContent(template.name)}（${eff ? t('versionNo', { no: eff.no }) : t('selection.noEffective')}）`
     : notApplicable ? t('selection.naLong') : t('selection.unset')
   if (!editable) return <span className={cls} tabIndex={-1} data-testid={testId} title={title}>{body}</span>
   return (
@@ -313,10 +316,11 @@ interface PickProps {
  */
 function PickDialog({ year, picking, current, templates, plantsUsing, onClose }: PickProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const writes = useTemplateVersionWrites()
   const [chosen, setChosen] = useState<string>(current)
-  const category = categoryLabel(t, picking.category)
+  const category = categoryLabel(t, picking.category, tContent)
 
   const save = async () => {
     try {
@@ -384,7 +388,7 @@ function PickDialog({ year, picking, current, templates, plantsUsing, onClose }:
                       {tpl.code}
                       {tpl.id === current && <span className="tpl-current" style={{ fontSize: textSize(11) }}>{t('selection.pickCurrent')}</span>}
                     </div>
-                    <div style={{ fontSize: textSize(12), color: palette.textTertiary }}>{tpl.name}</div>
+                    <div style={{ fontSize: textSize(12), color: palette.textTertiary }}>{tContent(tpl.name)}</div>
                   </td>
                   <td>{eff ? <StatusTag status="effective" /> : null} {eff ? t('versionNo', { no: eff.no }) : <span style={{ color: INK.orange.color }}>{t('selection.noEffective')}</span>}</td>
                   <td style={{ fontSize: textSize(13) }}>

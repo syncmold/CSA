@@ -1,6 +1,7 @@
 import { App, Button, Form, Input, Modal, Select } from 'antd'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import { Link, useNavigate } from 'react-router'
 import type { TemplateComponent } from '../../api/templates'
 import type { Category, LaunchYearRow, TemplateRow, VersionStatus } from '../../api/templateVersions'
@@ -36,6 +37,7 @@ interface Props {
  */
 export function LibraryTab({ categories, templates, launches, approves, canAdd }: Props) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const [comp, setComp] = useUrlParam('comp')
   // A template's older versions stay folded under its row; opened for the moment only.
   const [open, setOpen] = useState<Record<string, boolean>>({})
@@ -75,7 +77,7 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
       shown += list.length
       inGroup += list.length
       return [
-        ...(c.cycle ? [<tr key={`c-${c.id}`} className="tpl-l2"><td colSpan={5}>{c.cycle}</td></tr>] : []),
+        ...(c.cycle ? [<tr key={`c-${c.id}`} className="tpl-l2"><td colSpan={5}>{tContent(c.cycle)}</td></tr>] : []),
         ...(list.length === 0
           ? [<tr key={`e-${c.id}`} className="tpl-empty"><td colSpan={5} style={{ paddingLeft: c.cycle ? 44 : 28 }}>{t('library.noTemplates')}</td></tr>]
           : list.map((tpl) => (
@@ -171,6 +173,7 @@ interface RowsProps {
 
 function TemplateRows({ tpl, indent, expanded, onToggle, launchedIn }: RowsProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const navigate = useNavigate()
   const [newest, ...older] = [...tpl.tpl_version].reverse()
   const head = (
@@ -194,7 +197,7 @@ function TemplateRows({ tpl, indent, expanded, onToggle, launchedIn }: RowsProps
         <span className="tpl-tfold" aria-hidden />
       )}
       <b className="tpl-tcode">{tpl.code}</b>
-      <b className="tpl-tlabel">{tpl.name}</b>
+      <b className="tpl-tlabel">{tContent(tpl.name)}</b>
       <span className="tpl-tcount" style={SMALL}>
         {t('library.versionCount', { count: tpl.tpl_version.length })}
       </span>
@@ -285,6 +288,7 @@ function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
 
 export function CreateDialog({ categories, onClose }: { categories: Category[]; onClose: () => void }) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const navigate = useNavigate()
   const writes = useTemplateVersionWrites()
@@ -313,7 +317,7 @@ export function CreateDialog({ categories, onClose }: { categories: Category[]; 
           <Select
             placeholder={t('library.categoryPlaceholder')}
             data-testid="tpl-create-category"
-            options={categories.map((c) => ({ value: c.id, label: categoryLabel(t, c) }))}
+            options={categories.map((c) => ({ value: c.id, label: categoryLabel(t, c, tContent) }))}
           />
         </Form.Item>
         <Form.Item name="code" label={t('library.code')} rules={[{ required: true, whitespace: true, message: t('library.required') }]}>

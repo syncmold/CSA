@@ -20,7 +20,7 @@
   },
   "kpi": {
     "total": "Bảng tự đánh giá ({{plants}} nhà máy × {{templates}} mẫu tự đánh giá)",
-    "notLaunched": "Chưa phát hành {{count}} bảng",
+    "notLaunched": "Chưa khởi tạo {{count}} bảng",
     "inProgress": "Đang thực hiện",
     "closed": "Đã hoàn tất ({{percent}}%)",
     "long": "Chờ xử lý ≥ {{long}} ngày (trong đó ≥ {{veryLong}} ngày: {{veryLongCount}})"
@@ -60,7 +60,7 @@
     "signing": "Đang phê duyệt",
     "closed": "Đã hoàn tất"
   },
-  "noYears": "Chưa phát hành đợt tự đánh giá của năm nào",
+  "noYears": "Chưa khởi tạo đợt tự đánh giá của năm nào",
   "empty": "Không có bảng tự đánh giá nào phù hợp với điều kiện (trang theo dõi tiến độ chỉ dành cho Trưởng bộ phận Kiểm toán nội bộ, người được cấp quyền xem nhà máy và người phụ trách nhà máy)",
   "cell": {
     "step": "Bước {{position}}/{{count}}: {{name}}",
@@ -68,7 +68,7 @@
     "branches": "{{done}}/{{total}} đơn vị đã phê duyệt",
     "days": "Chờ xử lý {{count}} ngày",
     "closed": "Đã hoàn tất",
-    "notLaunched": "Chưa phát hành",
+    "notLaunched": "Chưa khởi tạo",
     "notApplicable": "Không áp dụng",
     "closedShare": "Đã hoàn tất {{closed}}/{{total}}"
   },
@@ -100,7 +100,7 @@
     "subtitle": "Năm {{year}} – Thời hạn {{due}}",
     "kpi": {
       "total": "Bảng tự đánh giá",
-      "totalSub": "{{plants}} nhà máy – chưa phát hành {{count}} bảng",
+      "totalSub": "{{plants}} nhà máy – chưa khởi tạo {{count}} bảng",
       "closedSub": "{{percent}}%",
       "long": "Chờ xử lý từ {{long}} ngày trở lên",
       "longSub": "Trong đó từ {{veryLong}} ngày trở lên: {{count}} bảng"

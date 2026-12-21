@@ -47,6 +47,12 @@ export const actsAsAuditAdmin = (role: AuditRole | null | undefined): boolean =>
  */
 export const readsSettings = (role: AuditRole | null | undefined): boolean => readsAll(role) || role === 'audit_staff'
 
+/**
+ * Who changes the 越南文 and 泰文 譯文 of 範本 and 自評單位 (Q186): whoever changes 範本, the 稽核人員 included, for every
+ * plant (譯文 are shared). For showing and hiding only; the database decides (can_translate_content).
+ */
+export const translatesContent = (role: AuditRole | null | undefined): boolean => actsAsAuditAdmin(role) || role === 'audit_staff'
+
 /** A 範本 as far as who may change it goes. */
 export interface TemplateScope {
   all_plants: boolean

@@ -14,7 +14,7 @@
 //
 // 模式 off：不排催辦、不寄信，只保活通行證。
 
-import { composeMail, type MailFacts, type MailFlow, type MailKind } from './compose.ts'
+import { composeMail, contentLanguageOf, type ContentDictionaries, type ContentLanguage, type MailFacts, type MailFlow, type MailKind } from './compose.ts'
 import { GraphError, type OutgoingMail, type Tokens } from './graph.ts'
 
 export type MailMode = 'off' | 'redirect' | 'live'
@@ -75,6 +75,8 @@ export interface MailStore {
   update(id: string, change: MailChange): Promise<void>
   /** 記下這次執行完了，與停下來的原因。 */
   ran(problem: MailProblem | null): Promise<void>
+  /** 一種語言的資料譯文 { 中文原文: 譯文 }（content_translation，Q186）。 */
+  contentDictionary(lang: ContentLanguage): Promise<Readonly<Record<string, string>>>
 }
 
 export interface MailChange {
@@ -188,6 +190,16 @@ async function run(deps: MailerDeps, settings: MailSettings): Promise<RunReport>
     }
   }
 
+  // 越南廠、泰國廠的雙語信要範本與關卡名稱的譯文：這一批用到的語言各讀一次。讀不到就只寫中文名稱，信照寄。
+  const dictionaries: ContentDictionaries = {}
+  for (const lang of new Set(pending.map((m) => contentLanguageOf(factsOf(m, deps.now()))).filter((l) => l !== undefined))) {
+    try {
+      dictionaries[lang] = await store.contentDictionary(lang)
+    } catch {
+      /* 名稱只寫中文 */
+    }
+  }
+
   for (const [n, mail] of pending.entries()) {
     const target = recipientOf(mail, settings, addresses)
     if ('error' in target) {
@@ -198,7 +210,7 @@ async function run(deps: MailerDeps, settings: MailSettings): Promise<RunReport>
     let subject: string
     let html: string
     try {
-      ;({ subject, html } = composeMail(factsOf(mail, deps.now()), settings.siteUrl))
+      ;({ subject, html } = composeMail(factsOf(mail, deps.now()), settings.siteUrl, dictionaries))
     } catch {
       // 這一版不認得的通知種類：標成失敗，其他的照寄。
       await store.update(mail.id, { status: 'failed', attempts: mail.attempts + 1, last_error: 'unknown_kind' })

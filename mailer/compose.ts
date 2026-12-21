@@ -2,9 +2,7 @@
 // 內文是 HTML，所有來自資料庫的字都先跳脫。不放 Email、不放附件；連結只到網站上的那一張自評表、那一份自評彙整或
 // 那一版範本（要登入才看得到內容）。
 // 越南廠的自評表寄雙語（2026-12-18 使用者決定）：越南文在上、中文在下，譯文是越南同仁校對過的。泰國兩廠（TH、陸合 LT）同樣
-// 寄泰文＋中文。範本與關卡名稱的譯文直接讀網站用的那份資料檔（只讀資料，不引用網站的程式）。
-import VI_CONTENT from '../src/locales/vi/content.json' with { type: 'json' }
-import TH_CONTENT from '../src/locales/th/content.json' with { type: 'json' }
+// 寄泰文＋中文。範本與關卡名稱的譯文是資料庫的譯文表（content_translation，Q186），由 run.ts 讀好帶進來。
 
 export type MailKind = 'turn' | 'returned' | 'reminder' | 'deadline' | 'test'
 /** 這封信講的是哪一種東西：自評表的關卡、自評彙整（Q174）或範本版本的核定（Q158）。 */
@@ -107,8 +105,14 @@ interface Translation {
   rows: Record<string, string>
   visit: (link: string) => string
   footer: string
-  content: Readonly<Record<string, string>>
+  /** 資料譯文（content_translation）的語言。 */
+  lang: ContentLanguage
 }
+
+/** 寄雙語的兩種語言；資料庫譯文表的 lang。 */
+export type ContentLanguage = 'vi' | 'th'
+/** 各語言的資料譯文 { 中文原文: 譯文 }；沒有讀到的語言，信裡的範本與關卡名稱只寫中文。 */
+export type ContentDictionaries = Partial<Record<ContentLanguage, Readonly<Record<string, string>>>>
 
 /** 越南文的固定文字（越南同仁校對過的 mail.* 那幾句）。 */
 const VI: Translation = {
@@ -132,7 +136,7 @@ const VI: Translation = {
   rows: { 年度: 'Năm', 廠區: 'Nhà máy', 自評範本: 'Mẫu tự đánh giá', 目前關卡: 'Bước hiện tại', 截止日: 'Thời hạn' },
   visit: (link: string) => `Vui lòng truy cập ${link} để xem.`,
   footer: 'Thư này do hệ thống tự động gửi, vui lòng không trả lời trực tiếp.',
-  content: VI_CONTENT,
+  lang: 'vi',
 }
 
 /** 泰文的固定文字（取自泰國同仁校對過的「Email 通知信」那張表；截止天數與即將截止兩句照校對過的「今天截止」那一句的寫法）。 */
@@ -157,7 +161,7 @@ const TH: Translation = {
   rows: { 年度: 'ปี', 廠區: 'โรงงาน', 自評範本: 'แม่แบบการประเมินตนเอง', 目前關卡: 'ขั้นตอนปัจจุบัน', 截止日: 'วันครบกำหนด' },
   visit: (link) => `กรุณาไปที่ ${link} เพื่อดูรายละเอียด`,
   footer: 'อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับ',
-  content: TH_CONTENT,
+  lang: 'th',
 }
 
 /**
@@ -166,6 +170,11 @@ const TH: Translation = {
  */
 const PLANT_TRANSLATION: Record<string, Translation> = { VN: VI, TH, LT: TH }
 const translationOf = (code: string | null | undefined): Translation | undefined => PLANT_TRANSLATION[code?.split('-')[0]?.toUpperCase() ?? '']
+
+/** 這封信要哪一種語言的資料譯文（越南廠、泰國廠的自評表，測試信除外）；run.ts 照它只讀需要的那幾種。 */
+export function contentLanguageOf(m: Pick<MailFacts, 'kind' | 'flow' | 'factoryCode'>): ContentLanguage | undefined {
+  return m.kind === 'test' || (m.flow ?? 'assessment') !== 'assessment' ? undefined : translationOf(m.factoryCode)?.lang
+}
 
 /**
  * 範本名稱、關卡名稱的譯文（同 src/i18n/content.ts 的 translateContent；寄信程式不引用 app 的程式）：關卡名稱
@@ -215,7 +224,7 @@ function linkOf(m: MailFacts, flow: MailFlow, site: string): string {
 }
 
 /** 主旨與 HTML 內文；siteUrl 是網站首頁（不含結尾斜線也可以）。 */
-export function composeMail(m: MailFacts, siteUrl: string): { subject: string; html: string } {
+export function composeMail(m: MailFacts, siteUrl: string, dictionaries: ContentDictionaries = {}): { subject: string; html: string } {
   const site = siteUrl.replace(/\/$/, '')
   const flow = m.flow ?? 'assessment'
   const test = m.kind === 'test'
@@ -237,7 +246,8 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   const value = (k: string, v: Row[1]) => {
     const zh = escapeHtml(String(v ?? ''))
     if (!bilingual) return zh
-    const translated = k === '自評範本' ? translatedOf(m.templateName, bilingual.content) : k === '目前關卡' ? translatedOf(m.stepName, bilingual.content) : null
+    const dictionary = dictionaries[bilingual.lang] ?? {}
+    const translated = k === '自評範本' ? translatedOf(m.templateName, dictionary) : k === '目前關卡' ? translatedOf(m.stepName, dictionary) : null
     if (!translated) return zh
     return `${escapeHtml(k === '自評範本' ? [m.templateCode, translated].filter(Boolean).join(' ') : translated)}<br>${zh}`
   }

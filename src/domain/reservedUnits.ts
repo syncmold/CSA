@@ -32,5 +32,5 @@ export function pickUnits(previous: readonly string[], next: readonly string[], 
 export const noUnitId = (units: readonly { id: string; name: string }[]) => units.find((u) => u.name === NO_UNIT)?.id
 
 /** A 要素類 template's whole-template unit cannot be 無自評單位: the options of its picker. */
-export const elementUnitOptions = (units: readonly { id: string; name: string }[]) =>
-  units.filter((u) => u.name !== NO_UNIT).map((u) => ({ value: u.id, label: u.name }))
+export const elementUnitOptions = (units: readonly { id: string; name: string }[], content: (name: string) => string = (name) => name) =>
+  units.filter((u) => u.name !== NO_UNIT).map((u) => ({ value: u.id, label: content(u.name) }))

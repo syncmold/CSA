@@ -95,6 +95,9 @@ export function restMailStore(env: MailEnv, fetchImpl: typeof fetch = fetch): Ma
     async ran(problem) {
       await call('rpc/mail_ran', { method: 'POST', body: { p_problem: problem } })
     },
+    async contentDictionary(lang) {
+      return ((await call('rpc/content_dictionary', { method: 'POST', body: { p_lang: lang } })) ?? {}) as Record<string, string>
+    },
   }
 }
 

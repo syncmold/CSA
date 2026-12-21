@@ -393,5 +393,39 @@
       "findPlaceholder": "A number or words of a question",
       "findNone": "No matching questions"
     }
-  }
+  },
+  "translation": {
+    "show": "Translations",
+    "none": "Hide",
+    "lang": {
+      "vi": "Vietnamese",
+      "th": "Thai"
+    },
+    "tag": {
+      "vi": "VI",
+      "th": "TH"
+    },
+    "langPlants": "{{lang}} ({{codes}})",
+    "missingCount": "{{count}} without {{lang}}",
+    "missingUnits": "{{count}} without {{lang}}",
+    "complete": "{{lang}} complete",
+    "onlyMissing": "Only lines without a translation",
+    "onlyMissingUnits": "Only units without a translation",
+    "hint": "A saved translation applies at once, no approval; PDFs stay in Chinese",
+    "full": "More",
+    "fullNote": "A translation belongs to the Chinese text: the same Chinese line shares one translation across all templates.\nIt applies once saved: no new version, no approval, and forms already launched switch to it at once.\nA line whose Chinese changed and has no translation yet is marked missing; the answer page shows the Chinese meanwhile.\nMissing translations are flagged only when a Vietnamese or Thai plant uses this template.\nPDFs are always in Chinese.",
+    "missing": "No {{lang}}",
+    "noneYet": "No {{lang}}",
+    "edit": "Edit translation",
+    "add": "Add translation",
+    "save": "Save",
+    "cancel": "Cancel",
+    "fieldLabel": "{{lang}} translation",
+    "sharedNote": "Other templates with the same Chinese line use this translation too",
+    "saved": "Translation saved",
+    "unitsNote": "A unit's translated name changes in questions, approval steps and emails alike",
+    "stillChinese": "The translation still contains Chinese; translate it fully into {{lang}}"
+  },
+  "colon": ": ",
+  "listSep": ", "
 }
