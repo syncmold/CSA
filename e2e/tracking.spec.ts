@@ -335,7 +335,7 @@ test('the side menu folds to its icons, every page and reload keeps it folded, a
   await expect(page.getByTestId('logout')).toHaveCount(0)
   await sider.getByTestId('account-menu').click()
   for (const id of ['language-switcher', 'back-to-synchub', 'logout']) await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 })
-  // In English the two language buttons stay on one line and the longer role name keeps the row's height (#117).
+  // In English the language buttons stay on one line and the longer role name keeps the row's height (#117).
   const rowHeight = (await sider.getByTestId('signed-in-as').boundingBox())!.height
   await page.getByTestId('language-switcher').getByText('English').click()
   await expect(sider.getByTestId('signed-in-as')).toContainText('Audit administrator')

@@ -5,6 +5,8 @@ import dayjs from 'dayjs'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../hooks/useContentText'
+import type { Language } from '../i18n/chooseLanguage'
 import {
   CONCLUSION_OPTIONS,
   EMPTY_ANSWER,
@@ -82,6 +84,8 @@ const SECTION_NA_STYLE: CSSProperties = {
 const HEADER_STYLE = { whiteSpace: 'pre-line' } as const
 /** One tick-box column, narrow enough that a whole 控制活動類 row fits a laptop screen (the header carries the option). */
 const OPTION_WIDTH = 52
+/** 越南文的選項字比中文長（Không hài lòng）：欄寬一點，字才不會在字中間斷開。 */
+const OPTION_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 64 }
 /** An answerable option cell under the mouse (#133, global.css's `.csa-choice`): a step darker than the row. */
 const CHOICE_STYLE = { '--csa-choice-hover': palette.selectedBg } as CSSProperties
 /**
@@ -243,6 +247,8 @@ export function AnswerSheet({
 }) {
   const { t, i18n } = useTranslation('answering')
   const { t: tc } = useTranslation()
+  // 自評單位 names in the page's language; the sheet itself keys answers by the 中文 name.
+  const tContent = useContentText()
   const language = i18n.resolvedLanguage ?? i18n.language
   const { save, submit } = useAnswering(a.id)
   // A phone gets a block per control point with its options as buttons instead of the paper's matrix, which is
@@ -638,7 +644,7 @@ export function AnswerSheet({
   }
   const cardLabels = useMemo(() => new Map(cards.map((card) => [card.key, card.label] as const)), [cards])
   const violationSectionText = (v: Extract<Violation, { kind: 'section' }>) =>
-    t('violationSection', { section: cardLabels.get(v.section_id) ?? v.section_position, unit: v.assessing_unit_name, rule: ruleText(v.rule) })
+    t('violationSection', { section: cardLabels.get(v.section_id) ?? v.section_position, unit: tContent(v.assessing_unit_name), rule: ruleText(v.rule) })
   const isNotApplicable = (r: AnswerRow) => naRows.has(r.key)
   const isEditable = (r: AnswerRow) => !!r.unit && (r.unit === editableUnit || r.unit === revisableUnit) && !isNotApplicable(r)
   const answerOf = (r: AnswerRow) => (isNotApplicable(r) ? NOT_APPLICABLE_ANSWER : (isEditable(r) ? answers : savedAnswers)[r.key])
@@ -724,14 +730,14 @@ export function AnswerSheet({
           {writable ? (
             <>
               <Typography.Text style={{ fontWeight: 500 }}>
-                {withUnitColumn ? t('sectionNa.noteLabelUnit', { unit }) : t('sectionNa.noteLabel')}
+                {withUnitColumn ? t('sectionNa.noteLabelUnit', { unit: tContent(unit) }) : t('sectionNa.noteLabel')}
               </Typography.Text>
               <CommitTextArea
                 id={key}
                 value={na.note}
                 minRows={2}
                 placeholder={t('sectionNa.notePlaceholder')}
-                label={t('sectionNa.noteAria', { section: card.label, unit })}
+                label={t('sectionNa.noteAria', { section: card.label, unit: tContent(unit) })}
                 onTouch={markNa}
                 onCommit={commitNaNote}
                 testId="section-na-note"
@@ -740,7 +746,7 @@ export function AnswerSheet({
             </>
           ) : (
             <Typography.Text style={{ whiteSpace: 'pre-wrap' }}>
-              {t('sectionNa.readOnly', { unit })}
+              {t('sectionNa.readOnly', { unit: tContent(unit) })}
               {na.note ? t('sectionNa.readOnlyNote', { note: na.note }) : ''}
             </Typography.Text>
           )}
@@ -780,7 +786,7 @@ export function AnswerSheet({
               label={t(r.unit ? 'freeTextLabel' : 'freeTextLabelNoUnit', {
                 section: card.label,
                 number: numberOf(r),
-                unit: r.unit,
+                unit: r.unit && tContent(r.unit),
                 field: isControlActivity ? t('improvement') : t('remark'),
               })}
               onTouch={markRow}
@@ -817,7 +823,7 @@ export function AnswerSheet({
             const column: ColumnType<AnswerRow> = {
               title: matrixHeader(t, language, `options.${option}`, t(`${f.group}.${option}`)),
               key: `${f.field}:${option}`,
-              width: OPTION_WIDTH,
+              width: OPTION_WIDTH_LONG[language as Language] ?? OPTION_WIDTH,
               align: 'center',
               // The paper prints these headers small and wrapped (有內控／規範); keep the column narrow the same way.
               onHeaderCell: () => ({ style: { ...HEADER_STYLE, fontSize: textSize(11), fontWeight: 500, lineHeight: 1.3, paddingInline: 4 } }),
@@ -840,7 +846,7 @@ export function AnswerSheet({
                   label={t(r.unit ? 'optionLabel' : 'optionLabelNoUnit', {
                     section: card.label,
                     number: numberOf(r),
-                    unit: r.unit,
+                    unit: r.unit && tContent(r.unit),
                     field: title,
                     option: t(`${f.group}.${option}`),
                   })}
@@ -883,7 +889,7 @@ export function AnswerSheet({
               // 「無自評單位」 is one character longer than the usual unit name: kept on one line, as the mockup shows it, in
               // a little less side padding (Q166).
               onCell: (r: AnswerRow) => ({ style: isNoUnitRow(r) ? { ...rowStyle(r), paddingInline: 4 } : rowStyle(r) }),
-              render: (_: unknown, r: AnswerRow) => (isNoUnitRow(r) ? <span style={{ whiteSpace: 'nowrap' }}>{r.unit}</span> : (r.unit ?? '—')),
+              render: (_: unknown, r: AnswerRow) => (isNoUnitRow(r) ? <span style={{ whiteSpace: 'nowrap' }}>{tContent(r.unit!)}</span> : r.unit ? tContent(r.unit) : '—'),
             }),
           ]
         : []),
@@ -947,7 +953,7 @@ export function AnswerSheet({
         data-violation="false"
       >
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          {showUnit && r.unit && !noUnit && <span style={{ fontSize: textSize(11), fontWeight: 600, color: palette.textSecondary }}>{r.unit}</span>}
+          {showUnit && r.unit && !noUnit && <span style={{ fontSize: textSize(11), fontWeight: 600, color: palette.textSecondary }}>{tContent(r.unit)}</span>}
           {noUnit ? (
             <span style={{ fontSize: textSize(11) }} data-testid="answer-no-unit">
               {t('noUnit.remark')}
@@ -1021,7 +1027,7 @@ export function AnswerSheet({
               <div style={phoneStack(4)}>
                 <span style={{ ...PHONE_LABEL, fontVariantNumeric: 'tabular-nums' }}>
                   {name}
-                  {withUnitColumn && mine.unit ? `・${mine.unit}` : ''}
+                  {withUnitColumn && mine.unit ? `・${tContent(mine.unit)}` : ''}
                 </span>
                 <div style={{ fontSize: textSize(15), fontWeight: 700, lineHeight: 1.5 }}>{text}</div>
               </div>
@@ -1038,7 +1044,7 @@ export function AnswerSheet({
                       label={t(mine.unit ? 'optionLabel' : 'optionLabelNoUnit', {
                         section: card.label,
                         number,
-                        unit: mine.unit,
+                        unit: mine.unit && tContent(mine.unit),
                         field: fieldTitle(f),
                         option: optionText(f, option),
                       })}
@@ -1056,7 +1062,7 @@ export function AnswerSheet({
                 name={freeTextName}
                 requiredText={t('phone.required')}
                 placeholder={flagged.size > 0 ? t(isControlActivity ? 'phone.improvementPlaceholder' : 'phone.remarkPlaceholder') : undefined}
-                label={t(mine.unit ? 'freeTextLabel' : 'freeTextLabelNoUnit', { section: card.label, number, unit: mine.unit, field: freeTextName })}
+                label={t(mine.unit ? 'freeTextLabel' : 'freeTextLabelNoUnit', { section: card.label, number, unit: mine.unit && tContent(mine.unit), field: freeTextName })}
                 onTouch={touchRow}
                 onCommit={commitImprovement}
               />
@@ -1180,7 +1186,7 @@ export function AnswerSheet({
     const mine = unit === editableUnit
     const c = (mine ? conclusions : savedConclusions)[unit]
     const broken = index.conclusions.get(unit)
-    const title = units.length > 1 ? t('phone.conclusionOf', { unit }) : t('conclusionTitle')
+    const title = units.length > 1 ? t('phone.conclusionOf', { unit: tContent(unit) }) : t('conclusionTitle')
     if (!mine) {
       return (
         <div key={unit} style={{ ...phoneCard(), ...phoneStack(6), padding: '12px 14px' }} data-testid="conclusion" data-unit={unit} data-violation="false">
@@ -1232,7 +1238,7 @@ export function AnswerSheet({
               id={unit}
               value={c?.exceptions ?? null}
               minRows={3}
-              label={t('exceptionsLabel', { unit })}
+              label={t('exceptionsLabel', { unit: tContent(unit) })}
               onTouch={markConclusion}
               onCommit={commitExceptions}
               testId="conclusion-exceptions"
@@ -1302,9 +1308,9 @@ export function AnswerSheet({
       data-testid={editableUnit ? 'editing-note' : revisableUnit ? 'revising-note' : 'read-only-note'}
     >
       {editableUnit
-        ? t('editingNote', { unit: editableUnit })
+        ? t('editingNote', { unit: tContent(editableUnit) })
         : revisableUnit
-          ? t('revisingNote', { unit: revisableUnit })
+          ? t('revisingNote', { unit: tContent(revisableUnit) })
           : tc('assessments.readOnlyNote')}
     </div>
   )
@@ -1323,7 +1329,7 @@ export function AnswerSheet({
                     ? violationPointText(v)
                     : v.kind === 'section'
                       ? violationSectionText(v)
-                      : t('violationConclusion', { unit: v.assessing_unit_name, rule: ruleText(v.rule) })}
+                      : t('violationConclusion', { unit: tContent(v.assessing_unit_name), rule: ruleText(v.rule) })}
                 </li>
               ))}
             </ul>
@@ -1382,7 +1388,7 @@ export function AnswerSheet({
           data-violation={brokenRules(r) ? 'true' : 'false'}
         >
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-            {withUnitColumn && r.unit && !noUnit && <span style={{ fontSize: textSize(11), fontWeight: 600, color: palette.textSecondary }}>{r.unit}</span>}
+            {withUnitColumn && r.unit && !noUnit && <span style={{ fontSize: textSize(11), fontWeight: 600, color: palette.textSecondary }}>{tContent(r.unit)}</span>}
             {noUnit ? (
               <span style={{ fontSize: textSize(11) }} data-testid="answer-no-unit">
                 {t('noUnit.remark')}
@@ -1471,7 +1477,7 @@ export function AnswerSheet({
               data-violation={unit === writableUnit && index.sections.get(key) ? 'true' : 'false'}
             >
               <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {t('sectionNa.readOnly', { unit })}
+                {t('sectionNa.readOnly', { unit: tContent(unit) })}
                 {na.note ? t('sectionNa.readOnlyNote', { note: na.note }) : ''}
               </span>
               <ChangesTag changes={sectionNaChanges.get(key)} fields={fields} isControlActivity={isControlActivity} chip />
@@ -1525,7 +1531,7 @@ export function AnswerSheet({
                 const c = savedConclusions[unit]
                 return (
                   <div key={unit} className="csa-phone-row" style={{ ...phoneStack(4), padding: '12px 0' }} data-testid="conclusion" data-unit={unit} data-violation="false">
-                    <b style={{ fontSize: textSize(13), lineHeight: 1.4 }}>{units.length > 1 ? t('phone.conclusionOf', { unit }) : t('conclusionTitle')}</b>
+                    <b style={{ fontSize: textSize(13), lineHeight: 1.4 }}>{units.length > 1 ? t('phone.conclusionOf', { unit: tContent(unit) }) : t('conclusionTitle')}</b>
                     <span style={{ ...PHONE_SUB, ...(c?.conclusion ? { color: palette.textSecondary } : {}) }}>
                       {c?.conclusion ? t(`conclusions.${c.conclusion}`) : t('notAnswered')}
                     </span>
@@ -1553,7 +1559,7 @@ export function AnswerSheet({
         {editableUnit ? (
           <PhoneStrip
             ref={stripRef}
-            unit={editableUnit}
+            unit={tContent(editableUnit)}
             progress={progressText}
             percent={progress.total > 0 ? (progress.answered / progress.total) * 100 : 0}
             due={due}
@@ -1708,7 +1714,7 @@ export function AnswerSheet({
               >
                 {/* The unit and its 結論 on one line (方向 A, #131), the 說明 under them. */}
                 <Flex wrap align="center" gap="8px 32px">
-                  <Typography.Text style={{ fontWeight: 500 }}>{unit}</Typography.Text>
+                  <Typography.Text style={{ fontWeight: 500 }}>{tContent(unit)}</Typography.Text>
                   {unit === editableUnit ? (
                     <Radio.Group
                       value={c?.conclusion ?? null}
@@ -1726,7 +1732,7 @@ export function AnswerSheet({
                       value={c?.exceptions ?? null}
                       minRows={2}
                       placeholder={t('exceptions')}
-                      label={t('exceptionsLabel', { unit })}
+                      label={t('exceptionsLabel', { unit: tContent(unit) })}
                       onTouch={markConclusion}
                       onCommit={commitExceptions}
                       testId="conclusion-exceptions"
@@ -1791,6 +1797,7 @@ function ChangesTag({
   chip?: boolean
 }) {
   const { t } = useTranslation('answering')
+  const tContent = useContentText()
   if (!changes?.length) return null
   const value = (c: AnswerChange, v: string | null) => {
     if (v === null) return t('changes.empty')
@@ -1805,7 +1812,9 @@ function ChangesTag({
           {t('changes.line', {
             at: dayjs(c.changed_at).format('MM-DD HH:mm'),
             who: c.changed_by_emp_id ? formatSigner(c.changed_by_name, c.changed_by_emp_id) : t('changes.unknownPerson'),
-            step: c.step_name ? stepLabel({ name: c.step_name, branch_unit_name: c.branch_unit_name }) : t('changes.noStep'),
+            step: c.step_name
+              ? stepLabel({ name: tContent(c.step_name), branch_unit_name: c.branch_unit_name && tContent(c.branch_unit_name) })
+              : t('changes.noStep'),
             field: t(fieldLabelKey(c.field, isControlActivity)),
             from: value(c, c.old_value),
             to: value(c, c.new_value),

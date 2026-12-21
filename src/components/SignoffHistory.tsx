@@ -3,6 +3,7 @@ import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import type { HTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../hooks/useContentText'
 import type { AssessmentStep } from '../api/assessments'
 import type { Signoff } from '../api/signoff'
 import { errorText } from '../domain/errors'
@@ -52,6 +53,7 @@ export function SignoffHistory({
   closed?: boolean
 }) {
   const { t } = useTranslation('signoff')
+  const tContent = useContentText()
   const history = useSignoffHistory(assessmentId)
   const phone = usePhone()
   if (phone) {
@@ -73,7 +75,7 @@ export function SignoffHistory({
   }
 
   // 「資材單位・部門主管」, not 「第 N 關」 (#99); the name as it was signed under.
-  const step = (r: Signoff) => signedStepLabel(steps, r.step_position, r.step_name)
+  const step = (r: Signoff) => signedStepLabel(steps, r.step_position, tContent(r.step_name))
   const returnedTo = (r: Signoff) => stepLabelAt(steps, r.return_to_position) ?? String(r.return_to_position)
   // The name as it was when signing: the history is a record, not today's directory.
   const signer = (r: Signoff) => formatSigner(r.signer_name, r.signer_emp_id)

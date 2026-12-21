@@ -139,12 +139,16 @@ test('the menu slides in with the desktop menu’s parts and order, and the acco
   await expect(menu.getByTestId('signed-in-as')).toContainText(EMPLOYEE.name)
   for (const id of ['language-switcher', 'back-to-synchub', 'logout']) await expect(menu.getByTestId(id)).toBeInViewport({ ratio: 1 })
 
-  // The language button says the language in use and switches to the other one.
+  // The language button says the language in use and steps to the next one: 繁中 → English → 越南文 → 繁中.
   await expect(menu.getByTestId('language-switcher')).toHaveText('繁中')
   await menu.getByTestId('language-switcher').click()
   await expect(menu.getByTestId('language-switcher')).toHaveText('English')
   await expect(menu.getByTestId('nav-data-title')).toHaveText('Records')
   await menu.getByTestId('language-switcher').click()
+  await expect(menu.getByTestId('language-switcher')).toHaveText('Tiếng Việt')
+  await expect(menu.getByTestId('nav-data-title')).toHaveText('Hồ sơ')
+  await menu.getByTestId('language-switcher').click()
+  await expect(menu.getByTestId('language-switcher')).toHaveText('繁中')
 
   await menu.getByTestId('nav-records').click()
   await expect(page).toHaveURL(/\/records$/)

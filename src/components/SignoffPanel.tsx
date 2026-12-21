@@ -1,6 +1,7 @@
 import { Affix, Alert, Button, Card, Flex, Form, Input, Modal, Select, Typography, type message } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../hooks/useContentText'
 import type { Violation } from '../api/answerModel'
 import type { AssessmentView } from '../api/assessments'
 import { WriteError } from '../api/writeError'
@@ -41,6 +42,7 @@ export function SignoffPanel({
   onRevisingChange?: (revising: boolean) => void
 }) {
   const { t } = useTranslation('signoff')
+  const tContent = useContentText()
   const { approve, returnToStep } = useSignoffActions(a.id)
   const [approving, setApproving] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -142,7 +144,7 @@ export function SignoffPanel({
           <Flex gap={8} align="center" justify="space-between" wrap>
             <Typography.Text>
               {step.revisable_unit_name
-                ? t('panelNoteRevise', { name: stepLabel(step), unit: step.revisable_unit_name })
+                ? t('panelNoteRevise', { name: stepLabel(step), unit: tContent(step.revisable_unit_name) })
                 : t('panelNote', { name: stepLabel(step) })}
             </Typography.Text>
             <Flex gap={8} align="center" wrap>

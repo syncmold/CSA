@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { applyPlantLanguage } from '../i18n'
 import { expiresSoon, isExpired, joinRenewal, setRenewer } from './freshToken'
 import { omsIdentityProvider } from './omsIdentityProvider'
 import { startRenewal } from './renewal'
@@ -89,6 +90,14 @@ export function AuthProvider({
       window.removeEventListener('focus', renewIfDue)
     }
   }, [session])
+
+  // Q19: someone who never picked a language reads the pages in their 廠區's (越南廠 → 越南文); one with no 廠區 (the
+  // 管理員 Email login) in 繁中, not in whatever the last person on this browser was given.
+  const signedIn = session !== null
+  const factoryCode = session?.employee.factory_code ?? null
+  useEffect(() => {
+    if (signedIn) applyPlantLanguage(factoryCode)
+  }, [signedIn, factoryCode])
 
   const value = useMemo(() => ({ session, login, loginAs, logout }), [session, login, loginAs, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

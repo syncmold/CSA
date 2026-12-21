@@ -2,6 +2,7 @@ import { ClockCircleOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import type { AssessmentView } from '../../api/assessments'
 import type { Signoff } from '../../api/signoffModel'
 import { dueLevel } from '../../domain/home'
@@ -34,6 +35,7 @@ export function SignSummary({
   signer: ReactNode
 }) {
   const { t } = useTranslation()
+  const tContent = useContentText()
   const mine = a.can_approve ? mySignStep(a) : null
   const closed = a.status === 'closed'
 
@@ -86,7 +88,7 @@ export function SignSummary({
                 })}
               </div>
               <div style={{ ...PHONE_SUB, ...PHONE_NUM }}>
-                {signedStepLabel(a.assessment_step, last.step_position, last.step_name)}・{dayjs(last.signed_at).format('MM-DD HH:mm')}
+                {signedStepLabel(a.assessment_step, last.step_position, tContent(last.step_name))}・{dayjs(last.signed_at).format('MM-DD HH:mm')}
               </div>
             </div>
           </div>

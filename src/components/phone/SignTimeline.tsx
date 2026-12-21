@@ -2,6 +2,7 @@ import { CheckOutlined, StopOutlined, UndoOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useContentText } from '../../hooks/useContentText'
 import type { AssessmentStep } from '../../api/assessments'
 import type { Signoff } from '../../api/signoffModel'
 import { formatSigner, inSignedOrder, signedStepLabel, stepLabel, stepLabelAt } from '../../domain/signoff'
@@ -85,6 +86,7 @@ export function SignTimeline({
   empty: ReactNode
 }) {
   const { t } = useTranslation('signoff')
+  const tContent = useContentText()
   const records = inSignedOrder([...signoffs])
   const unitOf = new Map(steps.map((s) => [s.position, s.branch_unit_name]))
   const current = closed ? [] : steps.filter((s) => s.state === 'current')
@@ -158,7 +160,7 @@ export function SignTimeline({
                   color: voided ? palette.textTertiary : palette.text,
                 }}
               >
-                {`${signedStepLabel(steps, r.step_position, r.step_name)}　${t(`history.actions.${r.action}`)}`}
+                {`${signedStepLabel(steps, r.step_position, tContent(r.step_name))}　${t(`history.actions.${r.action}`)}`}
                 {returned && (
                   <span style={{ fontWeight: 400 }}>{`　${t('history.returnTo', { step: stepLabelAt(steps, r.return_to_position) ?? String(r.return_to_position) })}`}</span>
                 )}

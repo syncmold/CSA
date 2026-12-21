@@ -6,6 +6,7 @@ import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
 import { useAuth } from '../auth/AuthContext'
@@ -50,6 +51,8 @@ export interface PhoneBar {
 }
 
 const SIDER_WIDTH = 216
+/** 越南文的選單字比中文長（Bảng tự đánh giá các năm）：側欄寬一點，不必截斷。 */
+const SIDER_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 256 }
 /** The side menu folded to its icons. */
 const SIDER_COLLAPSED_WIDTH = 72
 /** The menu's padding above the brand. */
@@ -197,6 +200,7 @@ function activeEntry(pathname: string): NavEntry {
  */
 export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar?: PhoneBar }) {
   const { t, i18n } = useTranslation()
+  const siderWidth = SIDER_WIDTH_LONG[i18n.language as Language] ?? SIDER_WIDTH
   const { session, logout } = useAuth()
   const role = useMyAuditRole()
   const tracking = useSeesTracking()
@@ -225,8 +229,10 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
   const monitorFlag = monitorNavFlag(mailNavFlag(mailHealth.data, mailSwitch.data?.enabled), usageAlerts.data)
   const flagOf = (n: NavEntry) => (n.path === MONITOR_PATH ? monitorFlag : null)
+  // 選單上的字先找 menu（只有越南文有：後台頁面的名稱與標籤），再找頁面自己的；頁面讀不到 menu，越南文介面下照舊全繁中。
+  const menuT = ((key: string, options?: Record<string, unknown>) => t([`menu:${key.replace(':', '.')}`, key], options)) as TFunction
   const flagText = (flag: MonitorNavFlag) =>
-    flag.kind === 'suspicious' || flag.kind === 'surge' ? t(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? t('monitor:flag.mailOff') : mailFlagText(t, flag)
+    flag.kind === 'suspicious' || flag.kind === 'surge' ? menuT(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? menuT('monitor:flag.mailOff') : mailFlagText(menuT, flag)
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the
@@ -236,7 +242,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
       <Link to={n.path} data-testid={n.testId} onClick={() => setMenuOpen(false)}>
         <Flex justify="space-between" align="center" gap={8}>
           <span style={{ fontWeight: n === active ? 500 : undefined }}>
-            {t(n.label)}
+            {menuT(n.label)}
           </span>
           {flagOf(n) && (
             <span data-testid={flagOf(n)!.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'} style={{ fontSize: textSize(12), fontWeight: 400, color: flagInk(flagOf(n)!) }}>
@@ -292,7 +298,8 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
   const employee = session?.employee
   const employeeName = employee?.name ?? employee?.emp_id ?? ''
   const language = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.language) ? (i18n.language as Language) : SUPPORTED_LANGUAGES[0]
-  const otherLanguage = SUPPORTED_LANGUAGES.find((l) => l !== language) ?? language
+  // The phone's one button steps through the languages in turn.
+  const nextLanguage = SUPPORTED_LANGUAGES[(SUPPORTED_LANGUAGES.indexOf(language) + 1) % SUPPORTED_LANGUAGES.length]!
   const closeMenu = () => setMenuOpen(false)
   const phoneNav = (
     <nav aria-label={t('app.menu')} style={{ display: 'flex', flexDirection: 'column', height: '100%' }} data-testid="side-nav">
@@ -328,7 +335,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
                 return (
                   <Link key={n.path} to={n.path} onClick={closeMenu} aria-current={n === active ? 'page' : undefined} style={n === active ? PHONE_NAV_ITEM_ON : PHONE_NAV_ITEM} data-testid={n.testId}>
                     <span aria-hidden style={{ display: 'inline-flex', fontSize: textSize(16) }}>{n.icon}</span>
-                    <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0 }}>{t(n.label)}</span>
+                    <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0 }}>{menuT(n.label)}</span>
                     {flag && (
                       <PhoneChip tone={flag.kind === 'off' ? undefined : monitorFlagIsUrgent(flag) ? 'red' : 'orange'} testId={flag.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'}>
                         {flagText(flag)}
@@ -358,7 +365,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button icon={<GlobalOutlined />} style={PHONE_FOOT_BUTTON} onClick={() => applyLanguage(otherLanguage)} aria-label={t('app.languageNow', { language: LANGUAGE_LABELS[language] })} data-testid="language-switcher">
+          <Button icon={<GlobalOutlined />} style={PHONE_FOOT_BUTTON} onClick={() => applyLanguage(nextLanguage)} aria-label={t('app.languageNow', { language: LANGUAGE_LABELS[language] })} data-testid="language-switcher">
             {LANGUAGE_LABELS[language]}
           </Button>
           <Button icon={<ExportOutlined />} style={PHONE_FOOT_BUTTON} href={env.synchubUrl} data-testid="back-to-synchub">
@@ -447,7 +454,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           placement="left"
           open={menuOpen}
           onClose={() => setMenuOpen(false)}
-          size={phone ? PHONE_MENU_WIDTH : SIDER_WIDTH + 24}
+          size={phone ? PHONE_MENU_WIDTH : siderWidth + 24}
           closable={false}
           aria-label={t('app.menu')}
           styles={{ body: { padding: 0 } }}
@@ -456,7 +463,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
         </Drawer>
       ) : (
         <Layout.Sider
-          width={SIDER_WIDTH}
+          width={siderWidth}
           collapsedWidth={SIDER_COLLAPSED_WIDTH}
           collapsed={collapsed}
           trigger={null}

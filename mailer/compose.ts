@@ -1,6 +1,9 @@
 // 通知信的主旨與內文（Q168 (5)、Q176）。主旨與內文由使用者定案（2026-12-10），之後只改這個檔。
 // 內文是 HTML，所有來自資料庫的字都先跳脫。不放 Email、不放附件；連結只到網站上的那一張自評表、那一份自評彙整或
 // 那一版範本（要登入才看得到內容）。
+// 越南廠的自評表寄雙語（2026-12-18 使用者決定）：越南文在上、中文在下，譯文是越南同仁校對過的。
+// 範本與關卡名稱的譯文直接讀網站用的那份資料檔（只讀資料，不引用網站的程式）。
+import VI_CONTENT from '../src/locales/vi/content.json' with { type: 'json' }
 
 export type MailKind = 'turn' | 'returned' | 'reminder' | 'deadline' | 'test'
 /** 這封信講的是哪一種東西：自評表的關卡、自評彙整（Q174）或範本版本的核定（Q158）。 */
@@ -93,6 +96,48 @@ const COMPONENTS: Record<string, string> = {
 
 type Row = [string, string | number | null | undefined]
 
+/** 寄雙語的廠區：越南廠。和 src/i18n/chooseLanguage.ts 一樣看廠區代碼「-」前面那一段，介面是越南文的人收到的就是雙語。 */
+const isVietnamesePlant = (code: string | null | undefined) => code?.split('-')[0]?.toUpperCase() === 'VN'
+
+/** 越南文的固定文字（越南同仁校對過的 mail.* 那幾句）。 */
+const VI = {
+  subjects: {
+    turn: 'Bảng tự đánh giá cần xử lý',
+    returned: 'Bảng tự đánh giá bị trả lại',
+    reminder: 'Nhắc xử lý bảng tự đánh giá',
+    deadline: 'Bảng tự đánh giá sắp hết hạn',
+  } as Partial<Record<MailKind, string>>,
+  leads: {
+    turn: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã đến lượt Anh/Chị xử lý. Vui lòng đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để điền hoặc phê duyệt.',
+    returned: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã bị trả lại bước của Anh/Chị. Vui lòng chỉnh sửa theo lý do trả lại rồi gửi lại.',
+    reminder: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã chờ Anh/Chị xử lý đủ 5 ngày. Vui lòng sớm đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để xử lý.',
+  } as Partial<Record<MailKind, string>>,
+  /** 截止日提醒：同 closesIn 的三種寫法。 */
+  deadline: (days: number | null | undefined) =>
+    `Bảng tự đánh giá kiểm soát nội bộ dưới đây ${days == null ? 'sắp hết hạn' : days <= 0 ? 'sẽ hết hạn hôm nay' : `sẽ hết hạn sau ${days} ngày`}`
+    + ' và hiện vẫn đang chờ Anh/Chị xử lý. Vui lòng sớm đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để điền hoặc phê duyệt.',
+  greeting: (name: string | null) => (name ? `Kính gửi ${name},` : 'Kính gửi Anh/Chị,'),
+  reason: 'Lý do trả lại:',
+  rows: { 年度: 'Năm', 廠區: 'Nhà máy', 自評範本: 'Mẫu tự đánh giá', 目前關卡: 'Bước hiện tại', 截止日: 'Thời hạn' } as Record<string, string>,
+  visit: (link: string) => `Vui lòng truy cập ${link} để xem.`,
+  footer: 'Thư này do hệ thống tự động gửi, vui lòng không trả lời trực tiếp.',
+}
+
+/**
+ * 範本名稱、關卡名稱的越南文（同 src/i18n/content.ts 的 translateContent；寄信程式不引用 app 的程式）：關卡名稱
+ * 「自行檢查人員－財會單位」兩段各自翻；沒有譯文就是 null，信裡只寫中文。
+ */
+function vietnameseOf(text: string | null): string | null {
+  const dictionary = VI_CONTENT as Readonly<Record<string, string>>
+  const key = text?.trim()
+  if (!key) return null
+  if (dictionary[key]) return dictionary[key]
+  const parts = key.split('－')
+  return parts.length > 1 && parts.some((part) => dictionary[part.trim()])
+    ? parts.map((part) => dictionary[part.trim()] ?? part).join(' – ')
+    : null
+}
+
 /** 表格的內容：每種對象各自的幾列。 */
 function rowsOf(m: MailFacts, flow: MailFlow): Row[] {
   const returned = m.kind === 'returned' || (m.kind === 'reminder' && m.afterReturn === true)
@@ -140,25 +185,42 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   const cell = 'border:1px solid #bfbfbf;padding:6px 12px;text-align:left;vertical-align:top'
   const inCell = (text: string) => `<p style="margin:0;${FONT}">${text}</p>`
   const rows = test ? [] : rowsOf(m, flow)
+  // 越南廠的自評表：越南文在上、中文在下；表格的欄名兩種並列，範本與關卡名稱有譯文就越南文一行、中文一行。
+  const vi = !test && flow === 'assessment' && isVietnamesePlant(m.factoryCode)
+  const viSubject = vi ? VI.subjects[m.kind] : undefined
+  const viLead = !vi ? undefined : m.kind === 'deadline' ? VI.deadline(m.daysLeft) : VI.leads[m.kind]
+  if (vi && (!viSubject || !viLead)) throw new Error(`沒有這種越南文通知信：${flow}/${m.kind}`)
+  const label = (k: string) => (vi && VI.rows[k] ? `${VI.rows[k]} / ${k}` : k)
+  const value = (k: string, v: Row[1]) => {
+    const zh = escapeHtml(String(v ?? ''))
+    if (!vi) return zh
+    const translated = k === '自評範本' ? vietnameseOf(m.templateName) : k === '目前關卡' ? vietnameseOf(m.stepName) : null
+    if (!translated) return zh
+    return `${escapeHtml(k === '自評範本' ? [m.templateCode, translated].filter(Boolean).join(' ') : translated)}<br>${zh}`
+  }
   const table = rows.length === 0 ? '' : `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;margin:12px 0">${rows
-    .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(k)}</td><td style="${cell};min-width:200px">${inCell(escapeHtml(String(v ?? '')))}</td></tr>`)
+    .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(label(k))}</td><td style="${cell};min-width:200px">${inCell(value(k, v))}</td></tr>`)
     .join('')}</table>`
-  // 退回原因是這封信的重點：放在表格上面、柔和黃底（2026-12-10 使用者決定）。
+  // 退回原因是這封信的重點：放在表格上面、柔和黃底（2026-12-10 使用者決定）。原因是簽核人寫的字，只寫一次。
+  const reasonLabel = vi ? `${VI.reason} / 退回原因：` : '退回原因：'
   const reason = m.kind === 'returned' && m.returnComment
-    ? `<p style="margin:12px 0"><span style="background:${RETURN_BG}"><b>退回原因：</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
+    ? `<p style="margin:12px 0"><span style="background:${RETURN_BG}"><b>${reasonLabel}</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
     : ''
   const greeting = m.recipientName ? `${escapeHtml(m.recipientName)} 您好：` : '您好：'
   // 催辦的那一句整句柔和淡紅底（2026-12-10 使用者決定）；截止日提醒不算催辦，不加。
-  const leadHtml = m.kind === 'reminder' ? `<span style="background:${REMINDER_BG}">${lead}</span>` : lead
+  const highlight = (text: string) => (m.kind === 'reminder' ? `<span style="background:${REMINDER_BG}">${text}</span>` : text)
   // 用一句文字帶連結，不做按鈕（2026-12-10 使用者決定）：Outlook 會把按鈕和上面的表格黏在一起。
   // 看得到的是網站首頁的網址，點下去直接到那一頁。字比內文（14px）大 5%（使用者決定）。
-  const visit = `請前往 <a href="${escapeHtml(linkOf(m, flow, site))}">${escapeHtml(site)}</a> 查看。`
+  const link = `<a href="${escapeHtml(linkOf(m, flow, site))}">${escapeHtml(site)}</a>`
+  const visit = `請前往 ${link} 查看。`
+  const viTop = vi ? `<p>${escapeHtml(VI.greeting(m.recipientName))}</p>\n<p>${highlight(viLead!)}</p>\n` : ''
   const html = `<div style="${FONT};color:#222">
-<p>${greeting}</p>
-<p>${leadHtml}</p>
+${viTop}<p>${greeting}</p>
+<p>${highlight(lead)}</p>
 ${reason}${table}
-<p style="font-size:14.7px">${visit}</p>
-<p>本信由系統自動寄出，請勿直接回覆。</p>
+${vi ? `<p style="font-size:14.7px">${VI.visit(link)}</p>\n` : ''}<p style="font-size:14.7px">${visit}</p>
+${vi ? `<p>${VI.footer}</p>\n` : ''}<p>本信由系統自動寄出，請勿直接回覆。</p>
 </div>`
-  return { subject: `${PREFIX}${subject}`, html }
+  // 主旨開頭照舊是中文的【CSA 內控自評系統通知】，收件規則認得；越南文主旨在中文前面。
+  return { subject: `${PREFIX}${viSubject ? `${viSubject} / ` : ''}${subject}`, html }
 }

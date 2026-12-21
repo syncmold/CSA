@@ -1,0 +1,9 @@
+{
+  "export": "Xuất PDF",
+  "exporting": "Đang tạo…",
+  "exportTip": "Tạo bản PDF khổ A4 ngang theo câu trả lời và tình trạng phê duyệt hiện tại. Có thời gian phê duyệt: ô phê duyệt in thêm thời gian và mã số phê duyệt, kèm trang lịch sử phê duyệt (phương án A: việc phê duyệt căn cứ theo dữ liệu trên hệ thống). Không có thời gian phê duyệt: ô phê duyệt chỉ in họ tên, không kèm trang lịch sử phê duyệt; bản PDF không thể hiện bằng chứng phê duyệt, việc phê duyệt căn cứ theo dữ liệu trên hệ thống",
+  "withSignedAt": "Có thời gian phê duyệt",
+  "withoutSignedAt": "Không có thời gian phê duyệt",
+  "failed": "Không tạo được PDF: {{error}}",
+  "notFound": "Không đọc được bảng tự đánh giá này, vui lòng tải lại trang"
+}

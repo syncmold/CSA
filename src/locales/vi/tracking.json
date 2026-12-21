@@ -1,0 +1,144 @@
+{
+  "nav": "Theo dõi tiến độ",
+  "plantHeader": "Công ty / Nhà máy",
+  "title": "Theo dõi tiến độ",
+  "filters": {
+    "year": "Năm",
+    "plant": "Nhà máy (có thể chọn nhiều)",
+    "allPlants": "Tất cả nhà máy",
+    "status": "Trạng thái"
+  },
+  "status": {
+    "all": "Tất cả",
+    "in_progress": "Đang thực hiện",
+    "closed": "Đã hoàn tất"
+  },
+  "subtitle": "Năm {{year}} – Thời hạn {{due}}",
+  "views": {
+    "heatmap": "Bảng nhiệt",
+    "queue": "Ưu tiên chờ xử lý"
+  },
+  "kpi": {
+    "total": "Bảng tự đánh giá ({{plants}} nhà máy × {{templates}} mẫu tự đánh giá)",
+    "notLaunched": "Chưa phát hành {{count}} bảng",
+    "inProgress": "Đang thực hiện",
+    "closed": "Đã hoàn tất ({{percent}}%)",
+    "long": "Chờ xử lý ≥ {{long}} ngày (trong đó ≥ {{veryLong}} ngày: {{veryLongCount}})"
+  },
+  "dwell": {
+    "veryLong": "Chờ xử lý từ {{veryLong}} ngày trở lên",
+    "long": "Chờ xử lý {{long}}–{{last}} ngày",
+    "short": "Dưới {{long}} ngày"
+  },
+  "heat": {
+    "closed": "Đã hoàn tất",
+    "inProgress": "Đang thực hiện, {{dwell}}",
+    "hint": "Số trong ô là số ngày chờ xử lý ở bước hiện tại; n/m là số bảng đã hoàn tất trên tổng số bảng. Di chuột vào ô để xem mẫu tự đánh giá và người phê duyệt, nhấp vào ô để mở bảng tự đánh giá, nhấp vào tiêu đề cột \"Hoạt động kiểm soát\" để xem từng bảng",
+    "closedCount": "{{closed}}/{{total}}",
+    "closedCountNarrow": "{{closed}}/{{total}}",
+    "controlsTotal": "Tổng cộng"
+  },
+  "queue": {
+    "inProgress": "Đang thực hiện {{count}}",
+    "long": "≥ {{long}} ngày: {{count}} (≥ {{veryLong}} ngày: {{veryLongCount}})",
+    "closedShare": "Đã hoàn tất {{closed}}/{{total}}",
+    "more": "Hiển thị thêm {{count}} bảng",
+    "closed": "Đã hoàn tất {{count}} bảng",
+    "expand": "Mở rộng",
+    "collapse": "Thu gọn",
+    "columns": {
+      "days": "Số ngày chờ xử lý",
+      "assessment": "Bảng tự đánh giá",
+      "step": "Bước hiện tại",
+      "signer": "Người phê duyệt hiện tại",
+      "due": "Thời hạn",
+      "closedAt": "Ngày hoàn tất"
+    }
+  },
+  "stage": {
+    "filling": "Đang điền",
+    "signing": "Đang phê duyệt",
+    "closed": "Đã hoàn tất"
+  },
+  "noYears": "Chưa phát hành đợt tự đánh giá của năm nào",
+  "empty": "Không có bảng tự đánh giá nào phù hợp với điều kiện (trang theo dõi tiến độ chỉ dành cho Trưởng bộ phận Kiểm toán nội bộ, người được cấp quyền xem nhà máy và người phụ trách nhà máy)",
+  "cell": {
+    "step": "Bước {{position}}/{{count}}: {{name}}",
+    "stageProgress": "{{stage}} – {{progress}}",
+    "branches": "{{done}}/{{total}} đơn vị đã phê duyệt",
+    "days": "Chờ xử lý {{count}} ngày",
+    "closed": "Đã hoàn tất",
+    "notLaunched": "Chưa phát hành",
+    "notApplicable": "Không áp dụng",
+    "closedShare": "Đã hoàn tất {{closed}}/{{total}}"
+  },
+  "export": "Xuất Excel",
+  "exportFailed": "Không xuất được Excel: {{message}}",
+  "fileName": "Theo_doi_tien_do_{{year}}.xlsx",
+  "excel": {
+    "overviewSheet": "Tổng quan",
+    "detailSheet": "Chi tiết",
+    "year": "Năm",
+    "company": "Công ty",
+    "plant": "Nhà máy",
+    "factoryCode": "Mã nhà máy",
+    "templateCode": "Mã mẫu",
+    "templateName": "Tên mẫu",
+    "status": "Trạng thái",
+    "stepPosition": "Bước hiện tại",
+    "stepCount": "Tổng số bước",
+    "stepName": "Tên bước",
+    "signerEmpId": "Mã nhân viên của người phê duyệt",
+    "signerName": "Họ tên người phê duyệt",
+    "enteredAt": "Thời điểm vào bước hiện tại (giờ Đài Bắc)",
+    "days": "Số ngày chờ xử lý",
+    "closedAt": "Ngày hoàn tất",
+    "dueDate": "Thời hạn"
+  },
+  "unassigned": "Chờ chỉ định",
+  "phone": {
+    "subtitle": "Năm {{year}} – Thời hạn {{due}}",
+    "kpi": {
+      "total": "Bảng tự đánh giá",
+      "totalSub": "{{plants}} nhà máy – chưa phát hành {{count}} bảng",
+      "closedSub": "{{percent}}%",
+      "long": "Chờ xử lý từ {{long}} ngày trở lên",
+      "longSub": "Trong đó từ {{veryLong}} ngày trở lên: {{count}} bảng"
+    },
+    "filters": {
+      "year": "Năm {{year}}",
+      "plantCount": "{{count}} nhà máy",
+      "allStatus": "Tất cả trạng thái",
+      "done": "Xong",
+      "close": "Đóng"
+    },
+    "legend": {
+      "long": "{{long}}–{{last}} ngày",
+      "veryLong": "Từ {{veryLong}} ngày trở lên"
+    },
+    "columns": {
+      "plant": "Nhà máy",
+      "control_environment": "Môi trường",
+      "risk_assessment": "Rủi ro",
+      "control_activities": "Hoạt động",
+      "information_communication": "Thông tin",
+      "monitoring": "Giám sát",
+      "unclassified": "Chưa phân loại"
+    },
+    "forms": {
+      "title": "{{plant}} {{column}}　{{count}} bảng",
+      "hint": "Số trong ô = số ngày chờ xử lý",
+      "open": "{{plant}} {{column}}: {{share}}, nhấn để xem từng bảng"
+    },
+    "queue": {
+      "inProgress": "{{count}} bảng đang thực hiện",
+      "longest": "Lâu nhất {{days}} ngày",
+      "day": "ngày",
+      "overdue": "Quá hạn",
+      "more": "Xem thêm {{count}} bảng",
+      "closed": "Đã hoàn tất {{count}} bảng",
+      "closedOn": "Hoàn tất ngày {{date}}",
+      "separator": " – "
+    }
+  }
+}

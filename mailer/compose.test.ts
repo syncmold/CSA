@@ -120,3 +120,36 @@ describe('自評彙整、範本核定與截止日提醒（Q176）', () => {
     expect(() => composeMail({ ...SUMMARY, kind: 'deadline' }, 'https://x')).toThrow('沒有這種通知信')
   })
 })
+
+describe('越南廠的自評表寄雙語（2026-12-18）', () => {
+  const VN: MailFacts = { ...FACTS, factoryCode: 'VN', plantName: '越南廠', templateCode: 'M00_B00', templateName: '監督', stepName: '自行檢查人員－財會單位' }
+
+  it('主旨：中文的開頭不變，越南文在中文前面', () => {
+    expect(composeMail(VN, 'https://x').subject).toBe('【CSA 內控自評系統通知】Bảng tự đánh giá cần xử lý / 待辦自評表')
+  })
+
+  it('內文：越南文在上、中文在下；欄名兩種並列；範本與關卡名稱有譯文的越南文一行、中文一行', () => {
+    const { html } = composeMail({ ...VN, kind: 'returned', returnComment: '請補充' }, 'https://csa.example.com')
+    expect(html.indexOf('Kính gửi 王小明,')).toBeLessThan(html.indexOf('王小明 您好'))
+    expect(html.indexOf('Vui lòng truy cập')).toBeLessThan(html.indexOf('請前往'))
+    expect(html.indexOf('Thư này do hệ thống')).toBeLessThan(html.indexOf('請勿直接回覆'))
+    expect(html).toContain('Lý do trả lại: / 退回原因：</b>請補充')
+    expect(html).toContain('Năm / 年度')
+    expect(html).toContain('M00_B00 Giám sát<br>M00_B00 監督')
+    expect(html).toMatch(/ – .*<br>自行檢查人員－財會單位/)
+    expect(html).toContain('href="https://csa.example.com/assessments/a1"')
+  })
+
+  it('截止日提醒照天數寫；催辦兩種語言都是淡紅底', () => {
+    expect(composeMail({ ...VN, kind: 'deadline', daysLeft: 3 }, 'https://x').html).toContain('sẽ hết hạn sau 3 ngày')
+    expect(composeMail({ ...VN, kind: 'deadline', daysLeft: 0 }, 'https://x').html).toContain('sẽ hết hạn hôm nay')
+    expect(composeMail({ ...VN, kind: 'reminder' }, 'https://x').html.match(/#ffdcdc/g)).toHaveLength(2)
+  })
+
+  it('沒有譯文的名稱只寫中文；其他廠區、測試信照舊只有中文；越南廠的子代碼也寄雙語', () => {
+    expect(composeMail({ ...VN, templateName: '沒有這份' }, 'https://x').html).toContain('>M00_B00 沒有這份<')
+    expect(composeMail(FACTS, 'https://x').html).not.toContain('Kính gửi')
+    expect(composeMail({ ...VN, kind: 'test' }, 'https://x').subject).toBe('【CSA 內控自評系統通知】測試信')
+    expect(composeMail({ ...VN, factoryCode: 'vn-02' }, 'https://x').html).toContain('Kính gửi')
+  })
+})

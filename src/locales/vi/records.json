@@ -1,0 +1,55 @@
+{
+  "nav": "Bảng tự đánh giá các năm",
+  "title": "Bảng tự đánh giá các năm",
+  "subtitle": "Nội dung được khóa sau khi hoàn tất; bạn có thể mở xem hoặc xuất PDF.",
+  "scope": {
+    "all": "Tất cả nhà máy – tất cả các năm",
+    "plants": "{{plants}} – tất cả các năm",
+    "plantsAndOwn": "{{plants}} và các bảng tôi đã tham gia – tất cả các năm",
+    "own": "Các bảng tôi đã tham gia – tất cả các năm",
+    "plantCount": "{{count}} nhà máy",
+    "separator": ", "
+  },
+  "filters": {
+    "year": "Năm",
+    "allYears": "Tất cả các năm",
+    "plant": "Nhà máy",
+    "allPlants": "Tất cả nhà máy",
+    "template": "Mẫu tự đánh giá",
+    "templatePlaceholder": "Mã hoặc tên",
+    "templatePlaceholderPhone": "Tìm mẫu tự đánh giá"
+  },
+  "status": {
+    "all": "Tất cả",
+    "in_progress": "Đang phê duyệt",
+    "closed": "Đã hoàn tất"
+  },
+  "columns": {
+    "assessment": "Bảng tự đánh giá",
+    "plant": "Nhà máy",
+    "status": "Trạng thái",
+    "closedAt": "Ngày hoàn tất",
+    "pdf": "PDF"
+  },
+  "assessment": "{{code}} {{name}}",
+  "yearHeading": "Năm {{year}} ({{count}} bảng)",
+  "plantHeading": "{{plant}} ({{count}} bảng)",
+  "meta": {
+    "inProgress": "Đang phê duyệt {{count}}",
+    "closed": "Đã hoàn tất {{count}}",
+    "separator": " – "
+  },
+  "expandAll": "Mở rộng tất cả",
+  "collapseAll": "Thu gọn tất cả",
+  "closedOn": "Hoàn tất ngày {{date}}",
+  "empty": "Hiện không có bảng tự đánh giá nào mà bạn có thể xem",
+  "emptyFiltered": "Không có bảng tự đánh giá nào phù hợp với điều kiện",
+  "phone": {
+    "search": "Tìm mẫu tự đánh giá",
+    "closeSearch": "Đóng tìm kiếm",
+    "yearTitle": "Năm {{year}}",
+    "count": "{{count}} bảng",
+    "closedOn": "Hoàn tất ngày {{date}}",
+    "more": "Xem thêm {{count}} bảng"
+  }
+}

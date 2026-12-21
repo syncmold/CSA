@@ -1,0 +1,76 @@
+{
+  "mine": {
+    "title": "Bảng tự đánh giá của tôi",
+    "tabs": {
+      "todo": "Cần xử lý",
+      "all": "Tôi tham gia"
+    },
+    "empty": {
+      "todo": "Hiện không có bảng tự đánh giá nào chờ bạn điền hoặc phê duyệt",
+      "all": "Hiện không có bảng tự đánh giá nào trong kỳ này mà bạn tham gia"
+    },
+    "assessment": "Bảng tự đánh giá",
+    "heading": "{{year}}　{{plant}}　{{code}} {{name}}",
+    "notOpenYet": "Chỉ mở được khi đến bước của bạn",
+    "action": "Thao tác",
+    "status": "Trạng thái",
+    "progress": "Tiến độ điền của tôi",
+    "actions": {
+      "start": "Bắt đầu điền",
+      "continue": "Tiếp tục điền",
+      "sign": "Đến trang phê duyệt"
+    },
+    "statuses": {
+      "my_turn": "Chờ tôi xử lý",
+      "upcoming": "Chưa đến lượt tôi",
+      "done": "Phần của tôi đã hoàn thành",
+      "closed": "Đã hoàn tất"
+    },
+    "answered": "Đã trả lời {{answered}}/{{total}} câu",
+    "notStarted": "Chưa bắt đầu",
+    "overdue": "Quá hạn {{count}} ngày",
+    "dueToday": "Hết hạn hôm nay",
+    "dueIn": "Còn {{count}} ngày",
+    "pastClosed": "{{count}} bảng đã hoàn tất của các năm trước nằm trong mục \"Bảng tự đánh giá các năm\" →"
+  },
+  "plants": {
+    "title": "Tiến độ điền bảng của các nhà máy năm {{year}}",
+    "titleNoYear": "Tiến độ điền bảng của các nhà máy",
+    "toTracking": "Theo dõi tiến độ",
+    "filling": "Đang điền",
+    "signing": "Đang phê duyệt",
+    "closed": "Hoàn tất",
+    "ofTotalClosed": "/{{total}} hoàn tất",
+    "plantAria": "{{plant}}: đã hoàn tất {{closed}}/{{total}} bảng",
+    "overdueFilling": "Quá hạn nhưng vẫn đang điền: {{count}} bảng",
+    "noOverdue": "Không có bảng tự đánh giá nào quá hạn mà vẫn đang điền",
+    "empty": "Năm này chưa phát hành bảng tự đánh giá nào"
+  },
+  "phone": {
+    "yearLine": "Tự đánh giá năm {{year}} – Thời hạn {{due}}",
+    "tiles": {
+      "todo": "Cần xử lý",
+      "upcoming": "Chưa đến lượt tôi",
+      "done": "Tôi đã hoàn thành",
+      "toSign": "Chờ tôi phê duyệt",
+      "stuck": "Chờ xử lý quá {{days}} ngày"
+    },
+    "kind": {
+      "fill": "Điền",
+      "sign": "Phê duyệt"
+    },
+    "dueLeft": "Còn {{count}} ngày",
+    "overdue": "Quá hạn {{count}} ngày",
+    "meta": "Năm {{year}} – {{plant}}",
+    "stepNow": "{{plant}} – hiện ở bước {{step}}",
+    "notOpenYet": "{{plant}} – chỉ mở được khi đến bước của bạn",
+    "showDone": "Xem {{count}} bảng tôi đã hoàn thành",
+    "progressTitle": "Năm {{year}}　Tiến độ điền của các nhà máy",
+    "closedOf": "Đã hoàn tất {{closed}}/{{total}} bảng",
+    "overdueChip": "Quá hạn {{count}} bảng",
+    "stuck": "Chờ xử lý từ {{days}} ngày trở lên",
+    "plantOverdue": "Quá hạn nhưng vẫn đang điền: {{count}} bảng ({{codes}})",
+    "plantsLookedAfter": "Phụ trách {{count}} nhà máy",
+    "separator": " – "
+  }
+}

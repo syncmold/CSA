@@ -1,0 +1,22 @@
+{
+  "tplmgmt": { "nav": "Quản lý mẫu tự đánh giá" },
+  "signoffSettings": { "nav": "Thiết lập phê duyệt" },
+  "launch": { "nav": "Khởi tạo bảng tự đánh giá" },
+  "summary": { "nav": "Tổng hợp tự đánh giá" },
+  "access": { "nav": "Quản lý nhân sự" },
+  "monitor": {
+    "nav": "Giám sát hệ thống",
+    "flag": {
+      "suspicious": "Hoạt động đáng ngờ",
+      "mailOff": "Đã tắt gửi thư",
+      "surge": "Lỗi tăng đột biến"
+    }
+  },
+  "mail": {
+    "flag": {
+      "problem": "Bất thường",
+      "failed": "{{count}} thư lỗi",
+      "secret": "Mật khẩu hết hạn"
+    }
+  }
+}

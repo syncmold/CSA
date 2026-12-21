@@ -1,14 +1,14 @@
-/** Interface languages shipped so far (#16 adds zh-CN, vi, th). */
-export const SUPPORTED_LANGUAGES = ['zh-TW', 'en'] as const
+/** Interface languages shipped so far (簡中 and 泰文 later); 越南文 covers the pages 越南廠 people use, the rest fall back to 繁中. */
+export const SUPPORTED_LANGUAGES = ['zh-TW', 'en', 'vi'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
 export const DEFAULT_LANGUAGE: Language = 'zh-TW'
 /** Each language's own name, the same whatever language the page is in. */
-export const LANGUAGE_LABELS: Record<Language, string> = { 'zh-TW': '繁中', en: 'English' }
+export const LANGUAGE_LABELS: Record<Language, string> = { 'zh-TW': '繁中', en: 'English', vi: 'Tiếng Việt' }
 
 /**
  * 廠區 code prefix → language, used only when the user has not chosen one.
- * Which OMS plant codes map to 簡中 is not decided yet; #16 fills this in.
+ * Which OMS plant codes map to 簡中 is not decided yet.
  */
 const FACTORY_LANGUAGE: Record<string, string> = {
   VN: 'vi',

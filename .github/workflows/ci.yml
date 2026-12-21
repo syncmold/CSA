@@ -17,7 +17,7 @@ jobs:
   postgres-postgrest:
     name: typecheck, unit, RLS and e2e on Postgres + PostgREST (Q76)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     services:
       postgres:
         image: postgres:17

@@ -1,0 +1,154 @@
+{
+  "app": {
+    "title": "Hệ thống phê duyệt trực tuyến và theo dõi bảng tự đánh giá hệ thống kiểm soát nội bộ hằng năm",
+    "backToSyncHub": "Quay lại SyncHub",
+    "crashed": "Màn hình này đã gặp sự cố",
+    "crashedHint": "Lỗi này đã được ghi nhận. Vui lòng tải lại trang; nếu vẫn không được, vui lòng liên hệ người quản trị hệ thống.",
+    "reload": "Tải lại trang",
+    "logout": "Đăng xuất",
+    "language": "Ngôn ngữ",
+    "navHome": "Việc cần xử lý của tôi",
+    "openMenu": "Mở menu",
+    "brandSub": "Tự đánh giá kiểm soát nội bộ",
+    "pendingCount": " bảng chờ phê duyệt",
+    "menu": "Menu",
+    "collapseMenu": "Thu gọn menu",
+    "expandMenu": "Mở rộng menu",
+    "brandWithEnv": "CSA ({{env}})",
+    "accountMenu": "Menu tài khoản: {{name}}",
+    "launchSteps": "Phát hành bảng tự đánh giá",
+    "navRecords": "Hồ sơ",
+    "navSettings": "Cài đặt hệ thống",
+    "closeMenu": "Đóng menu",
+    "languageNow": "Ngôn ngữ: {{language}}, nhấn để chuyển",
+    "backToSyncHubShort": "SyncHub"
+  },
+  "login": {
+    "systemName": "📋 CSA – Hệ thống phê duyệt tự đánh giá kiểm soát nội bộ",
+    "version": "Phiên bản hệ thống v{{version}} ({{commit}})",
+    "versionNoCommit": "Phiên bản hệ thống v{{version}}",
+    "logoAlt": "Logo tập đoàn",
+    "account": "Mã nhân viên hoặc Email",
+    "accountPlaceholder": "Ví dụ: FQ0123 hoặc someone@company.com",
+    "password": "Mật khẩu",
+    "submit": "Đăng nhập",
+    "devAccessAll": "Giai đoạn phát triển: mở toàn bộ điều kiện truy cập (OPEN-2 chưa quyết định)",
+    "recorded": "Thông tin đăng nhập và sử dụng (thời gian, trang, IP) được lưu trong 180 ngày để phục vụ bảo trì hệ thống và kiểm tra an toàn thông tin.",
+    "error": {
+      "invalidCredentials": "Tài khoản hoặc mật khẩu không đúng",
+      "network": "Không thể kết nối với OMS, vui lòng thử lại sau",
+      "account_disabled": "Tài khoản này đã bị vô hiệu hóa, vui lòng liên hệ DTO",
+      "profile_not_found": "Không tìm thấy thông tin tài khoản, vui lòng liên hệ DTO",
+      "not_authorized": "Tài khoản này chưa được cấp quyền sử dụng hệ thống CSA, vui lòng liên hệ người quản trị hệ thống",
+      "csa_not_enabled": "Tài khoản này chưa được cấp quyền CSA, vui lòng liên hệ quản trị viên để được cấp quyền trên OMS",
+      "oms_token_invalid": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại",
+      "exchange_failed": "Không thể kết nối với hệ thống CSA, vui lòng thử lại sau",
+      "dev_login_disabled": "Chưa bật đăng nhập trực tiếp dành cho giai đoạn phát triển (CSA_DEV_LOGIN)",
+      "oms_unavailable": "Không tra cứu được mã nhân viên này trên OMS (máy này chưa cài OMS_CHANNEL_KEY, hoặc đã hết hạn mức tra cứu trong ngày), vui lòng thử lại sau"
+    },
+    "mustChange": {
+      "title": "Vui lòng đổi mật khẩu lần đầu",
+      "body": "Tài khoản này chưa đổi mật khẩu ban đầu. Vui lòng đến SyncHub để đổi mật khẩu lần đầu, sau đó quay lại đăng nhập hệ thống CSA.",
+      "go": "Đến SyncHub"
+    },
+    "devLogin": {
+      "title": "Giai đoạn phát triển: đăng nhập trực tiếp bằng mã nhân viên",
+      "hint": "Không kiểm tra mật khẩu, chỉ hiện khi máy cục bộ có CSA_DEV_LOGIN=true; bản chính thức không có lối vào này (Q82)",
+      "empId": "Mã nhân viên (đang làm việc trên OMS)",
+      "submit": "Đăng nhập trực tiếp"
+    },
+    "help": "<b>Nhân viên trong tập đoàn</b> có thể đăng nhập bằng mã nhân viên; tài khoản và mật khẩu <b>dùng chung với dữ liệu tổ chức trên OMS</b>.<br/>Nếu hệ thống báo tài khoản chưa được cấp quyền, vui lòng liên hệ người quản trị hệ thống để được cấp quyền sử dụng CSA.",
+    "admin": {
+      "link": "🔑 Đăng nhập dành cho quản trị viên",
+      "title": "🔑 Đăng nhập dành cho quản trị viên",
+      "subtitle": "Chỉ dành cho tài khoản quản trị hệ thống, không thuộc nhân viên nào",
+      "email": "Email",
+      "back": "⬅ Quay lại đăng nhập thông thường"
+    },
+    "backToSyncHub": "← Quay lại SyncHub"
+  },
+  "home": {
+    "greeting": "Xin chào, {{name}} ({{factory}})",
+    "greetingNoFactory": "Xin chào, {{name}}",
+    "taskAssessment": "Bảng tự đánh giá"
+  },
+  "assessments": {
+    "heading": "Năm {{year}} – {{plant}} – {{code}} {{name}}",
+    "year": "Năm",
+    "plant": "Nhà máy",
+    "dueDate": "Thời hạn",
+    "status": "Trạng thái",
+    "statuses": {
+      "in_progress": "Đang phê duyệt",
+      "closed": "Hoàn tất"
+    },
+    "currentStep": "Bước hiện tại",
+    "currentStepName": "Bước {{position}}: {{name}}",
+    "currentStepValue": "Bước {{position}}/{{total}}: {{name}}",
+    "branchesValue": "{{done}}/{{total}} đơn vị đã hoàn thành",
+    "branchSigner": "{{unit}}: {{signer}}",
+    "currentSigner": "Người phê duyệt hiện tại",
+    "readOnlyNote": "Hiện chỉ có thể xem các điểm kiểm soát ở chế độ chỉ đọc.",
+    "controlPoint": "Điểm kiểm soát",
+    "assessingUnit": "Đơn vị tự đánh giá",
+    "notFound": "Không tìm thấy bảng tự đánh giá này hoặc bạn không có quyền xem",
+    "unassigned": "Chờ chỉ định",
+    "backHome": "Quay lại Việc cần xử lý của tôi",
+    "phoneSubtitle": "Năm {{year}} – {{plant}}"
+  },
+  "years": {
+    "label": "Năm",
+    "next": "{{year}} (lần phát hành tiếp theo)",
+    "launched": "{{year}} (đã phát hành)",
+    "loadError": "Không đọc được năm: {{error}}"
+  },
+  "typeToDelete": {
+    "phrase": "Xóa {{code}}",
+    "typePhrase": "Vui lòng tự gõ lại dòng chữ màu xám trong ô nhập để xác nhận (không được dán)",
+    "delete": "Xóa"
+  },
+  "templates": {
+    "components": {
+      "control_environment": "Môi trường kiểm soát",
+      "risk_assessment": "Đánh giá rủi ro",
+      "control_activities": "Hoạt động kiểm soát",
+      "information_communication": "Thông tin và truyền thông",
+      "monitoring": "Hoạt động giám sát",
+      "unclassified": "Chưa phân loại"
+    },
+    "componentHeadings": {
+      "control_environment": "I. Môi trường kiểm soát",
+      "risk_assessment": "II. Đánh giá rủi ro",
+      "control_activities": "III. Hoạt động kiểm soát",
+      "information_communication": "IV. Thông tin và truyền thông",
+      "monitoring": "V. Hoạt động giám sát",
+      "unclassified": "Chưa phân loại"
+    },
+    "edit": "Sửa",
+    "delete": "Xóa",
+    "save": "Lưu",
+    "required": "Bắt buộc",
+    "reverseTag": "Câu hỏi có chiều đánh giá ngược",
+    "units": {
+      "title": "Danh sách đơn vị tự đánh giá",
+      "hint": "Dùng chung trong tập đoàn, không liên quan đến phòng ban trên OMS; điểm kiểm soát chọn đơn vị tự đánh giá từ danh sách này (bắt buộc với hoạt động kiểm soát, không bắt buộc với các thành phần khác).",
+      "name": "Đơn vị tự đánh giá",
+      "actions": "Thao tác",
+      "add": "Thêm",
+      "placeholder": "Ví dụ: Bộ phận Nhân sự",
+      "empty": "Chưa có đơn vị tự đánh giá",
+      "deleteConfirm": "Xóa \"{{name}}\"?",
+      "duplicate": "Đã có đơn vị tự đánh giá trùng tên",
+      "inUse": "Đơn vị tự đánh giá này vẫn đang được điểm kiểm soát hoặc quy trình phê duyệt sử dụng nên không thể xóa",
+      "reserved": "Hệ thống giữ lại"
+    },
+    "errors": {
+      "duplicate": "Đã có dữ liệu giống hệt",
+      "inUse": "Vẫn đang được dữ liệu khác sử dụng nên không thể xóa",
+      "unitRule": "Điểm kiểm soát thuộc hoạt động kiểm soát bắt buộc phải chỉ định đơn vị tự đánh giá",
+      "forbidden": "Bạn không có quyền chỉnh sửa dữ liệu này",
+      "stale": "Dữ liệu trên màn hình đã cũ, vui lòng tải lại trang rồi thử lại",
+      "generic": "Lưu không thành công: {{message}}"
+    }
+  }
+}

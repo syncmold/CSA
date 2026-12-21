@@ -1,0 +1,10 @@
+{
+  "role": {
+    "signer": "Người dùng thông thường",
+    "viewer": "Người xem (đã hủy)",
+    "coordinator": "Quản trị viên nhà máy",
+    "audit_staff": "Kiểm toán viên nội bộ",
+    "audit_admin": "Trưởng bộ phận Kiểm toán nội bộ",
+    "system_maintainer": "Người quản trị hệ thống"
+  }
+}
