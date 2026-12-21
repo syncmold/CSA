@@ -1,0 +1,55 @@
+{
+  "nav": "แบบประเมินตนเองย้อนหลัง",
+  "title": "แบบประเมินตนเองย้อนหลัง",
+  "subtitle": "หลังจากปิดงานแล้วเนื้อหาจะถูกล็อก แต่สามารถเปิดดูหรือส่งออก PDF ได้",
+  "scope": {
+    "all": "ทุกโรงงาน - ทุกปี",
+    "plants": "{{plants}} - ทุกปี",
+    "plantsAndOwn": "{{plants}} และที่ฉันเคยมีส่วนร่วม - ทุกปี",
+    "own": "ที่ฉันเคยมีส่วนร่วม - ทุกปี",
+    "plantCount": "{{count}} โรงงาน",
+    "separator": " "
+  },
+  "filters": {
+    "year": "ปี",
+    "allYears": "ทุกปี",
+    "plant": "โรงงาน",
+    "allPlants": "ทุกโรงงาน",
+    "template": "แม่แบบการประเมินตนเอง",
+    "templatePlaceholder": "รหัสหรือชื่อ",
+    "templatePlaceholderPhone": "ค้นหาแม่แบบการประเมินตนเอง"
+  },
+  "status": {
+    "all": "ทั้งหมด",
+    "in_progress": "อยู่ระหว่างดำเนินการ",
+    "closed": "ปิดงานแล้ว"
+  },
+  "columns": {
+    "assessment": "แบบประเมินตนเอง",
+    "plant": "โรงงาน",
+    "status": "สถานะ",
+    "closedAt": "วันที่ปิดงาน",
+    "pdf": "PDF"
+  },
+  "assessment": "{{code}} {{name}}",
+  "yearHeading": "ปี {{year}} | {{count}} ฉบับ",
+  "plantHeading": "{{plant}} | {{count}} ฉบับ",
+  "meta": {
+    "inProgress": "อยู่ระหว่างดำเนินการ {{count}}",
+    "closed": "ปิดงานแล้ว {{count}}",
+    "separator": " · "
+  },
+  "expandAll": "ขยายทั้งหมด",
+  "collapseAll": "ย่อทั้งหมด",
+  "closedOn": "ปิดงานเมื่อ {{date}}",
+  "empty": "ขณะนี้ไม่มีแบบประเมินตนเองที่ท่านดูได้",
+  "emptyFiltered": "ไม่มีแบบประเมินตนเองที่ตรงตามเงื่อนไข",
+  "phone": {
+    "search": "ค้นหาแม่แบบการประเมินตนเอง",
+    "closeSearch": "ปิดการค้นหา",
+    "yearTitle": "ปี {{year}}",
+    "count": "{{count}} ฉบับ",
+    "closedOn": "ปิดงานเมื่อ {{date}}",
+    "more": "ดูเพิ่มอีก {{count}} ฉบับ"
+  }
+}

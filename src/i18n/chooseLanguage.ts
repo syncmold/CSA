@@ -1,18 +1,20 @@
-/** Interface languages shipped so far (簡中 and 泰文 later); 越南文 covers the pages 越南廠 people use, the rest fall back to 繁中. */
-export const SUPPORTED_LANGUAGES = ['zh-TW', 'en', 'vi'] as const
+/** Interface languages shipped so far (簡中 later); 越南文 and 泰文 cover the pages 越南廠 and 泰國廠 people use, the rest fall back to 繁中. */
+export const SUPPORTED_LANGUAGES = ['zh-TW', 'en', 'vi', 'th'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 
 export const DEFAULT_LANGUAGE: Language = 'zh-TW'
 /** Each language's own name, the same whatever language the page is in. */
-export const LANGUAGE_LABELS: Record<Language, string> = { 'zh-TW': '繁中', en: 'English', vi: 'Tiếng Việt' }
+export const LANGUAGE_LABELS: Record<Language, string> = { 'zh-TW': '繁中', en: 'English', vi: 'Tiếng Việt', th: 'ไทย' }
 
 /**
  * 廠區 code prefix → language, used only when the user has not chosen one.
- * Which OMS plant codes map to 簡中 is not decided yet.
+ * Which OMS plant codes map to 簡中 is not decided yet. mailer/compose.ts (PLANT_TRANSLATION) keeps the same VN/TH/LT list for bilingual mail.
  */
 const FACTORY_LANGUAGE: Record<string, string> = {
   VN: 'vi',
   TH: 'th',
+  // 陸合（泰國）
+  LT: 'th',
 }
 
 function isSupported(value: string | null | undefined): value is Language {

@@ -9,6 +9,7 @@ export type ContentDictionary = Readonly<Record<string, string>>
 
 const LOADERS: Partial<Record<Language, () => Promise<ContentDictionary>>> = {
   vi: async () => (await import('../locales/vi/content.json')).default,
+  th: async () => (await import('../locales/th/content.json')).default,
 }
 
 export function hasContentTranslation(language: string): boolean {

@@ -1,9 +1,10 @@
 // 通知信的主旨與內文（Q168 (5)、Q176）。主旨與內文由使用者定案（2026-12-10），之後只改這個檔。
 // 內文是 HTML，所有來自資料庫的字都先跳脫。不放 Email、不放附件；連結只到網站上的那一張自評表、那一份自評彙整或
 // 那一版範本（要登入才看得到內容）。
-// 越南廠的自評表寄雙語（2026-12-18 使用者決定）：越南文在上、中文在下，譯文是越南同仁校對過的。
-// 範本與關卡名稱的譯文直接讀網站用的那份資料檔（只讀資料，不引用網站的程式）。
+// 越南廠的自評表寄雙語（2026-12-18 使用者決定）：越南文在上、中文在下，譯文是越南同仁校對過的。泰國兩廠（TH、陸合 LT）同樣
+// 寄泰文＋中文。範本與關卡名稱的譯文直接讀網站用的那份資料檔（只讀資料，不引用網站的程式）。
 import VI_CONTENT from '../src/locales/vi/content.json' with { type: 'json' }
+import TH_CONTENT from '../src/locales/th/content.json' with { type: 'json' }
 
 export type MailKind = 'turn' | 'returned' | 'reminder' | 'deadline' | 'test'
 /** 這封信講的是哪一種東西：自評表的關卡、自評彙整（Q174）或範本版本的核定（Q158）。 */
@@ -96,39 +97,81 @@ const COMPONENTS: Record<string, string> = {
 
 type Row = [string, string | number | null | undefined]
 
-/** 寄雙語的廠區：越南廠。和 src/i18n/chooseLanguage.ts 一樣看廠區代碼「-」前面那一段，介面是越南文的人收到的就是雙語。 */
-const isVietnamesePlant = (code: string | null | undefined) => code?.split('-')[0]?.toUpperCase() === 'VN'
+/** 雙語信的另一種語言的固定文字與資料譯文。 */
+interface Translation {
+  subjects: Partial<Record<MailKind, string>>
+  leads: Partial<Record<MailKind, string>>
+  deadline: (days: number | null | undefined) => string
+  greeting: (name: string | null) => string
+  reason: string
+  rows: Record<string, string>
+  visit: (link: string) => string
+  footer: string
+  content: Readonly<Record<string, string>>
+}
 
 /** 越南文的固定文字（越南同仁校對過的 mail.* 那幾句）。 */
-const VI = {
+const VI: Translation = {
   subjects: {
     turn: 'Bảng tự đánh giá cần xử lý',
     returned: 'Bảng tự đánh giá bị trả lại',
     reminder: 'Nhắc xử lý bảng tự đánh giá',
     deadline: 'Bảng tự đánh giá sắp hết hạn',
-  } as Partial<Record<MailKind, string>>,
+  },
   leads: {
     turn: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã đến lượt Anh/Chị xử lý. Vui lòng đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để điền hoặc phê duyệt.',
     returned: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã bị trả lại bước của Anh/Chị. Vui lòng chỉnh sửa theo lý do trả lại rồi gửi lại.',
     reminder: 'Bảng tự đánh giá kiểm soát nội bộ dưới đây đã chờ Anh/Chị xử lý đủ 5 ngày. Vui lòng sớm đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để xử lý.',
-  } as Partial<Record<MailKind, string>>,
+  },
   /** 截止日提醒：同 closesIn 的三種寫法。 */
   deadline: (days: number | null | undefined) =>
     `Bảng tự đánh giá kiểm soát nội bộ dưới đây ${days == null ? 'sắp hết hạn' : days <= 0 ? 'sẽ hết hạn hôm nay' : `sẽ hết hạn sau ${days} ngày`}`
     + ' và hiện vẫn đang chờ Anh/Chị xử lý. Vui lòng sớm đăng nhập hệ thống tự đánh giá kiểm soát nội bộ CSA để điền hoặc phê duyệt.',
   greeting: (name: string | null) => (name ? `Kính gửi ${name},` : 'Kính gửi Anh/Chị,'),
   reason: 'Lý do trả lại:',
-  rows: { 年度: 'Năm', 廠區: 'Nhà máy', 自評範本: 'Mẫu tự đánh giá', 目前關卡: 'Bước hiện tại', 截止日: 'Thời hạn' } as Record<string, string>,
+  rows: { 年度: 'Năm', 廠區: 'Nhà máy', 自評範本: 'Mẫu tự đánh giá', 目前關卡: 'Bước hiện tại', 截止日: 'Thời hạn' },
   visit: (link: string) => `Vui lòng truy cập ${link} để xem.`,
   footer: 'Thư này do hệ thống tự động gửi, vui lòng không trả lời trực tiếp.',
+  content: VI_CONTENT,
+}
+
+/** 泰文的固定文字（取自泰國同仁校對過的「Email 通知信」那張表；截止天數與即將截止兩句照校對過的「今天截止」那一句的寫法）。 */
+const TH: Translation = {
+  subjects: {
+    turn: 'แบบประเมินตนเองรอดำเนินการ',
+    returned: 'แบบประเมินตนเองถูกส่งกลับ',
+    reminder: 'เร่งรัดการดำเนินการแบบประเมินตนเอง',
+    deadline: 'แบบประเมินตนเองใกล้ครบกำหนด',
+  },
+  leads: {
+    turn: 'แบบประเมินการควบคุมภายในฉบับด้านล่างนี้ถึงขั้นตอนที่ท่านต้องดำเนินการแล้ว กรุณาเข้าสู่ระบบประเมินการควบคุมภายใน CSA เพื่อกรอกข้อมูลหรือดำเนินการอนุมัติ',
+    returned: 'แบบประเมินการควบคุมภายในฉบับนี้ถูกส่งกลับมายังขั้นตอนของท่านแล้ว กรุณาแก้ไขตามเหตุผลที่ระบุในการส่งกลับ จากนั้นจึงส่งอีกครั้ง',
+    reminder: 'แบบประเมินการควบคุมภายในฉบับนี้รอการดำเนินการจากท่านมาแล้ว 5 วัน กรุณาเข้าสู่ระบบประเมินการควบคุมภายใน CSA เพื่อดำเนินการโดยเร็วที่สุด',
+  },
+  /** 截止日提醒：同 closesIn 的三種寫法。 */
+  deadline: (days) =>
+    `แบบประเมินการควบคุมภายในฉบับนี้${days == null ? 'ใกล้ครบกำหนดแล้ว' : days <= 0 ? 'ครบกำหนดภายในวันนี้' : `จะครบกำหนดในอีก ${days} วัน`}`
+    + ' ขณะนี้ยังรอการดำเนินการจากท่าน กรุณาเข้าสู่ระบบประเมินการควบคุมภายใน CSA เพื่อกรอกข้อมูลหรือดำเนินการอนุมัติโดยเร็วที่สุด',
+  greeting: (name) => (name ? `เรียน คุณ${name}` : 'เรียน ท่านผู้เกี่ยวข้อง'),
+  reason: 'เหตุผลที่ส่งกลับ:',
+  rows: { 年度: 'ปี', 廠區: 'โรงงาน', 自評範本: 'แม่แบบการประเมินตนเอง', 目前關卡: 'ขั้นตอนปัจจุบัน', 截止日: 'วันครบกำหนด' },
+  visit: (link) => `กรุณาไปที่ ${link} เพื่อดูรายละเอียด`,
+  footer: 'อีเมลฉบับนี้ส่งโดยระบบอัตโนมัติ กรุณาอย่าตอบกลับ',
+  content: TH_CONTENT,
 }
 
 /**
- * 範本名稱、關卡名稱的越南文（同 src/i18n/content.ts 的 translateContent；寄信程式不引用 app 的程式）：關卡名稱
+ * 寄雙語的廠區：越南廠寄越南文、泰國兩廠（TH、陸合 LT）寄泰文。和 src/i18n/chooseLanguage.ts 一樣看廠區代碼「-」前面那一段，
+ * 介面是越南文或泰文的人收到的就是那種語言加中文。加廠區時 chooseLanguage.ts 的 FACTORY_LANGUAGE 要一起改。
+ */
+const PLANT_TRANSLATION: Record<string, Translation> = { VN: VI, TH, LT: TH }
+const translationOf = (code: string | null | undefined): Translation | undefined => PLANT_TRANSLATION[code?.split('-')[0]?.toUpperCase() ?? '']
+
+/**
+ * 範本名稱、關卡名稱的譯文（同 src/i18n/content.ts 的 translateContent；寄信程式不引用 app 的程式）：關卡名稱
  * 「自行檢查人員－財會單位」兩段各自翻；沒有譯文就是 null，信裡只寫中文。
  */
-function vietnameseOf(text: string | null): string | null {
-  const dictionary = VI_CONTENT as Readonly<Record<string, string>>
+function translatedOf(text: string | null, dictionary: Readonly<Record<string, string>>): string | null {
   const key = text?.trim()
   if (!key) return null
   if (dictionary[key]) return dictionary[key]
@@ -185,16 +228,16 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   const cell = 'border:1px solid #bfbfbf;padding:6px 12px;text-align:left;vertical-align:top'
   const inCell = (text: string) => `<p style="margin:0;${FONT}">${text}</p>`
   const rows = test ? [] : rowsOf(m, flow)
-  // 越南廠的自評表：越南文在上、中文在下；表格的欄名兩種並列，範本與關卡名稱有譯文就越南文一行、中文一行。
-  const vi = !test && flow === 'assessment' && isVietnamesePlant(m.factoryCode)
-  const viSubject = vi ? VI.subjects[m.kind] : undefined
-  const viLead = !vi ? undefined : m.kind === 'deadline' ? VI.deadline(m.daysLeft) : VI.leads[m.kind]
-  if (vi && (!viSubject || !viLead)) throw new Error(`沒有這種越南文通知信：${flow}/${m.kind}`)
-  const label = (k: string) => (vi && VI.rows[k] ? `${VI.rows[k]} / ${k}` : k)
+  // 越南廠、泰國廠的自評表：越南文或泰文在上、中文在下；表格的欄名兩種並列，範本與關卡名稱有譯文就譯文一行、中文一行。
+  const bilingual = !test && flow === 'assessment' ? translationOf(m.factoryCode) : undefined
+  const bilingualSubject = bilingual?.subjects[m.kind]
+  const bilingualLead = !bilingual ? undefined : m.kind === 'deadline' ? bilingual.deadline(m.daysLeft) : bilingual.leads[m.kind]
+  if (bilingual && (!bilingualSubject || !bilingualLead)) throw new Error(`沒有這種雙語通知信：${flow}/${m.kind}`)
+  const label = (k: string) => (bilingual?.rows[k] ? `${bilingual.rows[k]} / ${k}` : k)
   const value = (k: string, v: Row[1]) => {
     const zh = escapeHtml(String(v ?? ''))
-    if (!vi) return zh
-    const translated = k === '自評範本' ? vietnameseOf(m.templateName) : k === '目前關卡' ? vietnameseOf(m.stepName) : null
+    if (!bilingual) return zh
+    const translated = k === '自評範本' ? translatedOf(m.templateName, bilingual.content) : k === '目前關卡' ? translatedOf(m.stepName, bilingual.content) : null
     if (!translated) return zh
     return `${escapeHtml(k === '自評範本' ? [m.templateCode, translated].filter(Boolean).join(' ') : translated)}<br>${zh}`
   }
@@ -202,7 +245,7 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
     .map(([k, v]) => `<tr><td bgcolor="#f2f2f2" style="${cell};background:#f2f2f2;white-space:nowrap">${inCell(label(k))}</td><td style="${cell};min-width:200px">${inCell(value(k, v))}</td></tr>`)
     .join('')}</table>`
   // 退回原因是這封信的重點：放在表格上面、柔和黃底（2026-12-10 使用者決定）。原因是簽核人寫的字，只寫一次。
-  const reasonLabel = vi ? `${VI.reason} / 退回原因：` : '退回原因：'
+  const reasonLabel = bilingual ? `${bilingual.reason} / 退回原因：` : '退回原因：'
   const reason = m.kind === 'returned' && m.returnComment
     ? `<p style="margin:12px 0"><span style="background:${RETURN_BG}"><b>${reasonLabel}</b>${escapeHtml(m.returnComment).replace(/\r?\n/g, '<br>')}</span></p>`
     : ''
@@ -213,14 +256,14 @@ export function composeMail(m: MailFacts, siteUrl: string): { subject: string; h
   // 看得到的是網站首頁的網址，點下去直接到那一頁。字比內文（14px）大 5%（使用者決定）。
   const link = `<a href="${escapeHtml(linkOf(m, flow, site))}">${escapeHtml(site)}</a>`
   const visit = `請前往 ${link} 查看。`
-  const viTop = vi ? `<p>${escapeHtml(VI.greeting(m.recipientName))}</p>\n<p>${highlight(viLead!)}</p>\n` : ''
+  const bilingualTop = bilingual ? `<p>${escapeHtml(bilingual.greeting(m.recipientName))}</p>\n<p>${highlight(bilingualLead!)}</p>\n` : ''
   const html = `<div style="${FONT};color:#222">
-${viTop}<p>${greeting}</p>
+${bilingualTop}<p>${greeting}</p>
 <p>${highlight(lead)}</p>
 ${reason}${table}
-${vi ? `<p style="font-size:14.7px">${VI.visit(link)}</p>\n` : ''}<p style="font-size:14.7px">${visit}</p>
-${vi ? `<p>${VI.footer}</p>\n` : ''}<p>本信由系統自動寄出，請勿直接回覆。</p>
+${bilingual ? `<p style="font-size:14.7px">${bilingual.visit(link)}</p>\n` : ''}<p style="font-size:14.7px">${visit}</p>
+${bilingual ? `<p>${bilingual.footer}</p>\n` : ''}<p>本信由系統自動寄出，請勿直接回覆。</p>
 </div>`
-  // 主旨開頭照舊是中文的【CSA 內控自評系統通知】，收件規則認得；越南文主旨在中文前面。
-  return { subject: `${PREFIX}${viSubject ? `${viSubject} / ` : ''}${subject}`, html }
+  // 主旨開頭照舊是中文的【CSA 內控自評系統通知】，收件規則認得；越南文或泰文主旨在中文前面。
+  return { subject: `${PREFIX}${bilingualSubject ? `${bilingualSubject} / ` : ''}${subject}`, html }
 }

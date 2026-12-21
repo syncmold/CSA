@@ -153,3 +153,24 @@ describe('越南廠的自評表寄雙語（2026-12-18）', () => {
     expect(composeMail({ ...VN, factoryCode: 'vn-02' }, 'https://x').html).toContain('Kính gửi')
   })
 })
+
+describe('泰國兩廠的自評表寄雙語（泰文＋中文）', () => {
+  const TH: MailFacts = { ...FACTS, factoryCode: 'TH', plantName: '泰國廠', templateCode: 'M00_B00', templateName: '監督', stepName: '自行檢查人員－財會單位' }
+
+  it('主旨與內文：泰文在上、中文在下；範本與關卡名稱有譯文的泰文一行、中文一行', () => {
+    expect(composeMail(TH, 'https://x').subject).toBe('【CSA 內控自評系統通知】แบบประเมินตนเองรอดำเนินการ / 待辦自評表')
+    const { html } = composeMail({ ...TH, kind: 'returned', returnComment: '請補充' }, 'https://x')
+    expect(html.indexOf('เรียน คุณ王小明')).toBeLessThan(html.indexOf('王小明 您好'))
+    expect(html).toContain('เหตุผลที่ส่งกลับ: / 退回原因：</b>請補充')
+    expect(html).toContain('ปี / 年度')
+    expect(html).toContain('M00_B00 กิจกรรมการกำกับดูแล<br>M00_B00 監督')
+    expect(html).toContain('ผู้ประเมิน – หน่วยงานบัญชีและการเงิน<br>自行檢查人員－財會單位')
+  })
+
+  it('陸合（LT）也寄泰文；截止日提醒照天數寫', () => {
+    expect(composeMail({ ...TH, factoryCode: 'LT' }, 'https://x').html).toContain('เรียน คุณ')
+    expect(composeMail({ ...TH, kind: 'deadline', daysLeft: 3 }, 'https://x').html).toContain('จะครบกำหนดในอีก 3 วัน')
+    expect(composeMail({ ...TH, kind: 'deadline', daysLeft: 0 }, 'https://x').html).toContain('ครบกำหนดภายในวันนี้')
+    expect(composeMail({ ...TH, kind: 'test' }, 'https://x').subject).toBe('【CSA 內控自評系統通知】測試信')
+  })
+})

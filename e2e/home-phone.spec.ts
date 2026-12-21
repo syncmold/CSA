@@ -139,15 +139,20 @@ test('the menu slides in with the desktop menu’s parts and order, and the acco
   await expect(menu.getByTestId('signed-in-as')).toContainText(EMPLOYEE.name)
   for (const id of ['language-switcher', 'back-to-synchub', 'logout']) await expect(menu.getByTestId(id)).toBeInViewport({ ratio: 1 })
 
-  // The language button says the language in use and steps to the next one: 繁中 → English → 越南文 → 繁中.
+  // The language button says the language in use and opens a list of every language, the one in use ticked.
   await expect(menu.getByTestId('language-switcher')).toHaveText('繁中')
-  await menu.getByTestId('language-switcher').click()
+  const pick = async (code: string) => {
+    await menu.getByTestId('language-switcher').click()
+    await expect(page.locator('[data-testid^="language-option-"]')).toHaveText(['繁中', 'English', 'Tiếng Việt', 'ไทย'])
+    await page.getByTestId(`language-option-${code}`).click()
+  }
+  await pick('en')
   await expect(menu.getByTestId('language-switcher')).toHaveText('English')
   await expect(menu.getByTestId('nav-data-title')).toHaveText('Records')
-  await menu.getByTestId('language-switcher').click()
-  await expect(menu.getByTestId('language-switcher')).toHaveText('Tiếng Việt')
-  await expect(menu.getByTestId('nav-data-title')).toHaveText('Hồ sơ')
-  await menu.getByTestId('language-switcher').click()
+  await pick('th')
+  await expect(menu.getByTestId('language-switcher')).toHaveText('ไทย')
+  await expect(menu.getByTestId('nav-data-title')).toHaveText('ประวัติ')
+  await pick('zh-TW')
   await expect(menu.getByTestId('language-switcher')).toHaveText('繁中')
 
   await menu.getByTestId('nav-records').click()

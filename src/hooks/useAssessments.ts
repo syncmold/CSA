@@ -4,7 +4,7 @@ import { fetchAssessment, type AssessmentView } from '../api/assessments'
 import { useContentText } from './useContentText'
 
 /**
- * One 自評表, its 範本 name, 章節, 控制要點 and 關卡 (with their 分流 unit) in the page's language (越南文 so far). The
+ * One 自評表, its 範本 name, 章節, 控制要點 and 關卡 (with their 分流 unit) in the page's language (越南文 and 泰文 so far). The
  * 自評單位 answers are saved under stay 中文 (editable_unit_name, revisable_unit_name, the units of the control points):
  * the components translate them where they show them. Writes go by 關卡 position, never by these names.
  */

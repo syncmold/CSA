@@ -1,8 +1,8 @@
 import {
-  ArrowLeftOutlined, AuditOutlined, BarChartOutlined, CloseOutlined, DashboardOutlined, ExportOutlined, FileTextOutlined, FolderOpenOutlined, GlobalOutlined, HomeOutlined,
+  ArrowLeftOutlined, AuditOutlined, BarChartOutlined, CheckOutlined, CloseOutlined, DashboardOutlined, ExportOutlined, FileTextOutlined, FolderOpenOutlined, GlobalOutlined, HomeOutlined,
   KeyOutlined, LeftOutlined, LogoutOutlined, MenuOutlined, NodeIndexOutlined, RightOutlined, SendOutlined,
 } from '@ant-design/icons'
-import { Badge, Button, Drawer, Flex, Layout, Menu, theme, Tooltip } from 'antd'
+import { Badge, Button, Drawer, Dropdown, Flex, Layout, Menu, theme, Tooltip } from 'antd'
 import type { ItemType } from 'antd/es/menu/interface'
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,8 +51,8 @@ export interface PhoneBar {
 }
 
 const SIDER_WIDTH = 216
-/** 越南文的選單字比中文長（Bảng tự đánh giá các năm）：側欄寬一點，不必截斷。 */
-const SIDER_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 256 }
+/** 越南文、泰文的選單字比中文長（Bảng tự đánh giá các năm、แบบประเมินตนเองย้อนหลัง）：側欄寬一點，不必截斷。 */
+const SIDER_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 256, th: 256 }
 /** The side menu folded to its icons. */
 const SIDER_COLLAPSED_WIDTH = 72
 /** The menu's padding above the brand. */
@@ -77,6 +77,8 @@ const PHONE_NAV_TITLE: CSSProperties = { margin: '14px 12px 6px', fontSize: text
 const PHONE_NAV_ITEM: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, flex: 'none', height: 44, padding: '0 12px', borderRadius: 8, fontSize: textSize(13), color: palette.textSecondary }
 const PHONE_NAV_ITEM_ON: CSSProperties = { ...PHONE_NAV_ITEM, background: palette.selectedBg, color: palette.selectedText, fontWeight: 700 }
 const PHONE_FOOT_BUTTON: CSSProperties = { ...PHONE_BUTTON_SMALL, flex: 1, minWidth: 0, paddingInline: 6 }
+/** A language in the phone's language list: a row as tall as a fingertip, wide enough for 「Tiếng Việt」 and the tick. */
+const PHONE_LANGUAGE_ITEM: CSSProperties = { height: 44, minWidth: 160, display: 'flex', alignItems: 'center', fontSize: textSize(14) }
 
 const PHONE_TITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(15), fontWeight: 700, color: palette.text }
 const PHONE_SUBTITLE_STYLE: CSSProperties = { ...ELLIPSIS, fontSize: textSize(11), color: palette.textSecondary }
@@ -229,7 +231,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
   const monitorFlag = monitorNavFlag(mailNavFlag(mailHealth.data, mailSwitch.data?.enabled), usageAlerts.data)
   const flagOf = (n: NavEntry) => (n.path === MONITOR_PATH ? monitorFlag : null)
-  // 選單上的字先找 menu（只有越南文有：後台頁面的名稱與標籤），再找頁面自己的；頁面讀不到 menu，越南文介面下照舊全繁中。
+  // 選單上的字先找 menu（越南文、泰文才有：後台頁面的名稱與標籤），再找頁面自己的；頁面讀不到 menu，越南文、泰文介面下照舊全繁中。
   const menuT = ((key: string, options?: Record<string, unknown>) => t([`menu:${key.replace(':', '.')}`, key], options)) as TFunction
   const flagText = (flag: MonitorNavFlag) =>
     flag.kind === 'suspicious' || flag.kind === 'surge' ? menuT(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? menuT('monitor:flag.mailOff') : mailFlagText(menuT, flag)
@@ -298,8 +300,15 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
   const employee = session?.employee
   const employeeName = employee?.name ?? employee?.emp_id ?? ''
   const language = (SUPPORTED_LANGUAGES as readonly string[]).includes(i18n.language) ? (i18n.language as Language) : SUPPORTED_LANGUAGES[0]
-  // The phone's one button steps through the languages in turn.
-  const nextLanguage = SUPPORTED_LANGUAGES[(SUPPORTED_LANGUAGES.indexOf(language) + 1) % SUPPORTED_LANGUAGES.length]!
+  // The phone's language button opens a list of every language, the one in use ticked: stepping through them one tap at a
+  // time left people unsure what it did and how many there were (使用者 2026-12-21).
+  const languageItems = SUPPORTED_LANGUAGES.map((code) => ({
+    key: code,
+    label: LANGUAGE_LABELS[code],
+    extra: code === language ? <CheckOutlined /> : undefined,
+    style: PHONE_LANGUAGE_ITEM,
+    'data-testid': `language-option-${code}`,
+  }))
   const closeMenu = () => setMenuOpen(false)
   const phoneNav = (
     <nav aria-label={t('app.menu')} style={{ display: 'flex', flexDirection: 'column', height: '100%' }} data-testid="side-nav">
@@ -365,9 +374,15 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <Button icon={<GlobalOutlined />} style={PHONE_FOOT_BUTTON} onClick={() => applyLanguage(nextLanguage)} aria-label={t('app.languageNow', { language: LANGUAGE_LABELS[language] })} data-testid="language-switcher">
-            {LANGUAGE_LABELS[language]}
-          </Button>
+          <Dropdown
+            trigger={['click']}
+            placement="topLeft"
+            menu={{ items: languageItems, selectable: true, selectedKeys: [language], onClick: ({ key }) => applyLanguage(key as Language) }}
+          >
+            <Button icon={<GlobalOutlined />} style={PHONE_FOOT_BUTTON} aria-label={t('app.languageNow', { language: LANGUAGE_LABELS[language] })} data-testid="language-switcher">
+              {LANGUAGE_LABELS[language]}
+            </Button>
+          </Dropdown>
           <Button icon={<ExportOutlined />} style={PHONE_FOOT_BUTTON} href={env.synchubUrl} data-testid="back-to-synchub">
             {t('app.backToSyncHubShort')}
           </Button>

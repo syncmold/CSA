@@ -20,7 +20,7 @@
     "navRecords": "Records",
     "navSettings": "System settings",
     "closeMenu": "Close menu",
-    "languageNow": "Language: {{language}}. Tap to switch",
+    "languageNow": "Language: {{language}}. Tap to choose a language",
     "backToSyncHubShort": "SyncHub"
   },
   "login": {

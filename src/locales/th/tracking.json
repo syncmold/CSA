@@ -1,0 +1,144 @@
+{
+  "nav": "ติดตามความคืบหน้า",
+  "plantHeader": "บริษัท / โรงงาน",
+  "title": "ติดตามความคืบหน้า",
+  "filters": {
+    "year": "ปี",
+    "plant": "โรงงาน (เลือกได้หลายแห่ง)",
+    "allPlants": "ทุกโรงงาน",
+    "status": "สถานะ"
+  },
+  "status": {
+    "all": "ทั้งหมด",
+    "in_progress": "กำลังดำเนินการ",
+    "closed": "ปิดงานแล้ว"
+  },
+  "subtitle": "ปี {{year}} · วันครบกำหนด {{due}}",
+  "views": {
+    "heatmap": "แผนภาพความร้อน",
+    "queue": "เรียงตามความเร่งด่วน"
+  },
+  "kpi": {
+    "total": "แบบประเมินตนเอง ({{plants}} โรงงาน × {{templates}} แม่แบบการประเมินตนเอง)",
+    "notLaunched": "ยังไม่ได้ออก {{count}} ฉบับ",
+    "inProgress": "กำลังดำเนินการ",
+    "closed": "ปิดงานแล้ว ({{percent}}%)",
+    "long": "ค้าง ≥ {{long}} วัน (ในจำนวนนี้ ≥ {{veryLong}} วัน {{veryLongCount}})"
+  },
+  "dwell": {
+    "veryLong": "ค้างตั้งแต่ {{veryLong}} วันขึ้นไป",
+    "long": "ค้าง {{long}}–{{last}} วัน",
+    "short": "ไม่ถึง {{long}} วัน"
+  },
+  "heat": {
+    "closed": "ปิดงานแล้ว",
+    "inProgress": "กำลังดำเนินการ {{dwell}}",
+    "hint": "ตัวเลขภายในช่อง = จำนวนวันที่ค้างอยู่ในขั้นตอนปัจจุบัน\n\"n／m\"= จำนวนแบบประเมินที่ปิดงานแล้ว／จำนวนแบบประเมินทั้งหมด เลื่อนเมาส์ไปวางเพื่อดูแบบประเมินต้นฉบับและรายชื่อผู้อนุมัติ คลิกที่ช่องเพื่อเปิดแบบประเมินตนเอง และคลิกที่หัวคอลัมน์ \"การควบคุมการปฏิบัติงาน\" เพื่อขยายรายการแบบฟอร์มแต่ละฉบับ",
+    "closedCount": "{{closed}}/{{total}}",
+    "closedCountNarrow": "{{closed}}/{{total}}",
+    "controlsTotal": "รวม"
+  },
+  "queue": {
+    "inProgress": "กำลังดำเนินการ {{count}}",
+    "long": "≥ {{long}} วัน {{count}} (≥ {{veryLong}} วัน {{veryLongCount}})",
+    "closedShare": "ปิดงานแล้ว {{closed}}/{{total}}",
+    "more": "แสดงเพิ่มอีก {{count}} ฉบับ",
+    "closed": "ปิดงานแล้ว {{count}} ฉบับ",
+    "expand": "ขยาย",
+    "collapse": "ย่อ",
+    "columns": {
+      "days": "จำนวนวันที่ค้าง",
+      "assessment": "แบบประเมินตนเอง",
+      "step": "ขั้นตอนปัจจุบัน",
+      "signer": "ผู้อนุมัติปัจจุบัน",
+      "due": "วันครบกำหนด",
+      "closedAt": "วันที่ปิดงาน"
+    }
+  },
+  "stage": {
+    "filling": "กำลังกรอก",
+    "signing": "กำลังอนุมัติ",
+    "closed": "ปิดงานแล้ว"
+  },
+  "noYears": "ยังไม่มีการออกเอกสารแบบประเมินตนเองของปีใด",
+  "empty": "ไม่มีแบบประเมินตนเองที่ตรงตามเงื่อนไข (การติดตามความคืบหน้าสงวนสิทธิ์สำหรับหัวหน้าผู้ตรวจประเมิน ผู้ที่ได้รับสิทธิ์ดูข้อมูลโรงงาน และผู้ดูแลระบบโรงงานเท่านั้น)",
+  "cell": {
+    "step": "ขั้นตอนที่ {{position}}/{{count}} {{name}}",
+    "stageProgress": "{{stage}} · {{progress}}",
+    "branches": "อนุมัติแล้ว {{done}}/{{total}} หน่วยงาน",
+    "days": "ค้าง {{count}} วัน",
+    "closed": "ปิดงานแล้ว",
+    "notLaunched": "ยังไม่ได้เริ่มดำเนินการ",
+    "notApplicable": "ไม่เกี่ยวข้อง",
+    "closedShare": "ปิดงานแล้ว {{closed}}/{{total}}"
+  },
+  "export": "ส่งออก Excel",
+  "exportFailed": "ส่งออก Excel ไม่สำเร็จ: {{message}}",
+  "fileName": "ติดตามความคืบหน้า_{{year}}.xlsx",
+  "excel": {
+    "overviewSheet": "ภาพรวม",
+    "detailSheet": "รายละเอียด",
+    "year": "ปี",
+    "company": "บริษัท",
+    "plant": "โรงงาน",
+    "factoryCode": "รหัสโรงงาน",
+    "templateCode": "รหัสแม่แบบ",
+    "templateName": "ชื่อแม่แบบ",
+    "status": "สถานะ",
+    "stepPosition": "ขั้นตอนปัจจุบัน",
+    "stepCount": "จำนวนขั้นตอนทั้งหมด",
+    "stepName": "ชื่อขั้นตอน",
+    "signerEmpId": "รหัสพนักงานผู้อนุมัติ",
+    "signerName": "ชื่อผู้อนุมัติ",
+    "enteredAt": "เข้าสู่ขั้นตอนปัจจุบัน (เวลาไทเป)",
+    "days": "จำนวนวันที่ค้าง",
+    "closedAt": "วันที่ปิดงาน",
+    "dueDate": "วันครบกำหนด"
+  },
+  "unassigned": "รอมอบหมายผู้รับผิดชอบ",
+  "phone": {
+    "subtitle": "ปี {{year}} · วันครบกำหนด {{due}}",
+    "kpi": {
+      "total": "แบบประเมินตนเอง",
+      "totalSub": "{{plants}} โรงงาน · ยังไม่ได้เริ่มดำเนินการ {{count}} ฉบับ",
+      "closedSub": "{{percent}}%",
+      "long": "ค้างตั้งแต่ {{long}} วันขึ้นไป",
+      "longSub": "ในจำนวนนี้ ตั้งแต่ {{veryLong}} วันขึ้นไป {{count}} ฉบับ"
+    },
+    "filters": {
+      "year": "ปี {{year}}",
+      "plantCount": "{{count}} โรงงาน",
+      "allStatus": "ทุกสถานะ",
+      "done": "เสร็จสิ้น",
+      "close": "ปิด"
+    },
+    "legend": {
+      "long": "{{long}}–{{last}} วัน",
+      "veryLong": "ตั้งแต่ {{veryLong}} วันขึ้นไป"
+    },
+    "columns": {
+      "plant": "โรงงาน",
+      "control_environment": "สภาพแวดล้อม",
+      "risk_assessment": "ความเสี่ยง",
+      "control_activities": "การปฏิบัติงาน",
+      "information_communication": "สารสนเทศ",
+      "monitoring": "กำกับดูแล",
+      "unclassified": "ไม่ได้จัดประเภท"
+    },
+    "forms": {
+      "title": "{{plant}} {{column}} {{count}} ฉบับ",
+      "hint": "ตัวเลขในช่อง = จำนวนวันที่ค้าง",
+      "open": "{{plant}} {{column}}: {{share}} แตะเพื่อดูแต่ละฉบับ"
+    },
+    "queue": {
+      "inProgress": "กำลังดำเนินการ {{count}} ฉบับ",
+      "longest": "นานที่สุด {{days}} วัน",
+      "day": "วัน",
+      "overdue": "เกินกำหนด",
+      "more": "ดูเพิ่มอีก {{count}} ฉบับ",
+      "closed": "ปิดงานแล้ว {{count}} ฉบับ",
+      "closedOn": "ปิดงานเมื่อ {{date}}",
+      "separator": " · "
+    }
+  }
+}

@@ -117,6 +117,8 @@ test('a line opens 自評單位 and each block of options and one closes the las
         .map((cell) => cell.querySelector('input, textarea')?.getAttribute('aria-label') ?? cell.textContent?.trim()),
     )
   const row = '[data-testid="control-point-row"][data-unit="品保單位"][data-editable="true"]'
+  // evaluateAll does not wait: let the sheet render first, or a slow runner reads an empty table.
+  await expect(page.locator(row).nth(1)).toBeVisible()
   expect(await edged(`${row} >> nth=1 >> td`)).toEqual([
     '品保單位',
     '第 1 章第 2 題 品保單位 內部控制制度設計：有內控規範',

@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/zh-tw'
 import 'dayjs/locale/en'
 import 'dayjs/locale/vi'
+import 'dayjs/locale/th'
 import zhTW from '../locales/zh-TW/common.json'
 import en from '../locales/en/common.json'
 import zhTWAnswering from '../locales/zh-TW/answering.json'
@@ -44,8 +45,18 @@ import viRecords from '../locales/vi/records.json'
 import viTracking from '../locales/vi/tracking.json'
 import viPdf from '../locales/vi/pdf.json'
 import viAccess from '../locales/vi/access.json'
-// 後台頁面沒有越南文，只有選單上的名稱與標籤有（menu，只有越南文有；頁面本身照舊繁中）。
+// 後台頁面沒有越南文、泰文，只有選單上的名稱與標籤有（menu；頁面本身照舊繁中）。
 import viMenu from '../locales/vi/menu.json'
+// 泰文：泰國兩廠（TH、陸合 LT）同仁看得到的頁面，範圍同越南文。
+import thCommon from '../locales/th/common.json'
+import thAnswering from '../locales/th/answering.json'
+import thSignoff from '../locales/th/signoff.json'
+import thHome from '../locales/th/home.json'
+import thRecords from '../locales/th/records.json'
+import thTracking from '../locales/th/tracking.json'
+import thPdf from '../locales/th/pdf.json'
+import thAccess from '../locales/th/access.json'
+import thMenu from '../locales/th/menu.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
 export const LANGUAGE_STORAGE_KEY = 'csa.language'
@@ -66,7 +77,7 @@ function persistLanguage(language: Language) {
   }
 }
 
-const DAYJS_LOCALE: Record<Language, string> = { 'zh-TW': 'zh-tw', en: 'en', vi: 'vi' }
+const DAYJS_LOCALE: Record<Language, string> = { 'zh-TW': 'zh-tw', en: 'en', vi: 'vi', th: 'th' }
 
 function showLanguage(language: Language) {
   void i18n.changeLanguage(language)
@@ -94,6 +105,7 @@ void i18n.use(initReactI18next).init({
     'zh-TW': { common: zhTW, answering: zhTWAnswering },
     en: { common: en, answering: enAnswering },
     vi: { common: viCommon, answering: viAnswering },
+    th: { common: thCommon, answering: thAnswering },
   },
   lng: chooseLanguage({ stored: readStoredLanguage(), factoryCode: null }),
   fallbackLng: DEFAULT_LANGUAGE,
@@ -106,6 +118,7 @@ dayjs.locale(DAYJS_LOCALE[i18n.language as Language] ?? 'zh-tw')
 i18n.addResourceBundle('zh-TW', 'signoff', zhTWSignoff)
 i18n.addResourceBundle('en', 'signoff', enSignoff)
 i18n.addResourceBundle('vi', 'signoff', viSignoff)
+i18n.addResourceBundle('th', 'signoff', thSignoff)
 
 // 流程編輯器 (#11) 的介面文字
 i18n.addResourceBundle('zh-TW', 'flows', zhTWFlows)
@@ -119,27 +132,32 @@ i18n.addResourceBundle('en', 'launch', enLaunch)
 i18n.addResourceBundle('zh-TW', 'pdf', zhTWPdf)
 i18n.addResourceBundle('en', 'pdf', enPdf)
 i18n.addResourceBundle('vi', 'pdf', viPdf)
+i18n.addResourceBundle('th', 'pdf', thPdf)
 
 // 首頁「我參與的自評表」(#37)
 i18n.addResourceBundle('zh-TW', 'home', zhTWHome)
 i18n.addResourceBundle('en', 'home', enHome)
 i18n.addResourceBundle('vi', 'home', viHome)
+i18n.addResourceBundle('th', 'home', thHome)
 
 // 追蹤總覽 (#14)
 i18n.addResourceBundle('zh-TW', 'tracking', zhTWTracking)
 i18n.addResourceBundle('en', 'tracking', enTracking)
 i18n.addResourceBundle('vi', 'tracking', viTracking)
+i18n.addResourceBundle('th', 'tracking', thTracking)
 
 // 權限管理 (#58)
 i18n.addResourceBundle('zh-TW', 'access', zhTWAccess)
 i18n.addResourceBundle('en', 'access', enAccess)
-// 越南文只有角色名稱（帳號下方那一行）；權限管理頁本身照舊是繁中。
+// 越南文、泰文只有角色名稱（帳號下方那一行）；權限管理頁本身照舊是繁中。
 i18n.addResourceBundle('vi', 'access', viAccess)
+i18n.addResourceBundle('th', 'access', thAccess)
 
 // 自評表紀錄 (#164)
 i18n.addResourceBundle('zh-TW', 'records', zhTWRecords)
 i18n.addResourceBundle('en', 'records', enRecords)
 i18n.addResourceBundle('vi', 'records', viRecords)
+i18n.addResourceBundle('th', 'records', thRecords)
 
 // 分派填寫人 (#101)
 i18n.addResourceBundle('zh-TW', 'assignment', zhTWAssignment)
@@ -161,7 +179,8 @@ i18n.addResourceBundle('en', 'mail', enMail)
 i18n.addResourceBundle('zh-TW', 'monitor', zhTWMonitor)
 i18n.addResourceBundle('en', 'monitor', enMonitor)
 
-// 選單上後台頁面的名稱與監控標籤的越南文（AppShell 的 menuT）：鍵是「命名空間.鍵」，頁面讀不到，不會半越半中。
+// 選單上後台頁面的名稱與監控標籤的越南文、泰文（AppShell 的 menuT）：鍵是「命名空間.鍵」，頁面讀不到，不會半越半中。
 i18n.addResourceBundle('vi', 'menu', viMenu)
+i18n.addResourceBundle('th', 'menu', thMenu)
 
 export default i18n

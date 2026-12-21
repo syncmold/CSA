@@ -20,7 +20,7 @@
     "navRecords": "Hồ sơ",
     "navSettings": "Cài đặt hệ thống",
     "closeMenu": "Đóng menu",
-    "languageNow": "Ngôn ngữ: {{language}}, nhấn để chuyển",
+    "languageNow": "Ngôn ngữ: {{language}}, nhấn để chọn ngôn ngữ",
     "backToSyncHubShort": "SyncHub"
   },
   "login": {

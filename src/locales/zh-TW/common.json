@@ -20,7 +20,7 @@
     "navRecords": "紀錄",
     "navSettings": "系統設定",
     "closeMenu": "關閉選單",
-    "languageNow": "語言：{{language}}，點一下切換",
+    "languageNow": "語言：{{language}}，點一下選擇語言",
     "backToSyncHubShort": "SyncHub"
   },
   "login": {

@@ -4,7 +4,7 @@ import { fetchMyAssessments, fetchMyPastClosedCount } from '../api/myAssessments
 import type { MyAssessment } from '../api/myAssessmentsQuery'
 import { useContentText } from './useContentText'
 
-/** 首頁's lists, the 範本 and 關卡 names in the page's language (越南文 so far). */
+/** 首頁's lists, the 範本 and 關卡 names in the page's language (越南文 and 泰文 so far). */
 export function useMyAssessments(empId: string | undefined) {
   const tContent = useContentText()
   const select = useCallback(
