@@ -76,7 +76,13 @@ const PHONE_CONTENT_GAP = 12
 const PHONE_NAV_TITLE: CSSProperties = { margin: '14px 12px 6px', fontSize: textSize(11), fontWeight: 700, color: palette.textTertiary }
 const PHONE_NAV_ITEM: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, flex: 'none', height: 44, padding: '0 12px', borderRadius: 8, fontSize: textSize(13), color: palette.textSecondary }
 const PHONE_NAV_ITEM_ON: CSSProperties = { ...PHONE_NAV_ITEM, background: palette.selectedBg, color: palette.selectedText, fontWeight: 700 }
-const PHONE_FOOT_BUTTON: CSSProperties = { ...PHONE_BUTTON_SMALL, flex: 1, minWidth: 0, paddingInline: 6 }
+/**
+ * The three buttons under who is signed in (language, SyncHub, 登出) share the menu's width, about 85px each, the icon above the label so
+ * 「Tiếng Việt」 and 「ออกจากระบบ」 fit. They stay equal while every label fits; a label that does not (a larger system font) widens its own
+ * button and the others give way, and past that the row wraps: a label never runs over its border.
+ */
+const PHONE_FOOT_ROW: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 }
+const PHONE_FOOT_BUTTON: CSSProperties = { ...PHONE_BUTTON_SMALL, flex: '1 1 0', minWidth: 'min-content', height: 'auto', minHeight: 52, paddingBlock: 6, flexDirection: 'column', gap: 2, paddingInline: 4 }
 /** A language in the phone's language list: a row as tall as a fingertip, wide enough for 「Tiếng Việt」 and the tick. */
 const PHONE_LANGUAGE_ITEM: CSSProperties = { height: 44, minWidth: 160, display: 'flex', alignItems: 'center', fontSize: textSize(14) }
 
@@ -373,7 +379,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
             </div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={PHONE_FOOT_ROW}>
           <Dropdown
             trigger={['click']}
             placement="topLeft"
