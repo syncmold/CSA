@@ -1,4 +1,4 @@
-import { Alert, Col, Empty, Row, Select, Spin, Typography } from 'antd'
+import { Alert, Col, Empty, Row, Select, Spin } from 'antd'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -32,7 +32,7 @@ import { usePlants, type ShownPlant } from '../hooks/usePlants'
 import { usePlantNextTemplates } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
-import { palette, textSize } from '../theme'
+import { palette } from '../theme'
 
 /**
  * 簽核設定 (Q159, the page since Q164 replaced 簽核流程管理 and 指派簽核人): the 廠區 and 年度 under the title; on 下次發出
@@ -58,15 +58,19 @@ export function SignoffSettingsPage() {
   const phone = usePhone()
   // The phone's top bar is the page's, but the level on screen says what is in it (SignoffBar).
   const bar = useSignoffBarHost(t('title'))
+  const pending = role.isPending || (!decided && runsAPlant.isPending)
+  const failed = role.isError || (!decided && runsAPlant.isError)
+  const shown = !pending && !failed && (decided || !!runsAPlant.data)
   return (
     <AppShell phoneBar={phone ? bar.phoneBar : undefined}>
-      {!phone && <PageHeader title={t('title')} titleTestId="signoff-title" />}
+      {/* SignoffSettings has its own heading: what it says beside the title depends on the 年度. */}
+      {!shown && <SignoffHeader />}
       <SignoffBarHost value={bar.host}>
-        {role.isPending || (!decided && runsAPlant.isPending) ? (
+        {pending ? (
           <Spin />
-        ) : role.isError || (!decided && runsAPlant.isError) ? (
+        ) : failed ? (
           <Alert type="warning" showIcon title={errorText(role.error ?? runsAPlant.error)} />
-        ) : decided || runsAPlant.data ? (
+        ) : shown ? (
           <SignoffSettings isAuditAdmin={actsAsAuditAdmin(role.data)} readsAllPlants={readsSettings(role.data)} />
         ) : (
           <Alert type="info" showIcon title={t('notForYou')} data-testid="signoff-not-for-you" />
@@ -74,6 +78,13 @@ export function SignoffSettingsPage() {
       </SignoffBarHost>
     </AppShell>
   )
+}
+
+/** The page's title on a computer, with what the page is for beside it; a phone has the title in its top bar. */
+function SignoffHeader({ hint }: { hint?: string }) {
+  const { t } = useTranslation('signoffSettings')
+  const phone = usePhone()
+  return phone ? null : <PageHeader title={t('title')} titleTestId="signoff-title" hint={hint} hintTestId="signoff-lead" />
 }
 
 /**
@@ -115,8 +126,20 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
     return t(open ? 'issuedOpen' : 'issuedClosed', { year: y })
   }
 
-  if (plants.isError) return <Alert type="warning" showIcon title={errorText(plants.error)} />
-  if (!chosen || nextYear === null) return plants.isSuccess && !options.length ? <Empty description={t('noPlants')} /> : <Spin />
+  if (plants.isError || !chosen || nextYear === null) {
+    return (
+      <>
+        <SignoffHeader />
+        {plants.isError ? (
+          <Alert type="warning" showIcon title={errorText(plants.error)} />
+        ) : plants.isSuccess && !options.length ? (
+          <Empty description={t('noPlants')} />
+        ) : (
+          <Spin />
+        )}
+      </>
+    )
+  }
 
   const importedNote = imported?.at === importedAt && (
     <Alert
@@ -208,9 +231,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
 
   return (
     <>
-      <Typography.Text style={{ marginTop: -8, color: palette.textTertiary, fontSize: textSize(13) }} data-testid="signoff-lead">
-        {next ? t('lead') : t('leadIssued')}
-      </Typography.Text>
+      <SignoffHeader hint={next ? t('lead') : t('leadIssued')} />
       <ChoiceBar label={t('choice')} testId="signoff-choice" noteTestId="signoff-choice-note" note={null}>
         <Field label={t('plant')}>
           {options.length > 1 ? (

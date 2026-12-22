@@ -157,7 +157,7 @@ export function TemplateMgmtPage() {
 
   return (
     <AppShell>
-      <PageHeader title={t('title')} subtitle={t('lead')} titleTestId="tpl-title" />
+      <PageHeader title={t('title')} hint={t('lead')} titleTestId="tpl-title" />
       {failed && <Alert type="warning" showIcon title={errorText(failed.error)} />}
       {/*
         The tabs as bookmarks on the table's card (使用者 2026-12-01, option ① without the overhang and the rounded

@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
 // 簽核流程不分年度 (Q137 (2), #200): nothing is locked by a launched 年度; 簽核設定 always edits the route itself, and a line
-// under the title says the edits go to the next launch and top-ups. (題庫管理, which this file also covered, is gone
+// beside the title says the edits go to the next launch and top-ups. (題庫管理, which this file also covered, is gone
 // since Q165.) Every /rest/v1 answer is made up here: 2025 and 2026 were launched, which once locked those years.
 
 const TEMPLATE = '00000000-0000-0000-0000-000000000001'

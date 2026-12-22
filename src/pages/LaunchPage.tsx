@@ -333,10 +333,7 @@ export function LaunchPage() {
         year's note reads before the card, as wide as its words.
       */}
       <Flex vertical align="flex-start" gap={8}>
-        <Flex align="baseline" gap="4px 16px" wrap>
-          <PageHeader title={t('title')} />
-          <span style={MUTED}>{t('hint')}</span>
-        </Flex>
+        <PageHeader title={t('title')} hint={t('hint')} />
         {years.isError && <Alert type="warning" showIcon title={t('common:years.loadError', { error: errorText(years.error) })} />}
         {shown ? (
           <YearBar
