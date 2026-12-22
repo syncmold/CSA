@@ -28,6 +28,8 @@ const CHOICE_VARS = {
   '--csa-pc-radius': `${PHONE_UI.controlRadius}px`,
   '--csa-pc-height': `${PHONE_UI.controlHeight}px`,
 } as CSSProperties
+/** An option that cannot be chosen: the grey of the cells a computer greys out. */
+const DISABLED_CHOICE: CSSProperties = { background: INK.grey.background, borderColor: palette.border, color: palette.textTertiary }
 
 /**
  * One option of one row: a button as tall as a fingertip with the option's name on it, around a native radio button (one
@@ -43,6 +45,7 @@ export const PhoneChoice = memo(function PhoneChoice({
   text,
   label,
   small,
+  disabled,
   onChange,
 }: {
   rowKey: string
@@ -52,18 +55,21 @@ export const PhoneChoice = memo(function PhoneChoice({
   text: string
   label: string
   small: boolean
+  /** Greyed out: 「不適用」 leaves this group with nothing to choose (Q189). */
+  disabled: boolean
   onChange: (key: string, patch: Partial<Answer>) => void
 }) {
   return (
     <label
       className={checked ? 'csa-phone-choice csa-phone-choice-on' : 'csa-phone-choice'}
-      style={{ ...CHOICE_VARS, fontSize: textSize(small ? 11 : 13) }}
+      style={{ ...CHOICE_VARS, fontSize: textSize(small ? 11 : 13), ...(disabled ? DISABLED_CHOICE : {}) }}
     >
       <input
         type="radio"
         name={`${rowKey}:${field}`}
         value={option}
         checked={checked}
+        disabled={disabled}
         aria-label={label}
         onChange={() => onChange(rowKey, { [field]: option })}
         data-testid={`answer-${field}`}

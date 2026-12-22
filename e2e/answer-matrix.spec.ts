@@ -147,9 +147,8 @@ test('moves the tick with the arrow keys inside a block and goes to the next blo
   await expect(radio('內部控制制度執行情形', '是')).toBeChecked()
 
   await page.keyboard.press('ArrowRight')
-  await page.keyboard.press('ArrowRight')
-  await expect(radio('內部控制制度執行情形', '不適用')).toBeChecked()
-  await expect(radio('內部控制制度執行情形', '不適用')).toBeFocused()
+  await expect(radio('內部控制制度執行情形', '否')).toBeChecked()
+  await expect(radio('內部控制制度執行情形', '否')).toBeFocused()
   await expect(radio('內部控制制度執行情形', '是')).not.toBeChecked()
 
   await page.keyboard.press('Tab')

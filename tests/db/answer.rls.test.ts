@@ -256,15 +256,29 @@ describe('送出驗證', () => {
     expect(ruleOf(withIt.violations, 'p1')).toEqual([])
   })
 
-  it('does not require 改善措施 for 是／不適用／無此情形 with a satisfied rating', async () => {
+  it('does not require 改善措施 for 是／無此情形 with a satisfied rating', async () => {
     const me = await as(EMP.checker)
-    for (const execution of ['yes', 'not_applicable', 'no_case']) {
+    for (const execution of ['yes', 'no_case']) {
       for (const satisfaction of ['very_satisfied', 'satisfied', 'adequate']) {
         await save(me, [answer('p1', { ...COMPLETE, execution, satisfaction })])
         const result = (await submit(me)).data as { violations: Violation[] }
         expect({ execution, satisfaction, rules: ruleOf(result.violations, 'p1') }).toEqual({ execution, satisfaction, rules: [] })
       }
     }
+  })
+
+  it('takes 不適用 alone as an answer and keeps no 內控設計 or 滿意度 with it (Q189)', async () => {
+    const me = await as(EMP.checker)
+    const stored = async () =>
+      (await admin.from('assessment_answer').select('design,execution,satisfaction,improvement').eq('control_point_id', CP.p1).eq('assessing_unit_name', UNIT.a).single()).data
+    // 還開著的舊分頁會連同舊的選項一起送來：寫入時清掉，也不會要改善措施。
+    await save(me, [answer('p1', { design: 'no_rule', execution: 'not_applicable', satisfaction: 'dissatisfied', improvement: '本廠沒有這項作業' })])
+    expect(await stored()).toEqual({ design: null, execution: 'not_applicable', satisfaction: null, improvement: '本廠沒有這項作業' })
+    await save(me, [answer('p1', { design: null, execution: 'not_applicable', satisfaction: null })])
+    expect(ruleOf(((await submit(me)).data as { violations: Violation[] }).violations, 'p1')).toEqual([])
+    // 「無此情形」照舊要填。
+    await save(me, [answer('p1', { design: null, execution: 'no_case', satisfaction: null })])
+    expect(ruleOf(((await submit(me)).data as { violations: Violation[] }).violations, 'p1')).toEqual(['unanswered'])
   })
 
   it('reports both rules when a control point is half answered and needs 改善措施', async () => {

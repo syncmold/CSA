@@ -13,10 +13,12 @@ import {
   cardUnitRows,
   choiceFields,
   clearViolations,
+  editAnswer,
   flaggedFields,
   indexViolations,
   isAnswered,
   isRowDone,
+  isSkippedField,
   lacksImprovement,
   matrixHeader,
   nextUnanswered,
@@ -298,6 +300,33 @@ describe('isAnswered', () => {
   it('does not ask for 改善措施 (送出 checks it) and counts a row without an answer as unanswered', () => {
     expect(isAnswered('control_activity', answer({ design: 'no_rule', execution: 'no', satisfaction: 'dissatisfied', improvement: null }))).toBe(true)
     expect(isAnswered('control_activity', undefined)).toBe(false)
+  })
+
+  it('needs nothing more once 執行情形 is 不適用, but 無此情形 still asks for the rest (Q189)', () => {
+    expect(isAnswered('control_activity', answer({ execution: 'not_applicable' }))).toBe(true)
+    expect(isAnswered('element', answer({ execution: 'not_applicable' }))).toBe(true)
+    expect(isAnswered('control_activity', answer({ execution: 'no_case' }))).toBe(false)
+  })
+})
+
+describe('不適用 on one control point (Q189)', () => {
+  const full: Answer = { design: 'no_rule', execution: 'yes', satisfaction: 'dissatisfied', improvement: '說明' }
+
+  it('skips 內控設計 and 滿意度 for 不適用 only', () => {
+    const skipped = (execution: Answer['execution']) => (['design', 'execution', 'satisfaction'] as const).filter((f) => isSkippedField({ ...EMPTY_ANSWER, execution }, f))
+    expect(skipped('not_applicable')).toEqual(['design', 'satisfaction'])
+    for (const execution of ['yes', 'no', 'no_case', null] as const) expect(skipped(execution)).toEqual([])
+    expect(isSkippedField(undefined, 'satisfaction')).toBe(false)
+    // 結案 before Q189 with a 滿意度: shown as it was signed.
+    expect(isSkippedField({ ...full, execution: 'not_applicable' }, 'satisfaction')).toBe(false)
+  })
+
+  it('empties them when 不適用 is chosen, keeps the text, and does not bring them back', () => {
+    const skipped = editAnswer(full, { execution: 'not_applicable' })
+    expect(skipped).toEqual({ design: null, execution: 'not_applicable', satisfaction: null, improvement: '說明' })
+    expect(editAnswer(skipped, { execution: 'yes' })).toEqual({ ...skipped, execution: 'yes' })
+    expect(editAnswer(full, { execution: 'no_case' })).toEqual({ ...full, execution: 'no_case' })
+    expect(editAnswer(undefined, { satisfaction: 'satisfied' })).toEqual({ ...EMPTY_ANSWER, satisfaction: 'satisfied' })
   })
 })
 

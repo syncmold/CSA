@@ -29,9 +29,11 @@ import {
   cardUnitRows,
   choiceFields,
   clearViolations,
+  editAnswer,
   flaggedFields,
   indexViolations,
   isRowDone,
+  isSkippedField,
   lacksImprovement,
   matrixHeader,
   nextUnanswered,
@@ -68,6 +70,8 @@ const VIOLATION_STYLE = { background: INK.red.background } as const
 const EDITABLE_STYLE = { background: SHEET.editableRow } as const
 /** Rows of a card ticked 整組不適用 (Q157): greyed out, nothing to answer on them. */
 const NOT_APPLICABLE_STYLE = { background: INK.grey.background, color: INK.grey.color } as const
+/** The cells 「不適用」 leaves with nothing to choose (Q189): the same grey, on that row's 內控設計 and 滿意度 only. */
+const SKIPPED_CELL_STYLE = { background: INK.grey.background } as const
 /**
  * A row nobody answers (Q166, 無自評單位): every word pale grey and the cursor says no; the tick boxes give way to one
  * thin grey line across them (NO_UNIT_BAR).
@@ -88,6 +92,8 @@ const OPTION_WIDTH = 52
 const OPTION_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 64, th: 64 }
 /** An answerable option cell under the mouse (#133, global.css's `.csa-choice`): a step darker than the row. */
 const CHOICE_STYLE = { '--csa-choice-hover': palette.selectedBg } as CSSProperties
+/** The same cell under 「不適用」: no darker under the mouse. */
+const SKIPPED_CHOICE_STYLE: CSSProperties = { background: 'transparent', cursor: 'not-allowed' }
 /**
  * The line in front of 自評單位, of each block of options and after the last one (#140), the only upright lines of the
  * matrix (方向 A, #131): the control point text and the three 答題 blocks set apart by a thin line in the inputs' edge
@@ -389,7 +395,7 @@ export function AnswerSheet({
   }, [])
   const setAnswer = useCallback(
     (key: string, patch: Partial<Answer>) => {
-      setAnswers((prev) => ({ ...prev, [key]: { ...(prev[key] ?? EMPTY_ANSWER), ...patch } }))
+      setAnswers((prev) => ({ ...prev, [key]: editAnswer(prev[key], patch) }))
       markRow(key)
     },
     [markRow],
@@ -828,8 +834,12 @@ export function AnswerSheet({
               // The paper prints these headers small and wrapped (有內控／規範); keep the column narrow the same way.
               onHeaderCell: () => ({ style: { ...HEADER_STYLE, fontSize: textSize(11), fontWeight: 500, lineHeight: 1.3, paddingInline: 4 } }),
               // On the row being answered, the option's label fills the cell (#133).
-              onCell: (r) =>
-                isNoUnitRow(r) ? { ...unitCell.onCell(r), colSpan: noUnitSpan(f, i) } : { ...unitCell.onCell(r), className: 'csa-choice-cell' },
+              // Under 「不適用」 the cell is grey and its option cannot be chosen (Q189).
+              onCell: (r) => {
+                const cell = unitCell.onCell(r)
+                if (isNoUnitRow(r)) return { ...cell, colSpan: noUnitSpan(f, i) }
+                return { ...cell, className: 'csa-choice-cell', style: isSkippedField(answerOf(r), f.field) ? { ...cell.style, ...SKIPPED_CELL_STYLE } : cell.style }
+              },
               // A card ticked 整組不適用 (Q157) leaves 內控設計 and 滿意度 empty: a dash, not a choice.
               render: (_, r) =>
                 isNoUnitRow(r) ? (
@@ -843,6 +853,7 @@ export function AnswerSheet({
                   option={option}
                   checked={answerOf(r)?.[f.field] === option}
                   editable={isEditable(r)}
+                  skipped={isSkippedField(answerOf(r), f.field)}
                   label={t(r.unit ? 'optionLabel' : 'optionLabelNoUnit', {
                     section: card.label,
                     number: numberOf(r),
@@ -1049,6 +1060,7 @@ export function AnswerSheet({
                         option: optionText(f, option),
                       })}
                       small={f.options.length > 4}
+                      disabled={isSkippedField(answer, f.field)}
                       onChange={pickAnswer}
                     />
                   ))}
@@ -1852,6 +1864,7 @@ const ChoiceRadio = memo(function ChoiceRadio({
   option,
   checked,
   editable,
+  skipped,
   label,
   onChange,
 }: {
@@ -1860,6 +1873,8 @@ const ChoiceRadio = memo(function ChoiceRadio({
   option: string
   checked: boolean
   editable: boolean
+  /** 「不適用」 leaves nothing to choose here (Q189): the circle stays in its place, disabled. */
+  skipped: boolean
   label: string
   onChange: (key: string, patch: Partial<Answer>) => void
 }) {
@@ -1869,15 +1884,15 @@ const ChoiceRadio = memo(function ChoiceRadio({
       name={`${rowKey}:${field}`}
       value={option}
       checked={checked}
-      disabled={!editable}
+      disabled={!editable || skipped}
       aria-label={label}
       onChange={() => onChange(rowKey, { [field]: option })}
-      style={{ width: 16, height: 16, margin: 0, cursor: editable ? 'pointer' : 'default', accentColor: palette.primary }}
+      style={{ width: 16, height: 16, margin: 0, cursor: skipped ? 'not-allowed' : editable ? 'pointer' : 'default', accentColor: palette.primary }}
       data-testid={`answer-${field}`}
     />
   )
   return editable ? (
-    <label className="csa-choice" style={CHOICE_STYLE}>
+    <label className="csa-choice" style={skipped ? SKIPPED_CHOICE_STYLE : CHOICE_STYLE}>
       {radio}
     </label>
   ) : (

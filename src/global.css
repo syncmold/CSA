@@ -206,6 +206,9 @@ html {
   opacity: 0;
   cursor: pointer;
 }
+.csa-phone-choice input:disabled {
+  cursor: not-allowed;
+}
 .csa-phone-choice-on {
   border-color: var(--csa-pc-on-border);
   background: var(--csa-pc-on-bg);

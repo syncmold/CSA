@@ -121,13 +121,32 @@ export function unitOnlyRows(points: readonly AssessmentControlPoint[], unit: st
 }
 
 /**
+ * Whether 「不適用」 leaves this column with nothing to fill in (Q189): 滿意度, and 內控設計 on 控制活動類. 「無此情形」 does
+ * not: the control exists, it just had no case this year. A 自評表 結案 before Q189 may still hold a choice there; it is
+ * shown as it was signed.
+ */
+export function isSkippedField(answer: Answer | undefined, field: ChoiceField['field']): boolean {
+  return field !== 'execution' && answer?.execution === 'not_applicable' && answer[field] === null
+}
+
+/**
+ * An answer after an edit. Choosing 「不適用」 empties the columns it skips (isSkippedField), so changing it back asks for
+ * them again; the database's clear_not_applicable_answer does the same to whatever is written.
+ */
+export function editAnswer(answer: Answer | undefined, patch: Partial<Answer>): Answer {
+  const next = { ...(answer ?? EMPTY_ANSWER), ...patch }
+  return next.execution === 'not_applicable' ? { ...next, design: null, satisfaction: null } : next
+}
+
+/**
  * Whether one row (control point × 自評單位) counts as 已答: 執行情形 and 滿意度 chosen, and 內控設計 too on
- * 控制活動類. 改善措施 and other conditionally required text do not count; 送出 checks those. The same rule as the
- * database's answer_is_complete, which 首頁's 已答 a／b 題 and 送出's 未作答 use (tests/db/answer_progress.test.ts
- * checks that they agree).
+ * 控制活動類; 「不適用」 is enough by itself (Q189). 改善措施 and other conditionally required text do not count; 送出
+ * checks those. The same rule as the database's answer_is_complete, which 首頁's 已答 a／b 題 and 送出's 未作答 use
+ * (tests/db/answer_progress.test.ts checks that they agree).
  */
 export function isAnswered(layout: TemplateLayout, answer: Answer | undefined): boolean {
   if (!answer) return false
+  if (answer.execution === 'not_applicable') return true
   return answer.execution !== null && answer.satisfaction !== null && (layout !== 'control_activity' || answer.design !== null)
 }
 
