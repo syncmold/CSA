@@ -198,7 +198,7 @@ describe('送出：反向題答「是」才要填', () => {
     ['反向題答「需要加強」', 'rc', { execution: 'no', satisfaction: 'needs_improvement' }, ['improvement_required']],
     ['反向題答「不滿意」', 'rc', { execution: 'no', satisfaction: 'dissatisfied' }, ['improvement_required']],
     ['反向題答「無內控規範」', 'rc', { execution: 'no', design: 'no_rule' }, ['improvement_required']],
-    ['反向題答「不適用」', 'rc', { execution: 'not_applicable' }, []],
+    ['反向題答「不適用」', 'rc', { execution: 'not_applicable' }, ['reason_required']],
     ['一般題答「否」', 'nc', { execution: 'no' }, ['improvement_required']],
     ['一般題答「是」', 'nc', { execution: 'yes' }, []],
   ])('控制活動類 %s', async (_label, text, fields, rules) => {

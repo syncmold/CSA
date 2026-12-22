@@ -120,7 +120,10 @@
   "violationPointCode": "Control point {{position}}: {{rule}}",
   "violationConclusion": "{{unit}} overall conclusion: {{rule}}",
   "violationSection": "Section {{section}}, {{unit}} not applicable as a whole: {{rule}}",
+  "reasonPlaceholder": "Required: why N/A",
   "rules": {
+    "reason_required": "When N/A is ticked, explain why under improvement actions",
+    "reason_required_remark": "Remarks are required when N/A is ticked",
     "unanswered": "Not fully answered",
     "improvement_required": "Improvement actions are required when No, Not documented, Needs improvement or Dissatisfied is ticked",
     "explanation_required": "An explanation is required for \"except for the following\"",

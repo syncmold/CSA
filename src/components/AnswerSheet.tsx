@@ -36,6 +36,7 @@ import {
   isSkippedField,
   lacksImprovement,
   matrixHeader,
+  needsText,
   nextUnanswered,
   notApplicableRows,
   isNoUnitRow,
@@ -636,6 +637,7 @@ export function AnswerSheet({
   const index = indexViolations(violations)
   const ruleText = useCallback(
     (rule: ViolationRule, isReverse = false) => {
+      if (rule === 'reason_required') return t(`rules.${isControlActivity ? 'reason_required' : 'reason_required_remark'}`)
       if (rule !== 'improvement_required') return t(`rules.${rule}`)
       // 要素類 calls the free-text column 補充說明, not 改善措施; a 反向題 asks for it on 「是」 (Q148).
       return t(`rules.${isControlActivity ? 'improvement_required' : 'remark_required'}${isReverse ? '_reverse' : ''}`)
@@ -789,6 +791,7 @@ export function AnswerSheet({
               id={r.key}
               value={answerOf(r)?.improvement ?? null}
               minRows={1}
+              placeholder={answerOf(r)?.execution === 'not_applicable' ? t('reasonPlaceholder') : undefined}
               label={t(r.unit ? 'freeTextLabel' : 'freeTextLabelNoUnit', {
                 section: card.label,
                 number: numberOf(r),
@@ -1069,11 +1072,17 @@ export function AnswerSheet({
               <PhoneNote
                 id={mine.key}
                 value={answer?.improvement ?? null}
-                required={flagged.size > 0}
+                required={needsText(answer, point.is_reverse)}
                 addText={t(isControlActivity ? 'phone.addImprovement' : 'phone.addRemark')}
                 name={freeTextName}
                 requiredText={t('phone.required')}
-                placeholder={flagged.size > 0 ? t(isControlActivity ? 'phone.improvementPlaceholder' : 'phone.remarkPlaceholder') : undefined}
+                placeholder={
+                  answer?.execution === 'not_applicable'
+                    ? t('reasonPlaceholder')
+                    : flagged.size > 0
+                      ? t(isControlActivity ? 'phone.improvementPlaceholder' : 'phone.remarkPlaceholder')
+                      : undefined
+                }
                 label={t(mine.unit ? 'freeTextLabel' : 'freeTextLabelNoUnit', { section: card.label, number, unit: mine.unit && tContent(mine.unit), field: freeTextName })}
                 onTouch={touchRow}
                 onCommit={commitImprovement}
@@ -1354,10 +1363,13 @@ export function AnswerSheet({
 
   if (phone && review && !editableUnit) {
     // 有修改: an answer changed after 送出 (Q155). 需注意 (mockup 08): a choice that asks for 改善措施／補充說明 (written or
-    // still missing), or a changed answer.
+    // still missing), a 「不適用」 without its reason, or a changed answer.
     const changedRow = (r: AnswerRow) => !!rowChanges.get(r.key)?.length
+    const isAsked = (r: AnswerRow) => !isNoUnitRow(r) && !isNotApplicable(r)
+    // 結案 before Q190 a 「不適用」 needed no reason: nothing is missing there.
+    const textMissing = (r: AnswerRow) => isAsked(r) && a.status !== 'closed' && lacksImprovement(answerOf(r), r.point.is_reverse)
     const matches: Record<ReviewKind, (r: AnswerRow) => boolean> = {
-      attention: (r) => changedRow(r) || (!isNoUnitRow(r) && !isNotApplicable(r) && flaggedFields(answerOf(r), r.point.is_reverse).size > 0),
+      attention: (r) => changedRow(r) || textMissing(r) || (isAsked(r) && flaggedFields(answerOf(r), r.point.is_reverse).size > 0),
       changed: changedRow,
       all: () => true,
     }
@@ -1419,9 +1431,7 @@ export function AnswerSheet({
               {t('phone.review.note', { field: noteName, text: answer.improvement })}
             </div>
           ) : (
-            !noUnit &&
-            !isNotApplicable(r) &&
-            lacksImprovement(answer, r.point.is_reverse) && (
+            textMissing(r) && (
               <div style={{ ...REVIEW_BOX, background: INK.orange.background, color: INK.orange.color }} data-testid="phone-improvement-missing">
                 {t('phone.review.noteMissing', { field: noteName })}
               </div>

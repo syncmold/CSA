@@ -3,7 +3,7 @@ import { EMPLOYEE, signInAsAuditAdmin } from './support/mockSession'
 
 // 單題「不適用」 (Q189): on the row where 執行情形／評估結果 is 不適用, 內控設計 and 滿意度 are emptied and cannot be chosen,
 // and the row counts as answered; 無此情形 changes nothing. Every /rest/v1 answer is made up here; the rule itself is the
-// database's (tests/db/answer.rls.test.ts).
+// database's (tests/db/answer.rls.test.ts). Its reason is required (Q190): the text box says so, and 送出 names the row.
 
 const UNIT = '資材單位'
 const FULL = { design: 'has_rule', execution: 'yes', satisfaction: 'satisfied', improvement: null }
@@ -47,6 +47,8 @@ async function open(page: Page, layout: 'control_activity' | 'element') {
     const path = new URL(route.request().url()).pathname
     const single = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object')
     if (path.endsWith('/rpc/save_assessment_answers')) saved.push(route.request())
+    if (path.endsWith('/rpc/submit_assessment_step'))
+      return route.fulfill({ json: { ok: false, error: 'incomplete', violations: [{ kind: 'control_point', control_point_id: 'p2', section_position: 1, position: 2, rule: 'reason_required' }] } })
     if (path.endsWith('/employee_ref')) return route.fulfill({ json: [{ audit_role: 'signer' }] })
     if (path.endsWith('/assessment')) return route.fulfill({ json: single ? data : [data] })
     if (path.includes('/rpc/')) return route.fulfill({ status: 204 })
@@ -80,6 +82,7 @@ for (const phone of [false, true]) {
         for (const radio of await radios(page, 0, field).all()) await expect(radio).not.toBeChecked()
       }
       await expectGroup(page, 0, 'execution', true)
+      await expect(page.getByTestId('control-point-row').first().getByTestId('answer-improvement')).toHaveAttribute('placeholder', '必填：不適用的原因')
       await page.getByTestId('save-answers').click()
       await expect.poll(() => saved.map((r) => r.postDataJSON().p_answers)).toEqual([
         [{ control_point_id: 'p1', assessing_unit_name: UNIT, design: null, execution: 'not_applicable', satisfaction: null, improvement: null }],
@@ -100,4 +103,14 @@ test('要素類：不適用 alone counts the row as answered', async ({ page }) 
   await expectGroup(page, 1, 'satisfaction', false)
   await expectGroup(page, 0, 'satisfaction', true)
   await expect(page.getByTestId('answer-progress')).toHaveText('已答 2／2 題')
+})
+
+test('不適用 without its reason: 送出 is refused and the row says what to write', async ({ page }) => {
+  await open(page, 'element')
+  await pick(page, 1, 'execution', 'not_applicable').check()
+  await page.getByTestId('submit-answers').click()
+  await page.getByRole('button', { name: /確\s*定|OK/ }).click()
+  const row = page.getByTestId('control-point-row').nth(1)
+  await expect(row).toHaveAttribute('data-violation', 'true')
+  await expect(row.getByTestId('answer-violation')).toHaveText('選「不適用」時須填補充說明')
 })

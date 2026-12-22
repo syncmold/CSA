@@ -231,3 +231,22 @@ test('a reader of a closed 自評表 gets the same list without the bar; with no
   await expect(page.getByTestId('review-empty')).toHaveText('沒有需要注意的題目。')
   await expect(page.getByTestId('export-pdf')).toBeVisible()
 })
+
+test('需注意 names a 不適用 without its reason while the 自評表 is open, and not once it is closed (Q190)', async ({ page }) => {
+  const na = { ...DONE, execution: 'not_applicable', satisfaction: null }
+  const sheet = (over: object) => ({
+    ...ASSESSMENT,
+    assessment_section: [{ ...ASSESSMENT.assessment_section[0]!, assessment_control_point: [point('a1', 1, Q1, na), point('a2', 2, Q2, { ...na, improvement: '本廠沒有' }), point('a3', 3, Q3, DONE)] }],
+    ...over,
+  })
+  await open(page, [], sheet({}), [])
+  await expect(page.getByTestId('review-attention')).toHaveText('需注意1')
+  await expect(points(page)).toHaveCount(1)
+  await expect(points(page)).toContainText(Q1)
+  await expect(points(page).getByTestId('phone-improvement-missing')).toBeVisible()
+
+  await page.unrouteAll()
+  await open(page, [], sheet({ status: 'closed', my_current_steps: [], can_approve: false }), [])
+  await expect(page.getByTestId('review-attention')).toHaveText('需注意0')
+  await expect(page.getByTestId('phone-improvement-missing')).toHaveCount(0)
+})

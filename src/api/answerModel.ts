@@ -56,7 +56,7 @@ export interface AnswerPayload {
   sectionNa: SectionNaInput[]
 }
 
-export type ViolationRule = 'unanswered' | 'improvement_required' | 'explanation_required' | 'note_required'
+export type ViolationRule = 'unanswered' | 'improvement_required' | 'reason_required' | 'explanation_required' | 'note_required'
 
 export type Violation =
   | { kind: 'control_point'; control_point_id: string; section_position: number; position: number; rule: ViolationRule }

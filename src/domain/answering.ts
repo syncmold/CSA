@@ -318,7 +318,7 @@ export function buildPayload(
 
 /**
  * The choices of an answer that ask for 改善措施／補充說明: 「否」 (a 反向題: 「是」, Q148), 「無內控規範」, 「需要加強」 and
- * 「不滿意」. The same rule as the database's 送出 (answer_violations); the page only uses it to say so before 送出.
+ * 「不滿意」. The same rule as the database's improvement_required; needsText is all that 送出 asks text for.
  */
 export function flaggedFields(answer: Answer | undefined, isReverse: boolean): ReadonlySet<ChoiceField['field']> {
   const flagged = new Set<ChoiceField['field']>()
@@ -329,9 +329,18 @@ export function flaggedFields(answer: Answer | undefined, isReverse: boolean): R
   return flagged
 }
 
-/** Whether 送出 will ask this answer for its 改善措施／補充說明: something is flagged and nothing is written. */
+/**
+ * Whether 送出 asks this answer for its 改善措施／補充說明: something is flagged, or it is 「不適用」, which needs its reason
+ * (Q190) without being flagged as something wrong. The same rule as the database's answer_violations; the page only uses
+ * it to say so before 送出.
+ */
+export function needsText(answer: Answer | undefined, isReverse: boolean): boolean {
+  return answer?.execution === 'not_applicable' || flaggedFields(answer, isReverse).size > 0
+}
+
+/** Whether 送出 will refuse this answer for its 改善措施／補充說明: one is needed and nothing is written. */
 export function lacksImprovement(answer: Answer | undefined, isReverse: boolean): boolean {
-  return flaggedFields(answer, isReverse).size > 0 && !answer?.improvement?.trim()
+  return needsText(answer, isReverse) && !answer?.improvement?.trim()
 }
 
 /** A row with nothing left to do before 送出: every choice made, and its 改善措施／補充說明 written where one is asked. */
@@ -343,7 +352,7 @@ export function isRowDone(layout: TemplateLayout, answer: Answer | undefined, is
 export interface AnswerSummary {
   flagged: number
   notApplicable: number
-  /** Rows flagged with no 改善措施／補充說明 yet, in paper order. */
+  /** Rows that need their 改善措施／補充說明 (needsText) and have none yet, in paper order. */
   lacking: string[]
 }
 

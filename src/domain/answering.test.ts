@@ -390,6 +390,10 @@ describe('改善措施 asked before 送出 (the phone answer page)', () => {
     expect(lacksImprovement({ ...flagged, improvement: '  ' }, false)).toBe(true)
     expect(lacksImprovement({ ...flagged, improvement: '補訓練' }, false)).toBe(false)
     expect(lacksImprovement(fine, false)).toBe(false)
+    // 「不適用」 is not flagged, but needs its reason (Q190).
+    const na = answer({ execution: 'not_applicable' })
+    expect(lacksImprovement(na, false)).toBe(true)
+    expect(lacksImprovement({ ...na, improvement: '本廠沒有' }, false)).toBe(false)
   })
 
   it('a row is done when every choice is made and the text it asks for is written', () => {
@@ -409,8 +413,8 @@ describe('改善措施 asked before 送出 (the phone answer page)', () => {
       d: answer({ design: 'no_rule', execution: 'no', satisfaction: 'dissatisfied' }),
       e: answer({ design: 'has_rule', execution: 'yes', satisfaction: 'satisfied', improvement: '已有控管' }),
     }
-    expect(answerSummary(rows, answers)).toEqual({ flagged: 3, notApplicable: 1, lacking: ['b', 'd'] })
+    expect(answerSummary(rows, answers)).toEqual({ flagged: 3, notApplicable: 1, lacking: ['b', 'c', 'd'] })
     // 整組不適用 covers d: nothing is asked of it.
-    expect(answerSummary(rows, answers, new Set(['d']))).toEqual({ flagged: 2, notApplicable: 2, lacking: ['b'] })
+    expect(answerSummary(rows, answers, new Set(['d']))).toEqual({ flagged: 2, notApplicable: 2, lacking: ['b', 'c'] })
   })
 })

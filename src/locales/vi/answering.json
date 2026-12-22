@@ -127,7 +127,10 @@
   "violationPointCode": "Câu {{position}}: {{rule}}",
   "violationConclusion": "Kết luận chung của {{unit}}: {{rule}}",
   "violationSection": "Chương {{section}} – {{unit}} – Nhóm câu hỏi không áp dụng: {{rule}}",
+  "reasonPlaceholder": "Bắt buộc: lý do không áp dụng",
   "rules": {
+    "reason_required": "Khi chọn \"Không áp dụng\" thì phải giải thích lý do ở cột biện pháp cải thiện",
+    "reason_required_remark": "Khi chọn \"Không áp dụng\" thì phải điền giải thích bổ sung",
     "unanswered": "Chưa trả lời đầy đủ",
     "improvement_required": "Khi chọn \"Không\", \"Không có quy định kiểm soát nội bộ\", \"Cần cải thiện\" hoặc \"Không hài lòng\" thì phải điền biện pháp cải thiện",
     "explanation_required": "Khi chọn \"Ngoại trừ các vấn đề nêu dưới đây\" thì phải điền giải thích",

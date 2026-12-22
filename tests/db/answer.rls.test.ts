@@ -274,11 +274,18 @@ describe('送出驗證', () => {
     // 還開著的舊分頁會連同舊的選項一起送來：寫入時清掉，也不會要改善措施。
     await save(me, [answer('p1', { design: 'no_rule', execution: 'not_applicable', satisfaction: 'dissatisfied', improvement: '本廠沒有這項作業' })])
     expect(await stored()).toEqual({ design: null, execution: 'not_applicable', satisfaction: null, improvement: '本廠沒有這項作業' })
-    await save(me, [answer('p1', { design: null, execution: 'not_applicable', satisfaction: null })])
     expect(ruleOf(((await submit(me)).data as { violations: Violation[] }).violations, 'p1')).toEqual([])
     // 「無此情形」照舊要填。
     await save(me, [answer('p1', { design: null, execution: 'no_case', satisfaction: null })])
     expect(ruleOf(((await submit(me)).data as { violations: Violation[] }).violations, 'p1')).toEqual(['unanswered'])
+  })
+
+  it('requires a reason for 不適用, blank counting as none (Q190)', async () => {
+    const me = await as(EMP.checker)
+    for (const improvement of [null, '  ', '\u3000\n\t']) {
+      await save(me, [answer('p1', { design: null, execution: 'not_applicable', satisfaction: null, improvement })])
+      expect(ruleOf(((await submit(me)).data as { violations: Violation[] }).violations, 'p1')).toEqual(['reason_required'])
+    }
   })
 
   it('reports both rules when a control point is half answered and needs 改善措施', async () => {

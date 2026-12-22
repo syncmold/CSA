@@ -127,7 +127,10 @@
   "violationPointCode": "第 {{position}} 題：{{rule}}",
   "violationConclusion": "{{unit}} 整體結論：{{rule}}",
   "violationSection": "第 {{section}} 章 {{unit}} 本題組不適用：{{rule}}",
+  "reasonPlaceholder": "必填：不適用的原因",
   "rules": {
+    "reason_required": "選「不適用」時須在改善措施欄說明原因",
+    "reason_required_remark": "選「不適用」時須填補充說明",
     "unanswered": "未作答完整",
     "improvement_required": "勾選「否」「無內控規範」「需要加強」或「不滿意」時須填改善措施",
     "explanation_required": "選「除下列事項外」時須填說明",
