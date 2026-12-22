@@ -10,6 +10,7 @@ import { categoryLabel } from '../../domain/templateVersions'
 import type { YearChoice } from '../../hooks/useYearChoice'
 import { palette, textSize, type Ink } from '../../theme'
 import { PHONE_BUTTON, PHONE_NUM, PHONE_SUB, PHONE_UI, PhoneChip, PhoneField, PhoneFoot, PhoneHero, PhoneList, PhoneNote, PhonePicks, PhoneSheet } from './kit'
+import { useContentText } from '../../hooks/useContentText'
 
 /** Where a 範本 × 廠區 stands, as the page worked it out with the desktop list's own rules. */
 export type LaunchRowState =
@@ -219,8 +220,9 @@ export function LaunchPhone({
 /** One 範本 × 廠區: its tick and name are one button; what stands in its way and where to fix it follow at the end. */
 function Row({ candidate: c, state, checked, onToggle }: { candidate: LaunchCandidate; state: LaunchRowState; checked: boolean; onToggle: () => void }) {
   const { t } = useTranslation(['launch', 'common'])
+  const tContent = useContentText()
   const tickable = state.kind === 'ready'
-  const name = c.template_id === null ? categoryLabel(t, c) : t('templateLabel', { code: c.template_code, name: c.template_name })
+  const name = c.template_id === null ? categoryLabel(t, c, tContent) : t('templateLabel', { code: c.template_code, name: tContent(c.template_name ?? '') })
   const plant = plantLabel(c)
   const sub = c.version_no === null ? plant : t('phone.rowSub', { version: t('versionNo', { no: c.version_no }), plant })
   const ink = state.kind === 'launched' ? palette.textTertiary : tickable ? palette.text : palette.textSecondary

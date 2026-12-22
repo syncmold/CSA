@@ -6,5 +6,6 @@
     "audit_staff": "Kiểm toán viên nội bộ",
     "audit_admin": "Trưởng bộ phận Kiểm toán nội bộ",
     "system_maintainer": "Người quản trị hệ thống"
-  }
+  },
+  "byAdminAccount": "Tài khoản quản trị"
 }

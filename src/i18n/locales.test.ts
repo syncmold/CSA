@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-// #16：翻譯檔不能缺鍵。越南文、泰文翻越南廠、泰國廠同仁看得到的頁面與自評範本管理（Q186）；這些頁面的每一句都要有譯文，
+// #16：翻譯檔不能缺鍵。越南文、泰文翻越南廠、泰國廠同仁看得到的頁面、自評範本管理（Q186）、簽核設定與自評表發起；這些頁面的每一句都要有譯文，
 // {{…}} 一個不少，也不留中文。其他後台頁照舊顯示繁中，只有選單上的名稱有譯文（menu）。
 const zhTW = import.meta.glob<Record<string, unknown>>('../locales/zh-TW/*.json', { eager: true, import: 'default' })
 const LANGUAGES = {

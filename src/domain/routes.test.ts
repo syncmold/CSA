@@ -19,7 +19,7 @@ import {
 } from './routes'
 
 const t = ((key: string, options?: Record<string, string>) =>
-  options ? `${key}(${Object.values(options).join('|')})` : key) as unknown as TFunction
+  key === 'flows:listSep' ? '、' : options ? `${key}(${Object.values(options).join('|')})` : key) as unknown as TFunction
 
 const ready: Omit<LaunchCheck, 'ready'> = {
   no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [],
@@ -33,6 +33,8 @@ describe('launchProblems', () => {
   it('names the 自評單位 no step covers, in the order the database gives', () => {
     const check = { ...ready, missing_units: [{ id: '1', name: '品保單位' }, { id: '2', name: '財務單位' }] }
     expect(launchProblems(t, check)).toEqual(['flows:problems.missingUnits(品保單位、財務單位)'])
+    // 越南文、泰文介面：單位名稱換成譯文
+    expect(launchProblems(t, check, (name) => `vi:${name}`)).toEqual(['flows:problems.missingUnits(vi:品保單位、vi:財務單位)'])
   })
 
   it('lists every problem at once', () => {

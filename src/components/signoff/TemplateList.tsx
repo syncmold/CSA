@@ -8,6 +8,7 @@ import { componentKey } from '../../domain/templates'
 import { CARD_STYLE, LINK_BUTTON, palette, textSize } from '../../theme'
 import { InkDot } from '../InkDot'
 import { HEAD_HEIGHT, LIST_MAX_HEIGHT, STATE_INK, STATE_ORDER } from './layout'
+import { useContentText } from '../../hooks/useContentText'
 
 /** A 自評範本's state on the plant: 已就緒, 待指派 N 關 or 流程異常. */
 export function StateMark({ state }: { state: SettingsState }) {
@@ -161,6 +162,7 @@ function GroupHeader({ heading, rows, open, onToggle, testId }: { heading: strin
 function ListRow({ row, chosen, onChoose }: { row: SettingsRow; chosen: boolean; onChoose: () => void }) {
   const { t } = useTranslation('signoffSettings')
   const tAccess = useTranslation('access').t
+  const tContent = useContentText()
   const { template, route } = row
   // The 修改人 only when the write named one (a conversion or 對話寫入 does not).
   const meta = route
@@ -177,8 +179,8 @@ function ListRow({ row, chosen, onChoose }: { row: SettingsRow; chosen: boolean;
         borderBottom: `1px solid ${palette.rowLine}`, cursor: 'pointer', font: 'inherit', color: palette.text, background: chosen ? palette.selectedBg : palette.surface,
       }}
     >
-      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={template.name}>
-        {template.name}
+      <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={tContent(template.name)}>
+        {tContent(template.name)}
       </span>
       <span style={{ fontSize: textSize(12) }}>
         <StateMark state={row.state} />

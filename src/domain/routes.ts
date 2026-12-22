@@ -6,9 +6,13 @@ import type { BranchUnit, LaunchCheck, RouteLink, RouteStepRow, StepInput } from
 import { stepLabel } from './signoff'
 import { writeErrorMessage } from './templates'
 
-/** What stops a route from passing the 發起檢查, one sentence per problem; empty when it passes. */
-export function launchProblems(t: TFunction, check: Omit<LaunchCheck, 'ready'>): string[] {
-  const names = (units: { name: string }[]) => units.map((u) => u.name).join('、')
+/**
+ * What stops a route from passing the 發起檢查, one sentence per problem; empty when it passes. `content` shows the
+ * 自評單位 and 關卡 names in the page's language (useContentText); the 中文 as they are without it.
+ */
+export function launchProblems(t: TFunction, check: Omit<LaunchCheck, 'ready'>, content: (text: string) => string = (text) => text): string[] {
+  const list = (texts: string[]) => texts.join(t('flows:listSep'))
+  const names = (units: { name: string }[]) => list(units.map((u) => content(u.name)))
   const problems: string[] = []
   if (check.no_steps) problems.push(t('flows:problems.noSteps'))
   if (check.missing_units.length) problems.push(t('flows:problems.missingUnits', { units: names(check.missing_units) }))
@@ -17,9 +21,9 @@ export function launchProblems(t: TFunction, check: Omit<LaunchCheck, 'ready'>):
   if (check.no_merge_steps) problems.push(t('flows:problems.noMergeSteps'))
   if (check.audit_chief_not_last) problems.push(t('flows:problems.auditChiefNotLast'))
   if (check.pending_unit_points) problems.push(t('flows:problems.pendingUnits', { count: check.pending_unit_points }))
-  if (check.missing_links.length) problems.push(t('flows:problems.missingLinks', { steps: check.missing_links.map((l) => t(`flows:links.${l}.name`)).join('、') }))
+  if (check.missing_links.length) problems.push(t('flows:problems.missingLinks', { steps: list(check.missing_links.map((l) => t(`flows:links.${l}.name`))) }))
   if (check.unassigned_steps.length) {
-    problems.push(t('flows:problems.unassignedSteps', { steps: check.unassigned_steps.map(stepLabel).join('、') }))
+    problems.push(t('flows:problems.unassignedSteps', { steps: list(check.unassigned_steps.map((s) => stepLabel(s, content))) }))
   }
   return problems
 }

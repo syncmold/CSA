@@ -7,6 +7,7 @@ import type { AssignmentBranch, BranchStatus } from '../domain/assignment'
 import { nameInBranch } from '../domain/signoff'
 import { INK, type Ink, palette, textSize } from '../theme'
 import { PlantEmployeeSelect, type PickNote } from './PlantEmployeeSelect'
+import { useContentText } from '../hooks/useContentText'
 
 /**
  * 方向 A (#126): 待分派 orange (待處理), 已開始 blue (進行中), 已核准 and a route's 已分派 green (完成); the words say it
@@ -86,11 +87,12 @@ export function StepSigner({ step, context }: { step: AssignableStep; context: A
  */
 export function AssignmentBranchCard({ branch, context }: { branch: AssignmentBranch; context: AssignContext }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   const line = `1px solid ${palette.border}`
   return (
     <section style={{ border: line, borderRadius: palette.radius, background: palette.surface, overflow: 'hidden' }} data-testid={`assign-branch-${branch.unit}`}>
       <Flex align="center" justify="space-between" gap={8} style={{ padding: '8px 12px', background: palette.bg, borderBottom: line }}>
-        <span style={{ fontWeight: 600 }}>{branch.unit}</span>
+        <span style={{ fontWeight: 600 }}>{tContent(branch.unit)}</span>
         <span style={{ fontSize: textSize(13), color: INK[STATUS_INKS[branch.status]].color, whiteSpace: 'nowrap' }}>{t(`branch.${branch.status}`)}</span>
       </Flex>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: textSize(13) }}>
@@ -102,7 +104,7 @@ export function AssignmentBranchCard({ branch, context }: { branch: AssignmentBr
           >
             <span style={{ color: palette.textTertiary }}>
               <span style={{ fontVariantNumeric: 'tabular-nums', marginInlineEnd: '1em' }}>{i + 1}</span>
-              {nameInBranch(step)}
+              {tContent(nameInBranch(step))}
             </span>
             <StepSigner step={step} context={context} />
           </li>

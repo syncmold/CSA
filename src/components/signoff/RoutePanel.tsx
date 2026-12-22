@@ -33,6 +33,7 @@ import { greyHandle, useDragReorder } from '../useDragReorder'
 import { useWriteToast } from '../useWriteToast'
 import { HEAD_HEIGHT, plantText } from './layout'
 import { StateMark } from './TemplateList'
+import { useContentText } from '../../hooks/useContentText'
 
 /** What the route panel asks in a dialog; the phone's layout opens them too. */
 export type RouteDialog =
@@ -63,10 +64,13 @@ function Panel({ title, sheetActions, children }: { title?: ReactNode; sheetActi
 
 /** The chosen 自評範本's name and state, as the right column's heading. */
 function RouteTitle({ row }: { row: SettingsRow }) {
+  const tContent = useContentText()
+  const name = `${row.template.code} ${tContent(row.template.name)}`
   return (
     <Flex align="center" gap={10} wrap style={{ paddingBlock: 6 }}>
-      <span style={{ fontSize: textSize(15), fontWeight: 600 }} data-testid="signoff-route-title">
-        {row.template.code} {row.template.name}
+      {/* A translated name is longer than the 中文 and the header cuts it: the whole on hover. */}
+      <span style={{ fontSize: textSize(15), fontWeight: 600 }} title={name} data-testid="signoff-route-title">
+        {name}
       </span>
       <span style={{ fontWeight: 400, fontSize: textSize(13) }}>
         <StateMark state={row.state} />
@@ -193,6 +197,7 @@ export function RoutePanel({
   const route = useApprovalRoute(routeId)
   const edit = useRouteEditing(routeId)
   const assign = useAssignRouteStep()
+  const tContent = useContentText()
   const phone = usePhone()
   const [branchesOpen, setBranchesOpen] = useState(startEditing)
   const [mergedOpen, setMergedOpen] = useState(false)
@@ -283,7 +288,7 @@ export function RoutePanel({
     if (row.state.kind === 'ready') return <span style={{ color: INK.green.color }}>{t('line.ready')}</span>
     // How many, not which: the cards below show every 關卡 still empty.
     if (row.state.kind === 'assign') return t(canPick ? 'line.assign' : 'line.assignReadOnly', { count: check.unassigned_steps.length })
-    const problems = launchProblems(tFlows, { ...check, unassigned_steps: [] })
+    const problems = launchProblems(tFlows, { ...check, unassigned_steps: [] }, tContent)
     return (
       <span style={{ color: INK.red.color }}>
         {t('line.broken')}
@@ -312,7 +317,7 @@ export function RoutePanel({
       dataIndex: 'name',
       render: (name: string, s) => (
         <>
-          {name}
+          {tContent(name)}
           {s.link && <Tag style={{ marginInlineStart: 8 }}>{tFlows('linkedTag')}</Tag>}
         </>
       ),
@@ -366,7 +371,7 @@ export function RoutePanel({
       )}
       {dialog?.kind === 'addBranchStep' && (
         <BranchStepModal
-          unitName={dialog.branch.unit.name}
+          unitName={tContent(dialog.branch.unit.name)}
           branch={dialog.branch.steps}
           stepCount={steps.length}
           onSave={(input, before) => edit.createStep.run(input, before, dialog.branch.unit.id)}
@@ -375,7 +380,7 @@ export function RoutePanel({
       )}
       {dialog?.kind === 'editBranchStep' && (
         <BranchStepModal
-          unitName={dialog.branch.unit.name}
+          unitName={tContent(dialog.branch.unit.name)}
           branch={dialog.branch.steps}
           stepCount={steps.length}
           step={dialog.step}
@@ -467,7 +472,7 @@ export function RoutePanel({
                 />
               ))}
             </div>
-            <MergeBand units={mergeWaitsFor(branches)} />
+            <MergeBand units={mergeWaitsFor(branches).map(tContent)} />
           </section>
           <section style={{ border: `1px solid ${palette.border}`, borderRadius: palette.radius, overflow: 'hidden' }} data-testid="signoff-merged">
             <div style={{ paddingInline: 14 }}>

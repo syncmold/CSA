@@ -5,6 +5,7 @@ import { countStates, settingsGroups, type SettingsRow, type SettingsState } fro
 import { componentKey } from '../../domain/templates'
 import { STATE_INK } from '../signoff/layout'
 import { PHONE_H2, PHONE_NUM, PHONE_SUB, PhoneChip, PhoneFold, PhoneList, PhoneMore, PhoneNote, PhonePicks, PhoneRow, PhoneTile, PhoneTiles } from './kit'
+import { useContentText } from '../../hooks/useContentText'
 
 // 簽核設定's first level on a phone (mockup 17): the plants as a strip of buttons, then the chosen plant's 自評範本 by
 // 評估類別, each group folded to one line until opened, each 自評範本 with what is still to do on it.
@@ -199,6 +200,7 @@ function OpenGroup({
   testId: string
 }) {
   const { t } = useTranslation('signoffSettings')
+  const tContent = useContentText()
   const shown = whole ? rows : rows.slice(0, FIRST_ROWS)
   const more = rows.length - shown.length
   return (
@@ -210,7 +212,7 @@ function OpenGroup({
             key={row.template.id}
             onClick={() => onOpen(row.template.id)}
             title={<b style={PHONE_NUM}>{row.template.code}</b>}
-            sub={row.template.name}
+            sub={tContent(row.template.name)}
             trail={<StateChip state={row.state} />}
             testId={`signoff-row-${row.template.code}`}
           />

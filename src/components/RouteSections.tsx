@@ -48,7 +48,7 @@ export function MergeBand({ units }: { units: string[] }) {
         <path d="M14 1l13 13-13 13L1 14z" fill={palette.selectedBg} stroke={palette.primary} strokeWidth={1.5} />
       </svg>
       <span style={{ textAlign: 'center' }}>
-        {units.length ? t('mergeBand', { units: units.join('、'), count: units.length }) : t('mergeBandNone')}
+        {units.length ? t('mergeBand', { units: units.join(t('listSep')), count: units.length }) : t('mergeBandNone')}
       </span>
       <span aria-hidden style={line} />
     </Flex>

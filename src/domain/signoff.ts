@@ -164,8 +164,8 @@ export function nameInBranch(step: Pick<AssessmentStep, 'name' | 'branch_unit_na
  * A 關卡 as the 簽核歷程, the 退回 choices and the 追蹤總覽 name it (#99): 「資材單位・部門主管」 in a 分流, the name
  * alone after the 匯流. No 「第 N 關」: the 分流 run side by side, so the numbers are not the order they sign in.
  */
-export function stepLabel(step: Pick<AssessmentStep, 'name' | 'branch_unit_name'>): string {
-  return step.branch_unit_name ? `${step.branch_unit_name}・${nameInBranch(step)}` : step.name
+export function stepLabel(step: Pick<AssessmentStep, 'name' | 'branch_unit_name'>, content: (text: string) => string = (text) => text): string {
+  return step.branch_unit_name ? `${content(step.branch_unit_name)}・${content(nameInBranch(step))}` : content(step.name)
 }
 
 /** The 關卡 at `position` by stepLabel, e.g. where a 退回 went; null when the 自評表 has none there. */

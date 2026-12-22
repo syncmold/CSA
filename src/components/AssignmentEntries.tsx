@@ -13,6 +13,7 @@ import { AssignmentBranchCard, StepSigner, type AssignContext } from './Assignme
 import { warnPickNotes } from './pickNotes'
 import type { PickNote } from './PlantEmployeeSelect'
 import { useWriteToast } from './useWriteToast'
+import { useContentText } from '../hooks/useContentText'
 
 // 簽核設定's issued 年度 (Q159, Q164; once 指派簽核人's, #101, Q147): that year's 自評表 and the chosen one's 關卡.
 
@@ -110,6 +111,7 @@ function TabButton({ on, onClick, testId, children }: { on: boolean; onClick: ()
  */
 function EntryRow({ entry, chosen, last, onChoose }: { entry: Entry; chosen: boolean; last: boolean; onChoose: () => void }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   const missing = missingSteps(entry.steps)
   const [ink, status] = missing > 0 ? [INK.orange, t('missing', { count: missing })] : [INK.green, t('allAssigned')]
   return (
@@ -126,10 +128,10 @@ function EntryRow({ entry, chosen, last, onChoose }: { entry: Entry; chosen: boo
     >
       <span
         style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-        title={`${entry.template_code} ${entry.template_name}`}
+        title={`${entry.template_code} ${tContent(entry.template_name)}`}
       >
         <span style={{ fontSize: textSize(12), color: palette.textTertiary, fontVariantNumeric: 'tabular-nums', marginInlineEnd: 8 }}>{entry.template_code}</span>
-        {entry.template_name}
+        {tContent(entry.template_name)}
       </span>
       <span style={{ flex: 'none', fontSize: textSize(12), color: ink.color }}>{status}</span>
     </button>
@@ -164,6 +166,7 @@ function EntryDetail({
   headHeight: number
 }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   const { branches, merged } = assignmentLayout(entry.steps)
   const assignIssued = useAssignStep()
   const { holder, withToast, messageApi } = useWriteToast((error) => assignmentWriteError(t, error))
@@ -185,7 +188,7 @@ function EntryDetail({
       {entry.open.label}
     </Link>
   )
-  const name = `${entry.template_code} ${entry.template_name}`
+  const name = `${entry.template_code} ${tContent(entry.template_name)}`
   return (
     <Card
       size="small"
@@ -224,7 +227,7 @@ function EntryDetail({
             style={{ padding: '8px 12px', border: `1px solid ${palette.border}`, borderRadius: palette.radius, fontSize: textSize(13) }}
             data-testid="assign-merged"
           >
-            <span style={{ color: palette.textSecondary }}>{nameInBranch(step)}</span>
+            <span style={{ color: palette.textSecondary }}>{tContent(nameInBranch(step))}</span>
             <div style={{ flex: '0 1 280px', minWidth: 220 }}>
               <StepSigner step={step} context={context} />
             </div>

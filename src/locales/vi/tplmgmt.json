@@ -150,8 +150,8 @@
     "toWhole": "{{plant}} đã đổi lại thành một đơn vị cho cả mẫu.",
     "confirmWhole": {
       "title": "Đổi lại thành một đơn vị cho cả mẫu?",
-      "text": "{{count}} câu mà {{plant}} đã chỉ định theo từng câu sẽ bị xóa, cả mẫu trở về \"{{unit}}\". Các bảng tự đánh giá đã gửi đi không bị ảnh hưởng.",
-      "textNoUnit": "{{count}} câu mà {{plant}} đã chỉ định theo từng câu sẽ bị xóa. Các bảng tự đánh giá đã gửi đi không bị ảnh hưởng.",
+      "text": "{{count}} câu mà {{plant}} đã chỉ định theo từng câu sẽ bị xóa, cả mẫu trở về \"{{unit}}\". Các bảng tự đánh giá đã khởi tạo không bị ảnh hưởng.",
+      "textNoUnit": "{{count}} câu mà {{plant}} đã chỉ định theo từng câu sẽ bị xóa. Các bảng tự đánh giá đã khởi tạo không bị ảnh hưởng.",
       "ok": "Đổi lại thành một đơn vị cho cả mẫu"
     },
     "perPointCount": "{{unit}}: {{count}} câu",
@@ -294,7 +294,7 @@
     "copyOk": "Tạo phiên bản {{no}}",
     "approveTitle": "Phê duyệt phiên bản {{no}} để có hiệu lực?",
     "approveNew": "Phiên bản {{no}} của {{code}} sẽ chuyển sang \"Hiệu lực\"; từ nay, các bảng tự đánh giá được khởi tạo đều dùng phiên bản này.",
-    "approveRetire": "Phiên bản {{old}} sẽ tự động chuyển sang \"Ngừng sử dụng\" và không thể khởi tạo nữa; các bảng tự đánh giá đã gửi đi không bị ảnh hưởng.",
+    "approveRetire": "Phiên bản {{old}} sẽ tự động chuyển sang \"Ngừng sử dụng\" và không thể khởi tạo nữa; các bảng tự đánh giá đã khởi tạo không bị ảnh hưởng.",
     "approveFirst": "Đây là lần đầu mẫu này có phiên bản hiệu lực; từ nay các nhà máy đã chọn mẫu này có thể khởi tạo.",
     "approveLock": "Sau khi có hiệu lực, nội dung sẽ bị khóa; muốn chỉnh sửa chỉ có thể sao chép thành phiên bản tiếp theo.",
     "rejectTitle": "Trả lại phiên bản {{no}}",

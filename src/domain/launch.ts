@@ -197,17 +197,20 @@ export function launchScope(t: TFunction, picked: readonly LaunchCandidate[], or
     .join(t('launch:listSeparator'))
 }
 
-const comboLabel = (c: LaunchCandidate) => `${c.template_code} ${c.template_name} × ${plantLabel(c)}`
+type ContentText = (text: string) => string
+const asIs: ContentText = (text) => text
+
+const comboLabel = (c: LaunchCandidate, content: ContentText) => `${c.template_code} ${content(c.template_name ?? '')} × ${plantLabel(c)}`
 
 /**
  * 「FQ-02 × FQ 福清富群 財務部・部門主管：許文彬（FQ1021）」: who on which route has left (Q147 (4)); the page puts where to
  * replace them after it (departedFix).
  */
-export function departedLabel(t: TFunction, d: DepartedSigner): string {
+export function departedLabel(t: TFunction, d: DepartedSigner, content: ContentText = asIs): string {
   return t(d.link ? 'launch:departedLinkedItem' : 'launch:departedItem', {
     template: d.template_code,
     plant: plantLabel(d),
-    step: stepLabel({ name: d.step, branch_unit_name: d.branch_unit_name }),
+    step: stepLabel({ name: d.step, branch_unit_name: d.branch_unit_name }, content),
     person: d.name ? `${d.name}（${d.emp_id}）` : d.emp_id,
   })
 }
@@ -224,18 +227,18 @@ export function departedFix(d: Pick<DepartedSigner, 'link' | 'factory_code' | 't
  * What to tell the 稽核管理者 when `tpl_launch_cycle` refuses (nothing was created). For `departed_signers` this is
  * the heading: the page lists who under it, each with where to replace them.
  */
-export function launchRefusal(t: TFunction, year: number, result: Exclude<LaunchResult, { ok: true }>): string {
+export function launchRefusal(t: TFunction, year: number, result: Exclude<LaunchResult, { ok: true }>, content: ContentText = asIs): string {
   switch (result.error) {
     case 'already_launched':
       // Someone else launched them since the page loaded; the list has been refreshed.
-      return t('launch:refused.alreadyLaunched', { year, combos: result.launched.map(comboLabel).join(t('launch:listSeparator')) })
+      return t('launch:refused.alreadyLaunched', { year, combos: result.launched.map((c) => comboLabel(c, content)).join(t('launch:listSeparator')) })
     case 'no_combos':
       return t('launch:refused.noCombos')
     case 'invalid_combo':
       // The page only sends combinations it was shown, so the list changed since it loaded.
       return t('launch:refused.stale')
     case 'missing_route':
-      return t('launch:refused.missingRoute', { combos: result.missing.map(comboLabel).join(t('launch:listSeparator')) })
+      return t('launch:refused.missingRoute', { combos: result.missing.map((c) => comboLabel(c, content)).join(t('launch:listSeparator')) })
     case 'departed_signers':
       return t('launch:refused.departedSigners', { count: result.departed.length })
   }

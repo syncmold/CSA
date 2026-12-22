@@ -6,6 +6,7 @@ import type { AssignmentTodo, Vacancy } from '../api/assignment'
 import { signoffPath } from '../domain/signoffSettings'
 import { stepLabel } from '../domain/signoff'
 import { useAssignmentTodo } from '../hooks/useAssignment'
+import { useContentText } from '../hooks/useContentText'
 import { INK, palette, textSize } from '../theme'
 
 /** A 部門主管 who leaves can empty many 自評表 at once, so the list stops here and the rest is a count. */
@@ -14,13 +15,14 @@ const LISTED_VACANCIES = 5
 /** The 從缺 關卡 under a plant's reminder (#102). */
 function VacancyList({ vacancies }: { vacancies: Vacancy[] }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   if (vacancies.length === 0) return null
   const more = vacancies.length - LISTED_VACANCIES
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: 'none', color: palette.textSecondary }} data-testid="assignment-vacancies">
       {vacancies.slice(0, LISTED_VACANCIES).map((v) => (
         <li key={`${v.template_code}:${v.branch_unit_name}:${v.name}`}>
-          {t('vacancy', { template: v.template_code, step: stepLabel(v), person: v.vacated_name ?? v.vacated_emp_id })}
+          {t('vacancy', { template: v.template_code, step: stepLabel(v, tContent), person: v.vacated_name ?? v.vacated_emp_id })}
         </li>
       ))}
       {more > 0 && <li>{t('moreVacancies', { more })}</li>}

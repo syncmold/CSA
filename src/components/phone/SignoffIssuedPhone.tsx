@@ -17,6 +17,7 @@ import { PHONE_NUM, PHONE_SUB, PhoneChip, PhoneFoot, PhoneList, PhoneMore, Phone
 import { SignoffPlantHeading } from './SignoffListPhone'
 import { SignoffBar, useSignoffLink, useStartAtTop, type SheetRun } from './SignoffPhoneBar'
 import { SignoffFootLink, SignoffMergeLine, SignoffPickButton, SignoffPickSheet, SignoffStepRow, SignoffStepsCard, SignoffUnitHead, STEP_MISSING } from './SignoffStepsPhone'
+import { useContentText } from '../../hooks/useContentText'
 
 // 簽核設定's issued 年度 on a phone: the same two levels as 下次發出 (mockups 17, 18), for that year's 自評表. The list says
 // which still lack someone; a 自評表 shows its 關卡 as the route does, where only a 稽核主管 or 系統維護員 replaces anyone.
@@ -62,6 +63,7 @@ export function SignoffIssuedPhone({
 }) {
   const { t } = useTranslation('signoffSettings')
   const tAssign = useTranslation('assignment').t
+  const tContent = useContentText()
   const [formId] = useUrlParam(ISSUED_FORM_PARAM)
   const link = useSignoffLink()
   const navigate = useNavigate()
@@ -117,7 +119,7 @@ export function SignoffIssuedPhone({
               key={entry.id}
               onClick={() => void navigate(toForm(entry.id))}
               title={<b style={PHONE_NUM}>{entry.template_code}</b>}
-              sub={entry.template_name}
+              sub={tContent(entry.template_name)}
               trail={<PhoneChip tone={missing > 0 ? 'orange' : 'green'}>{missing > 0 ? tAssign('missing', { count: missing }) : tAssign('allAssigned')}</PhoneChip>}
               testId={`assignment-form-${entry.template_code}`}
             />
@@ -151,6 +153,7 @@ function IssuedForm({
 }) {
   const { t } = useTranslation('signoffSettings')
   const tAssign = useTranslation('assignment').t
+  const tContent = useContentText()
   const { branches, merged } = assignmentLayout(entry.steps)
   const assignIssued = useAssignStep()
   const { holder, withToast, messageApi } = useWriteToast((error) => assignmentWriteError(tAssign, error))
@@ -191,7 +194,7 @@ function IssuedForm({
 
   return (
     <>
-      <SignoffBar title={`${entry.template_code} ${entry.template_name}`} subtitle={subtitle} backTo={backTo} backLabel={t('phone.back')} />
+      <SignoffBar title={`${entry.template_code} ${tContent(entry.template_name)}`} subtitle={subtitle} backTo={backTo} backLabel={t('phone.back')} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="assignment-detail">
         {holder}
         <PhoneNote testId="assignment-hint">{tAssign(canChange ? 'hint' : 'hintReadOnly')}</PhoneNote>
@@ -205,13 +208,13 @@ function IssuedForm({
             key={branch.unit}
             testId={`assign-branch-${branch.unit}`}
             head={
-              <SignoffUnitHead unit={branch.unit}>
+              <SignoffUnitHead unit={tContent(branch.unit)}>
                 <span style={{ color: INK[STATUS_INKS[branch.status]].color }}>{tAssign(`branch.${branch.status}`)}</span>
               </SignoffUnitHead>
             }
           >
             {branch.steps.map((s, i) => (
-              <SignoffStepRow key={s.id} n={i + 1} name={nameInBranch(s)} has={s.signer_emp_id !== null} sub={who(s)} trail={trail(s)} testId="assign-step" />
+              <SignoffStepRow key={s.id} n={i + 1} name={tContent(nameInBranch(s))} has={s.signer_emp_id !== null} sub={who(s)} trail={trail(s)} testId="assign-step" />
             ))}
           </SignoffStepsCard>
         ))}
@@ -225,7 +228,7 @@ function IssuedForm({
                 key={s.id}
                 first={i === 0}
                 n={mergedFrom + i + 1}
-                name={nameInBranch(s)}
+                name={tContent(nameInBranch(s))}
                 has={s.signer_emp_id !== null}
                 sub={who(s)}
                 trail={trail(s)}
@@ -246,7 +249,7 @@ function IssuedForm({
         )}
       </PhoneFoot>
       <SignoffPickSheet
-        target={picking && { name: nameInBranch(picking), current: picking.signer_emp_id ? person(picking.signer_emp_id) : null }}
+        target={picking && { name: tContent(nameInBranch(picking)), current: picking.signer_emp_id ? person(picking.signer_emp_id) : null }}
         factoryCode={factoryCode}
         onClose={() => setPicking(null)}
         onPick={(row, notes) => {

@@ -8,7 +8,7 @@
   "plantFilter": "Plants",
   "allPlants": "All plants",
   "required": "Required",
-  "launched": "Launched:",
+  "launched": "Launched: ",
   "launchedItem": "{{year}} ({{count}} assessments)",
   "noneLaunched": "No year launched yet",
   "hint": "The templates each plant issues this year, by the year's template selection. Only the combinations shown and checked are launched; launched ones are never issued twice.",

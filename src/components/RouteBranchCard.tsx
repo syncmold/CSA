@@ -5,6 +5,7 @@ import type { RouteStepRow } from '../api/approvalRoutes'
 import { type Branch, answerHeir, branchState, canDeleteBranchStep } from '../domain/routes'
 import { INK, LINK_BUTTON, palette, textSize } from '../theme'
 import { InkDot } from './InkDot'
+import { useContentText } from '../hooks/useContentText'
 
 /** A 分流 to fix (還沒設定, 範本沒用到) has a dashed red edge, besides the words in its heading. */
 const CARD_EDGE: Record<ReturnType<typeof branchState>, CSSProperties> = {
@@ -41,6 +42,7 @@ export function RouteBranchCard({
   onDeleteBranch: () => Promise<unknown>
 }) {
   const { t } = useTranslation('flows')
+  const tContent = useContentText()
   const state = branchState(branch)
   const { unit, steps } = branch
   const heirOf = (step: RouteStepRow) => answerHeir(steps, step)
@@ -66,7 +68,7 @@ export function RouteBranchCard({
         </Button>
       )}
       {state === 'unused' && steps.length > 0 && (
-        <Popconfirm title={t('deleteBranchConfirm', { unit: unit.name })} onConfirm={onDeleteBranch}>
+        <Popconfirm title={t('deleteBranchConfirm', { unit: tContent(unit.name) })} onConfirm={onDeleteBranch}>
           <Button danger block data-testid="delete-branch">
             {t('deleteBranch')}
           </Button>
@@ -86,7 +88,7 @@ export function RouteBranchCard({
         gap={8}
         style={{ padding: '8px 12px', background: palette.bg, borderBottom: `1px solid ${palette.border}` }}
       >
-        <span style={{ fontWeight: 600, minWidth: 0 }}>{unit.name}</span>
+        <span style={{ fontWeight: 600, minWidth: 0 }}>{tContent(unit.name)}</span>
         <span style={{ fontSize: textSize(13) }}>{tag}</span>
       </Flex>
       <Flex vertical gap={8} style={{ flex: 1, padding: '4px 12px 10px', fontSize: textSize(13) }}>
@@ -99,7 +101,7 @@ export function RouteBranchCard({
                   {i + 1}
                 </span>
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  {step.name}
+                  {tContent(step.name)}
                   <span style={{ display: 'block', fontSize: textSize(12) }} data-testid="branch-step-signer">
                     {signer(step)}
                   </span>
@@ -111,7 +113,7 @@ export function RouteBranchCard({
                     </Button>
                     {canDeleteBranchStep(steps, step) && (
                       <Popconfirm
-                        title={heirOf(step) ? t('deleteAnswerStepConfirm', { step: step.name, heir: heirOf(step)!.name }) : t('deleteStepConfirm')}
+                        title={heirOf(step) ? t('deleteAnswerStepConfirm', { step: tContent(step.name), heir: tContent(heirOf(step)!.name) }) : t('deleteStepConfirm')}
                         onConfirm={() => onDeleteStep(step, heirOf(step))}
                       >
                         <Button type="link" size="small" danger style={LINK_BUTTON}>

@@ -1,0 +1,214 @@
+{
+  "forms": "Bảng tự đánh giá",
+  "tabs": {
+    "todo": "Chờ chỉ định {{count}}",
+    "all": "Tất cả {{count}}"
+  },
+  "missing": "Thiếu {{count}} bước",
+  "allAssigned": "Đã chỉ định",
+  "open": "Mở bảng tự đánh giá",
+  "hint": "Chọn người là lưu ngay, đồng thời ghi lại vào quy trình phê duyệt để dùng tiếp cho năm sau. Khi một nhánh đã đủ người, nhánh đó bắt đầu. Các bước chưa phê duyệt đều có thể đổi người; câu trả lời đã lưu tạm vẫn giữ trên bảng để người mới điền tiếp.",
+  "hintReadOnly": "Sau khi khởi tạo, chỉ Trưởng bộ phận Kiểm toán nội bộ và người quản trị hệ thống mới đổi người được.",
+  "footnote": "Danh sách gồm những người đã được xếp vào bảng tự đánh giá và quy trình phê duyệt của {{plant}}; với người khác, vui lòng nhập đầy đủ mã nhân viên để OMS xác nhận (đồng nghiệp ở nhà máy khác cũng được). Trưởng bộ phận Kiểm toán nội bộ và Kiểm toán viên nội bộ Đài Bắc ở các bước liên kết do trang Quản lý nhân sự quyết định, không chỉ định tại đây.",
+  "branch": {
+    "unassigned": "Chờ chỉ định",
+    "assigned": "Đã chỉ định",
+    "started": "Đã bắt đầu",
+    "approved": "Đã phê duyệt"
+  },
+  "pick": "Chọn người hoặc nhập đầy đủ mã nhân viên",
+  "signed": "Đã phê duyệt",
+  "reassign": "Đổi người",
+  "vacant": "Bỏ trống",
+  "vacatedFrom": "Trước đây là {{person}}, đã nghỉ việc",
+  "vacancy": "{{template}} {{step}} bỏ trống (trước đây là {{person}}, đã nghỉ việc)",
+  "moreVacancies": "Còn {{more}} bước bỏ trống",
+  "reminder": "{{plant}} năm {{year}} còn {{count}} bảng tự đánh giá chờ chỉ định; đơn vị nào được chỉ định xong mới bắt đầu điền được.",
+  "toAssign": "Đến chỉ định",
+  "errors": {
+    "notListed": "Người này chưa có trong danh sách được cấp quyền CSA nên chưa thể xếp vào bước: vui lòng nhờ người đó điền phiếu đăng ký cấp quyền để người quản trị hệ thống cấp quyền",
+    "stepSigned": "Bước này vừa được phê duyệt, không thể đổi người.",
+    "linkedStep": "Các bước liên kết của Phòng Kiểm toán nội bộ do trang Quản lý nhân sự quyết định, không thể chỉ định tại đây.",
+    "closed": "Bảng tự đánh giá này đã hoàn tất.",
+    "denied": "Chỉ Quản trị viên nhà máy của nhà máy này, Trưởng bộ phận Kiểm toán nội bộ hoặc người quản trị hệ thống mới được chỉ định.",
+    "deniedIssued": "Sau khi khởi tạo, chỉ Trưởng bộ phận Kiểm toán nội bộ và người quản trị hệ thống mới đổi người được.",
+    "signerRequired": "Vui lòng chọn một người phê duyệt."
+  },
+  "sheet": {
+    "download": "Tải xuống bảng chỉ định",
+    "import": "Nhập bảng chỉ định",
+    "review": {
+      "title": "Nhập bảng chỉ định: kết quả kiểm tra",
+      "file": "{{file}} – nhập vào {{plant}} – {{year}}",
+      "fileNext": "{{file}} – nhập vào {{plant}} – lần khởi tạo tiếp theo (năm {{year}})",
+      "foot": "Ô của những người không có trên OMS, đã nghỉ việc, đang nghỉ không lương hoặc đã điều chuyển sẽ không được ghi; khác nhà máy chỉ nhắc nhở, vẫn ghi như bình thường; người chưa được cấp quyền CSA trên OMS được xử lý thế nào, xem cột \"Cách xử lý lần này\" ở bảng trên. Các bước đã phê duyệt và các ô màu xám cũng không được ghi. Sửa xong Excel có thể tải lên lại.",
+      "footNext": "Ô của những người không có trên OMS, đã nghỉ việc, đang nghỉ không lương hoặc đã điều chuyển sẽ không được ghi; khác nhà máy chỉ nhắc nhở, vẫn ghi như bình thường; người chưa được cấp quyền CSA trên OMS được xử lý thế nào, xem cột \"Cách xử lý lần này\" ở bảng trên. Các ô màu xám không được ghi. Dữ liệu được ghi vào quy trình phê duyệt và sao chép vào bảng tự đánh giá khi khởi tạo; sửa xong Excel có thể tải lên lại.",
+      "footStopped": "Không nhập cả tệp; việc chỉ định hiện tại của {{plant}} không có thay đổi nào.",
+      "cancel": "Hủy",
+      "close": "Đóng",
+      "redownload": "Tải xuống lại bảng chỉ định",
+      "confirm": "Xác nhận nhập"
+    },
+    "checks": {
+      "name1": "Tệp của nhà máy nào",
+      "name2": "Định dạng",
+      "name3": "Bảng tự đánh giá",
+      "name3Next": "Quy trình phê duyệt",
+      "name4": "Nhân sự (OMS)",
+      "ok1": "{{plant}} | năm {{year}} (dòng 1 và dữ liệu hệ thống ẩn), trùng với trang này",
+      "ok1Next": "{{plant}} | năm {{year}} (dòng 1 và dữ liệu hệ thống ẩn), là năm khởi tạo tiếp theo của {{plant}}",
+      "ok2": "Các cột giống như khi hệ thống tạo ra và là phiên bản mới nhất",
+      "ok3": "Cả {{count}} dòng đều là bảng tự đánh giá năm {{year}} đã khởi tạo của {{plant}}",
+      "ok3Next": "Cả {{count}} dòng đều là quy trình phê duyệt cho lần khởi tạo tiếp theo của {{plant}}",
+      "ok3NotIssued": "{{count}} dòng là bảng tự đánh giá năm {{year}} đã khởi tạo của {{plant}}; {{later}} bảng chưa khởi tạo, lần này bỏ qua",
+      "ok3NotIssuedNext": "{{count}} dòng là quy trình phê duyệt cho lần khởi tạo tiếp theo của {{plant}}; {{later}} bảng sẽ không khởi tạo cho {{plant}} trong lần tới, lần này bỏ qua",
+      "bad1": "Tệp ghi {{file}}, khác với trang này ({{plant}} | năm {{year}})",
+      "bad1Next": "Tệp ghi {{file}}, khác với lần khởi tạo tiếp theo ({{plant}} | năm {{year}})",
+      "notOurs": "Không tìm thấy nhà máy, năm hoặc dữ liệu hệ thống ở dòng 1",
+      "bad2": "Có {{count}} chỗ khác với khi hệ thống tạo ra",
+      "bad3": "Có {{count}} dòng không phải bảng tự đánh giá năm {{year}} đã khởi tạo của {{plant}}",
+      "bad3Next": "Có {{count}} dòng không phải mẫu tự đánh giá của {{plant}}",
+      "skipped": "Mục trước chưa đạt nên chưa kiểm tra",
+      "asking": "Đang đối chiếu với OMS…",
+      "omsFailed": "Chưa đối chiếu xong với OMS ({{message}}), vui lòng tải lên lại sau",
+      "allMatched": "Cả {{count}} người đều khớp",
+      "noPeople": "Bảng này chưa điền mã nhân viên nào",
+      "someToSee": "{{ok}} người khớp, {{rest}} người cần xem bên dưới",
+      "bulk": "{{count}} / {{total}} người không phải nhân viên của {{plant}}, vượt quá {{percent}}%, cần xác nhận"
+    },
+    "stop": {
+      "notOursTitle": "Đây không phải bảng chỉ định do hệ thống tạo ra",
+      "notOursItem": "Không đọc được tệp, hoặc thiếu nhà máy, năm và dữ liệu hệ thống ẩn ở dòng 1 (chỉ nhận tệp .xlsx do hệ thống tạo ra)",
+      "notOursFix": "Không nhập cả tệp. Vui lòng nhấn \"Tải xuống bảng chỉ định\", điền mã nhân viên vào tệp do hệ thống tạo ra rồi tải lên lại.",
+      "otherPlantTitle": "Đây là bảng chỉ định của {{file}}, không phải của {{plant}}",
+      "otherYearTitle": "Đây là bảng chỉ định năm {{file}}, không phải năm {{year}}",
+      "otherYearTitleNext": "Đây là bảng chỉ định năm {{file}}, lần khởi tạo tiếp theo là năm {{year}}",
+      "fileBoth": "Dòng 1 của tệp và dữ liệu hệ thống: {{claim}}",
+      "fileRow1": "Dòng 1 của tệp: {{claim}}",
+      "fileSystem": "Dữ liệu hệ thống: {{claim}}",
+      "importingTo": "Bạn đang nhập vào: {{plant}} | năm {{year}}",
+      "importingToNext": "Bạn đang nhập vào: {{plant}} | lần khởi tạo tiếp theo (năm {{year}})",
+      "otherFix": "Không nhập cả tệp. Vui lòng nhập tệp này tại đúng nhà máy và năm của tệp; bảng chỉ định của {{plant}} năm {{year}} là tệp do {{plant}} gửi lại.",
+      "formatTitle": "Định dạng của tệp này khác với khi hệ thống tạo ra",
+      "missing": "Thiếu một cột: {{column}}",
+      "unknown": "Có thêm cột không nhận dạng được: \"{{column}}\"",
+      "unnamed": "Cột {{column}} không có tiêu đề nhưng lại có điền mã nhân viên",
+      "expired": "Đơn vị tự đánh giá của {{codes}} đã khác so với khi tạo tệp này ({{date}}), tệp này đã hết hiệu lực",
+      "formatFix": "Không nhập cả tệp. Vui lòng nhấn \"Tải xuống lại bảng chỉ định\", điền mã nhân viên vào tệp mới rồi tải lên lại. Đổi thứ tự cột hoặc dòng thì không bị chặn.",
+      "row": "Dòng {{row}}: {{label}}",
+      "rowNoCode": "Dòng {{row}}: có điền mã nhân viên nhưng không có mã bảng tự đánh giá",
+      "rowRepeated": "Dòng {{row}}: {{label}} (trùng với dòng {{first}})",
+      "rowsFix": "Không nhập cả tệp. Vui lòng xóa các dòng này, hoặc tải xuống lại rồi điền lại."
+    },
+    "notIssued": {
+      "title": "{{count}} bảng tự đánh giá này chưa khởi tạo, lần này bỏ qua",
+      "titleNext": "{{count}} bảng tự đánh giá này sẽ không khởi tạo cho {{plant}} trong lần tới, lần này bỏ qua",
+      "text": "Lần này không ghi các dòng này, các dòng khác vẫn nhập như bình thường. Sau khi khởi tạo (hoặc khởi tạo bổ sung) các bảng này, nhập lại cùng tệp này một lần nữa là sẽ ghi; các ô đã ghi trước đó không thay đổi.",
+      "textNext": "Lần khởi tạo tiếp theo của nhà máy này không chọn các mẫu tự đánh giá này nên không có quy trình phê duyệt để ghi. Lần này không ghi các dòng này, các dòng khác vẫn nhập như bình thường."
+    },
+    "bulk": {
+      "title": "Phần lớn người trong bảng này không phải nhân viên của {{plant}}, có thể đã dán nhầm danh sách của nhà máy khác",
+      "text": "Trong {{total}} người có {{count}} người ({{percent}}%) có mã nhân viên trên OMS nhưng không phải nhân viên của {{plant}}. Một vài người có thể là hỗ trợ liên nhà máy, nhưng nhiều như vậy thì giống như đã dán danh sách của nhà máy khác vào.",
+      "confirm": "Tôi xác nhận đây là danh sách của {{plant}} (cán bộ quản lý hỗ trợ liên nhà máy)"
+    },
+    "people": {
+      "title": "Đối chiếu OMS: từng mã nhân viên + {{plant}}, OMS có tra cứu được không",
+      "note": "Bảng này dùng {{count}} người, mỗi người chỉ đối chiếu một lần. Hệ thống CSA tra cứu trên OMS, màn hình chỉ hiện kết quả đối chiếu, không hiện thông tin cá nhân.",
+      "filter": "Lọc theo kết quả đối chiếu",
+      "all": "Tất cả",
+      "empId": "Mã nhân viên",
+      "used": "Số ô sử dụng",
+      "oms": "Đối chiếu OMS (mã nhân viên + {{plant}})",
+      "action": "Cách xử lý lần này",
+      "cells": "{{count}} ô",
+      "rest": "{{count}} người còn lại",
+      "says": {
+        "matched": "Mã nhân viên + {{plant}} có trên OMS, đang làm việc",
+        "not_found": "Không tìm thấy mã nhân viên này trên OMS",
+        "other_plant": "Mã nhân viên có trên OMS, đang làm việc, nhưng không phải nhân viên của {{plant}} (cũng không phải biệt phái hoặc kiêm nhiệm quản lý {{plant}})",
+        "departed": "OMS ghi nhận đã nghỉ việc",
+        "on_leave": "OMS ghi nhận đang nghỉ không lương",
+        "transferred": "OMS ghi nhận đây là mã nhân viên cũ trước khi điều chuyển",
+        "no_csa": "Chưa được cấp quyền CSA trên OMS (trang phân quyền chưa chọn CSA, hoặc không có tài khoản đang hoạt động)",
+        "not_listed": "Chưa có trong danh sách được cấp quyền CSA (chưa đăng ký quyền CSA)"
+      },
+      "does": {
+        "matched": "Chỉ định như bình thường",
+        "not_found": "Không nhập các ô này. Vui lòng kiểm tra lại mã nhân viên, hoặc nhờ bộ phận nhân sự của {{plant}} bổ sung dữ liệu trên OMS",
+        "other_plant": "Chỉ định như bình thường. Nếu là hỗ trợ liên nhà máy thì không cần xử lý; nếu điền sai, hãy sửa Excel rồi tải lên lại",
+        "departed": "Không nhập các ô này, vui lòng đổi người khác",
+        "on_leave": "Không nhập các ô này, vui lòng đổi người khác",
+        "transferred": "Không nhập các ô này, vui lòng dùng mã nhân viên mới",
+        "no_csa": "Chỉ định như bình thường (chỉ nhắc nhở cho đến khi OMS cấp quyền cho tất cả). Vui lòng nhờ quản trị viên OMS chọn CSA trên trang phân quyền, nếu không người này sẽ không đăng nhập để phê duyệt được",
+        "no_csaRequired": "Không nhập các ô này. Vui lòng nhờ quản trị viên OMS chọn CSA trên trang phân quyền rồi nhập lại",
+        "not_listed": "Không nhập các ô này. Vui lòng nhờ người đó điền phiếu đăng ký cấp quyền; sau khi người quản trị hệ thống cấp quyền thì nhập lại"
+      }
+    },
+    "status": {
+      "matched": "Khớp",
+      "not_found": "Không có trên OMS",
+      "other_plant": "Khác nhà máy",
+      "departed": "Đã nghỉ việc",
+      "on_leave": "Nghỉ không lương",
+      "transferred": "Điều chuyển",
+      "no_csa": "Chưa cấp quyền CSA",
+      "not_listed": "Chưa có trong danh sách"
+    },
+    "done": {
+      "written": "Đã nhập {{file}}, ghi {{count}} ô.",
+      "left": "{{gone}} người không có trên OMS, {{left}} người đã nghỉ việc; các ô của họ không được nhập.",
+      "otherPlant": "{{count}} người không phải nhân viên của {{plant}}, đã chỉ định như bình thường; vui lòng xác nhận đây là hỗ trợ liên nhà máy.",
+      "otherPlantConfirmed": "{{count}} người không phải nhân viên của {{plant}}, đã chỉ định như bình thường (đã đánh dấu xác nhận).",
+      "skipped": "{{count}} ô có bước vừa được phê duyệt nên không đổi người.",
+      "notIssued": "{{count}} bảng tự đánh giá chưa khởi tạo được bỏ qua lần này; sau khi khởi tạo hãy nhập lại.",
+      "notIssuedNext": "{{count}} bảng tự đánh giá sẽ không khởi tạo cho {{plant}} trong lần tới được bỏ qua lần này.",
+      "noCsa": "{{count}} người chưa được cấp quyền CSA trên OMS, đã chỉ định như bình thường; vui lòng nhờ quản trị viên OMS chọn CSA.",
+      "noCsaRequired": "{{count}} người chưa được cấp quyền CSA trên OMS; các ô của họ không được nhập.",
+      "notListed": "{{count}} người chưa có trong danh sách được cấp quyền CSA; các ô của họ không được nhập, vui lòng nhập lại sau khi người quản trị hệ thống cấp quyền.",
+      "onLeave": "{{count}} người đang nghỉ không lương; các ô của họ không được nhập.",
+      "transferred": "{{count}} người dùng mã nhân viên cũ trước khi điều chuyển; các ô của họ không được nhập, vui lòng dùng mã nhân viên mới."
+    },
+    "omsErrors": {
+      "not_signed_in": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại",
+      "not_allowed": "Bạn không có quyền chỉ định cho nhà máy này",
+      "oms_match_failed": "OMS không phản hồi",
+      "other": "Dịch vụ đối chiếu không phản hồi: {{code}}",
+      "oms_not_configured": "Môi trường này chưa cài khóa kênh kết nối OMS, vui lòng liên hệ người quản trị hệ thống",
+      "oms_rate_limited": "Đã hết hạn mức tra cứu OMS trong ngày, vui lòng nhập lại vào ngày mai",
+      "oms_key_rejected": "OMS không chấp nhận khóa kênh kết nối của môi trường này (có thể đã được thay mới hoặc bị hủy), vui lòng liên hệ người quản trị hệ thống"
+    }
+  },
+  "picker": {
+    "typeAll": "Không có người phù hợp trong danh sách. Để tìm người khác, vui lòng nhập đầy đủ mã nhân viên (không tìm trên OMS được bằng họ tên hoặc một phần mã nhân viên)",
+    "nobodyYet": "Các bảng của nhà máy này chưa xếp người nào, vui lòng nhập đầy đủ mã nhân viên",
+    "refused": {
+      "not_found": "Không tìm thấy {{empId}} trên OMS, không thể chỉ định",
+      "departed": "OMS ghi nhận {{empId}} đã nghỉ việc, không thể chỉ định",
+      "on_leave": "OMS ghi nhận {{empId}} đang nghỉ không lương, không thể chỉ định",
+      "transferred": "{{empId}} là mã nhân viên cũ trước khi điều chuyển, vui lòng dùng mã nhân viên mới",
+      "no_csa": "Trang phân quyền OMS chưa chọn CSA cho {{empId}} nên không thể chỉ định; vui lòng nhờ quản trị viên OMS cấp quyền",
+      "not_listed": "{{empId}} chưa có trong danh sách được cấp quyền CSA nên không thể chỉ định: vui lòng nhờ người đó điền phiếu đăng ký cấp quyền để người quản trị hệ thống cấp quyền"
+    },
+    "errors": {
+      "not_signed_in": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại",
+      "not_allowed": "Bạn không có quyền tra cứu người bằng mã nhân viên",
+      "oms_not_configured": "Môi trường này chưa cài khóa kênh kết nối OMS, vui lòng liên hệ người quản trị hệ thống",
+      "oms_key_rejected": "OMS không chấp nhận khóa kênh kết nối của môi trường này, vui lòng liên hệ người quản trị hệ thống",
+      "oms_rate_limited": "Đã hết hạn mức tra cứu OMS trong ngày; người ngoài danh sách vui lòng chỉ định vào ngày mai",
+      "oms_match_failed": "OMS không phản hồi; người ngoài danh sách vui lòng thử lại sau",
+      "lookup_failed": "Dịch vụ tra cứu của CSA gặp lỗi, vui lòng thử lại sau",
+      "other": "Dịch vụ tra cứu không phản hồi: {{code}}"
+    },
+    "listFailed": "Không đọc được những người đã xếp của nhà máy này, vui lòng tải lại trang; cũng có thể nhập trực tiếp đầy đủ mã nhân viên",
+    "option": {
+      "no_csa": "　(chưa được cấp quyền CSA trên OMS)",
+      "other_plant": "　(nhà máy theo dữ liệu gốc: {{plant}}, không phải nhà máy này)"
+    },
+    "assigned": {
+      "no_csa": "Đã chỉ định {{person}}, nhưng trang phân quyền OMS chưa chọn CSA nên người này không đăng nhập để phê duyệt được; vui lòng nhờ quản trị viên OMS cấp quyền",
+      "other_plant": "Đã chỉ định {{person}}. Lưu ý: OMS ghi nhận người này không thuộc {{plant}} (nhà máy theo dữ liệu gốc: {{home}}); nếu là hỗ trợ liên nhà máy thì không cần xử lý",
+      "unchecked": "Đã chỉ định {{person}}, nhưng OMS không phản hồi nên lần này chưa xác nhận được người này còn đang làm việc hay không"
+    }
+  },
+  "reminderRoutes": "{{plant}} còn {{count}} quy trình phê duyệt chưa chỉ định đủ người phê duyệt; chỉ định xong mới khởi tạo được bảng tự đánh giá."
+}

@@ -6,6 +6,7 @@ import { bringInToStep } from '../domain/people'
 import { routeWriteError, signerLabel } from '../domain/routes'
 import { useEmployees, usePersonLookup } from '../hooks/useEmployeeSearch'
 import { FormModal } from './TemplateEditModals'
+import { useContentText } from '../hooks/useContentText'
 
 const GROUPS: StepGroup[] = ['plant', 'audit_review']
 
@@ -82,6 +83,7 @@ export function RouteStepModal({
 function StepFields({ adding, steps, fixedLink }: { adding: boolean; steps: readonly RouteStepRow[]; fixedLink: RouteLink | null }) {
   const { t } = useTranslation('flows')
   const form = Form.useFormInstance<StepValues>()
+  const tContent = useContentText()
   const group = Form.useWatch('step_group', form)
   const link = Form.useWatch('link', form)
   const required = [{ required: true, message: t('required') }]
@@ -149,7 +151,7 @@ function StepFields({ adding, steps, fixedLink }: { adding: boolean; steps: read
           <Select
             options={[
               { value: AT_END, label: t('atEnd') },
-              ...steps.map((s, i) => ({ value: s.position, label: t('beforeStep', { position: i + 1, name: s.name }) })),
+              ...steps.map((s, i) => ({ value: s.position, label: t('beforeStep', { position: i + 1, name: tContent(s.name) }) })),
             ]}
             style={{ width: 360 }}
             data-testid="step-position"

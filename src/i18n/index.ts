@@ -45,8 +45,13 @@ import viRecords from '../locales/vi/records.json'
 import viTracking from '../locales/vi/tracking.json'
 import viPdf from '../locales/vi/pdf.json'
 import viAccess from '../locales/vi/access.json'
-// 後台頁面只有自評範本管理有越南文、泰文（Q186：稽核者在那裡看、改譯文）；其他後台頁只有選單上的名稱與標籤有（menu）。
+// 後台頁面只有自評範本管理（Q186：稽核者在那裡看、改譯文）、簽核設定（含它用到的指派、流程編輯字串）與自評表發起有越南文、泰文；
+// 其他後台頁只有選單上的名稱與標籤有（menu）。
 import viTplmgmt from '../locales/vi/tplmgmt.json'
+import viSignoffSettings from '../locales/vi/signoffSettings.json'
+import viAssignment from '../locales/vi/assignment.json'
+import viFlows from '../locales/vi/flows.json'
+import viLaunch from '../locales/vi/launch.json'
 import viMenu from '../locales/vi/menu.json'
 // 泰文：泰國兩廠（TH、陸合 LT）同仁看得到的頁面，範圍同越南文。
 import thCommon from '../locales/th/common.json'
@@ -58,6 +63,10 @@ import thTracking from '../locales/th/tracking.json'
 import thPdf from '../locales/th/pdf.json'
 import thAccess from '../locales/th/access.json'
 import thTplmgmt from '../locales/th/tplmgmt.json'
+import thSignoffSettings from '../locales/th/signoffSettings.json'
+import thAssignment from '../locales/th/assignment.json'
+import thFlows from '../locales/th/flows.json'
+import thLaunch from '../locales/th/launch.json'
 import thMenu from '../locales/th/menu.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
@@ -125,10 +134,14 @@ i18n.addResourceBundle('th', 'signoff', thSignoff)
 // 流程編輯器 (#11) 的介面文字
 i18n.addResourceBundle('zh-TW', 'flows', zhTWFlows)
 i18n.addResourceBundle('en', 'flows', enFlows)
+i18n.addResourceBundle('vi', 'flows', viFlows)
+i18n.addResourceBundle('th', 'flows', thFlows)
 
 // 年度發起 (#12) 的介面文字（含導覽列連結）
 i18n.addResourceBundle('zh-TW', 'launch', zhTWLaunch)
 i18n.addResourceBundle('en', 'launch', enLaunch)
+i18n.addResourceBundle('vi', 'launch', viLaunch)
+i18n.addResourceBundle('th', 'launch', thLaunch)
 
 // 匯出 PDF (#7) 的介面文字；PDF 本身是繁中正本 (Q20)，不隨介面語言
 i18n.addResourceBundle('zh-TW', 'pdf', zhTWPdf)
@@ -164,6 +177,8 @@ i18n.addResourceBundle('th', 'records', thRecords)
 // 分派填寫人 (#101)
 i18n.addResourceBundle('zh-TW', 'assignment', zhTWAssignment)
 i18n.addResourceBundle('en', 'assignment', enAssignment)
+i18n.addResourceBundle('vi', 'assignment', viAssignment)
+i18n.addResourceBundle('th', 'assignment', thAssignment)
 
 // 自評範本管理 (Q154, Q158)；越南文、泰文整頁都有（Q186）
 i18n.addResourceBundle('zh-TW', 'tplmgmt', zhTWTplmgmt)
@@ -171,9 +186,11 @@ i18n.addResourceBundle('en', 'tplmgmt', enTplmgmt)
 i18n.addResourceBundle('vi', 'tplmgmt', viTplmgmt)
 i18n.addResourceBundle('th', 'tplmgmt', thTplmgmt)
 
-// 簽核設定（簽核流程管理＋指派簽核人合併頁，Q159；Q164 起取代那兩頁）
+// 簽核設定（簽核流程管理＋指派簽核人合併頁，Q159；Q164 起取代那兩頁）；越南文、泰文跟著介面語言切換
 i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)
 i18n.addResourceBundle('en', 'signoffSettings', enSignoffSettings)
+i18n.addResourceBundle('vi', 'signoffSettings', viSignoffSettings)
+i18n.addResourceBundle('th', 'signoffSettings', thSignoffSettings)
 i18n.addResourceBundle('zh-TW', 'summary', zhTWSummary)
 i18n.addResourceBundle('en', 'summary', enSummary)
 

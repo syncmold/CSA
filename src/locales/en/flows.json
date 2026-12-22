@@ -89,5 +89,6 @@
     "other": "The lookup service did not answer: {{code}}",
     "too_many": "Too many IDs at once",
     "lookup_failed": "CSA’s lookup service failed; try again in a moment"
-  }
+  },
+  "listSep": ", "
 }

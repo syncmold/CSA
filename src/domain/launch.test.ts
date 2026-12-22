@@ -229,6 +229,9 @@ describe('launchRefusal', () => {
     expect(
       launchRefusal(t, 2027, { ok: false, error: 'missing_route', missing: [candidate('A', 'FQ', 'no_route'), candidate('01.1', 'FQ', 'not_ready')] }),
     ).toBe('launch:refused.missingRoute(A A 範本 × FQ FQ 廠launch:listSeparator01.1 01.1 範本 × FQ FQ 廠)')
+    expect(launchRefusal(t, 2027, { ok: false, error: 'missing_route', missing: [candidate('A', 'FQ', 'no_route')] }, (text) => `vi:${text}`)).toBe(
+      'launch:refused.missingRoute(A vi:A 範本 × FQ FQ 廠)',
+    )
   })
 
   it('counts who on the routes has left; the page lists them, each with where to replace them (Q147 (4))', () => {
@@ -244,6 +247,8 @@ describe('launchRefusal', () => {
       'launch:departedItem(FQ-02|KH-HW 高雄|廠區經理人|FQ9001)',
       'launch:departedLinkedItem(FQ-02|KH-HW 高雄|台北稽核人員|王（SS1）)',
     ])
+    // 越南文、泰文介面：單位與關卡名稱換成譯文
+    expect(departedLabel(t, departed[0]!, (text) => `vi:${text}`)).toBe('launch:departedItem(FQ-02|KH-HW 高雄|vi:財務部・vi:部門主管|許文彬（FQ1021）)')
     // 指派 on that 題庫's route, on 下次發出; a 連動關卡 follows 人員管理.
     expect(departed.map(departedFix)).toEqual([
       { to: '/admin/signoff-settings?plant=KH-HW&template=t', label: 'toAssignReplace' },

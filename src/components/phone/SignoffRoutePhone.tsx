@@ -15,6 +15,7 @@ import type { RouteDialog } from '../signoff/RoutePanel'
 import { PHONE_BUTTON, PHONE_BUTTON_SMALL, PHONE_SUB, PhoneFoot, PhoneNote, PhoneSection } from './kit'
 import { menuLabel, SignoffBar, useStartAtTop, type SignoffMenu } from './SignoffPhoneBar'
 import { SignoffFootLink, SignoffMergeLine, SignoffPickButton, SignoffPickSheet, SignoffStepRow, SignoffStepsCard, SignoffUnitHead, STEP_MISSING } from './SignoffStepsPhone'
+import { useContentText } from '../../hooks/useContentText'
 
 // 簽核設定's second level on a phone (mockup 18): one 自評範本's route from top to bottom, the 分流 a card per 單位, the 匯流,
 // then the 關卡 after it; 選人／換人 on each, the 稽核室's 連動關卡 locked. What it writes is the route panel's (RoutePanel),
@@ -41,11 +42,12 @@ export function SignoffRouteFrame({
   children: ReactNode
 }) {
   const { t } = useTranslation('signoffSettings')
+  const tContent = useContentText()
   useStartAtTop()
   return (
     <>
       <SignoffBar
-        title={`${row.template.code} ${row.template.name}`}
+        title={`${row.template.code} ${tContent(row.template.name)}`}
         subtitle={t('phone.routeSubtitle', { plant: plantText(plant) })}
         backTo={nav.backTo}
         backLabel={t('phone.back')}
@@ -122,6 +124,7 @@ export function SignoffRoutePhone({
 }) {
   const { t } = useTranslation('signoffSettings')
   const tFlows = useTranslation('flows').t
+  const tContent = useContentText()
   const { modal } = App.useApp()
   const [picking, setPicking] = useState<RouteStepRow | null>(null)
   const structureOpen = editing && canEdit
@@ -187,7 +190,7 @@ export function SignoffRoutePhone({
               danger: true,
               label: menuLabel('step-delete', tFlows('delete')),
               onClick: () =>
-                confirmDelete(heir ? tFlows('deleteAnswerStepConfirm', { step: s.name, heir: heir.name }) : tFlows('deleteStepConfirm'), () => writes.deleteBranchStep(s, heir)),
+                confirmDelete(heir ? tFlows('deleteAnswerStepConfirm', { step: tContent(s.name), heir: tContent(heir.name) }) : tFlows('deleteStepConfirm'), () => writes.deleteBranchStep(s, heir)),
             },
           ]
         : []),
@@ -209,7 +212,7 @@ export function SignoffRoutePhone({
   ]
 
   const trail = (s: RouteStepRow, items: SignoffMenu): ReactNode => {
-    if (structureOpen) return stepMenu(s.name, items)
+    if (structureOpen) return stepMenu(tContent(s.name), items)
     if (follows(s)) return <LockOutlined role="img" aria-label={tFlows('linkedActionTip')} style={{ flex: 'none', color: palette.dashed, fontSize: textSize(16) }} />
     return mayPick(s) && <SignoffPickButton has={s.signer_emp_id !== null} onClick={() => setPicking(s)} />
   }
@@ -252,7 +255,7 @@ export function SignoffRoutePhone({
                   testId={`branch-${unit.name}`}
                   edge={state === 'set' ? undefined : { borderStyle: 'dashed', borderColor: INK.red.color }}
                   head={
-                    <SignoffUnitHead unit={unit.name}>
+                    <SignoffUnitHead unit={tContent(unit.name)}>
                       {state === 'set' ? (
                         tFlows('stepCount', { count: steps.length })
                       ) : (
@@ -279,7 +282,7 @@ export function SignoffRoutePhone({
                             danger
                             block
                             style={PHONE_BUTTON}
-                            onClick={() => confirmDelete(tFlows('deleteBranchConfirm', { unit: unit.name }), () => writes.deleteBranch(unit.id))}
+                            onClick={() => confirmDelete(tFlows('deleteBranchConfirm', { unit: tContent(unit.name) }), () => writes.deleteBranch(unit.id))}
                             data-testid="delete-branch"
                           >
                             {tFlows('deleteBranch')}
@@ -290,7 +293,7 @@ export function SignoffRoutePhone({
                   }
                 >
                   {steps.map((s, i) => (
-                    <SignoffStepRow key={s.id} n={i + 1} name={s.name} has={s.signer_emp_id !== null} sub={who(s)} trail={trail(s, branchStepMenu(branch, s))} testId="branch-step" />
+                    <SignoffStepRow key={s.id} n={i + 1} name={tContent(s.name)} has={s.signer_emp_id !== null} sub={who(s)} trail={trail(s, branchStepMenu(branch, s))} testId="branch-step" />
                   ))}
                 </SignoffStepsCard>
               )
@@ -312,7 +315,7 @@ export function SignoffRoutePhone({
                 key={s.id}
                 first={i === 0}
                 n={mergedFrom + i + 1}
-                name={s.name}
+                name={tContent(s.name)}
                 has={s.signer_emp_id !== null}
                 sub={who(s)}
                 trail={trail(s, mergedStepMenu(s, i))}
@@ -324,7 +327,7 @@ export function SignoffRoutePhone({
         </>
       )}
       <SignoffPickSheet
-        target={picking && { name: picking.name, current: picking.signer_emp_id ? person(picking.signer_emp_id) : null }}
+        target={picking && { name: tContent(picking.name), current: picking.signer_emp_id ? person(picking.signer_emp_id) : null }}
         factoryCode={plant.factory_code}
         onClose={() => setPicking(null)}
         onPick={(picked, notes) => {
@@ -339,6 +342,7 @@ export function SignoffRoutePhone({
 function RouteStatus({ row, plant, check, canPick, canEdit }: { row: SettingsRow; plant: Plant; check: LaunchCheck | undefined; canPick: boolean; canEdit: boolean }) {
   const { t } = useTranslation('signoffSettings')
   const tFlows = useTranslation('flows').t
+  const tContent = useContentText()
   if (!check) return null
   if (row.state.kind === 'ready') {
     return (
@@ -360,7 +364,7 @@ function RouteStatus({ row, plant, check, canPick, canEdit }: { row: SettingsRow
     <PhoneNote tone="red" icon={<ExclamationCircleOutlined />} testId="signoff-route-line">
       <b style={{ display: 'block' }}>{t('line.broken')}</b>
       <ul style={{ margin: '2px 0 0', paddingInlineStart: 18 }} data-testid="signoff-problems">
-        {launchProblems(tFlows, { ...check, unassigned_steps: [] }).map((p) => (
+        {launchProblems(tFlows, { ...check, unassigned_steps: [] }, tContent).map((p) => (
           <li key={p}>{p}</li>
         ))}
       </ul>

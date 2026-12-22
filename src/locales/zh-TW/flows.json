@@ -115,5 +115,6 @@
     "other": "查詢服務沒有回應：{{code}}",
     "too_many": "一次查的工號太多",
     "lookup_failed": "CSA 的查詢服務出錯，請稍後再試"
-  }
+  },
+  "listSep": "、"
 }

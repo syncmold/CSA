@@ -208,7 +208,7 @@ describe('stepAfter', () => {
 
 describe('stepLabel', () => {
   it('names a 分流 關卡 by its unit, then its name within the 分流, and one after the 匯流 by its name (#99)', () => {
-    expect(branched(Array<StepState>(8).fill('pending')).map(stepLabel)).toEqual([
+    expect(branched(Array<StepState>(8).fill('pending')).map((s) => stepLabel(s))).toEqual([
       '資材單位・自行檢查人員', '品保單位・自行檢查人員', '資材單位・部門主管', '品保單位・課長', '品保單位・部門主管', '廠區經理人', '子公司擔當稽核', '稽核主管',
     ])
   })

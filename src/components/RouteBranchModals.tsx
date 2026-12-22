@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { RouteStepRow, StepInput } from '../api/approvalRoutes'
 import { branchInsertOptions, defaultBranchInsertOption, routeWriteError } from '../domain/routes'
 import { FormModal } from './TemplateEditModals'
+import { useContentText } from '../hooks/useContentText'
 
 type BranchStepValues = { name: string; after: number }
 
@@ -30,6 +31,7 @@ export function BranchStepModal({
   onClose: () => void
 }) {
   const { t } = useTranslation('flows')
+  const tContent = useContentText()
   const options = branchInsertOptions(branch, stepCount)
   const requiredText = [{ required: true, whitespace: true, message: t('required') }]
 
@@ -59,7 +61,7 @@ export function BranchStepModal({
       {!step && (
         <Form.Item name="after" label={t('placeAfter')}>
           <Select
-            options={options.map((o, i) => ({ value: i, label: t('afterStep', { name: o.after.name }) }))}
+            options={options.map((o, i) => ({ value: i, label: t('afterStep', { name: tContent(o.after.name) }) }))}
             style={{ width: 360 }}
             data-testid="step-after"
           />

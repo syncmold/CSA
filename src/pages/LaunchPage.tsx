@@ -48,6 +48,7 @@ import { usePlants } from '../hooks/usePlants'
 import { useYearChoice } from '../hooks/useYearChoice'
 import { NO_WRAP } from '../components/tableColumns'
 import { CARD_BODY_STYLE, type Ink, LIST_CARD_STYLE, palette, textSize } from '../theme'
+import { useContentText } from '../hooks/useContentText'
 
 /** Words that explain rather than say: the hint, the kept 截止日's note, the launched years, the count, what a route lacks. */
 const MUTED: CSSProperties = { color: palette.textTertiary, fontSize: textSize(13) }
@@ -92,6 +93,7 @@ const WORDING = {
 export function LaunchPage() {
   // common too: writeErrorMessage falls back to the shared templates.errors.generic message.
   const { t } = useTranslation(['launch', 'common'])
+  const tContent = useContentText()
   const cycles = useLaunchedCycles()
   const launch = useLaunchCycle()
   // For tidiness only: the 已發起 counts are RLS-filtered, so for anyone else they would be wrong.
@@ -168,7 +170,7 @@ export function LaunchPage() {
                     year, count: result.assessments, scope: issuedPerPlant, due: result.due_date,
                   }),
                 }
-              : { type: 'error', year, text: launchRefusal(t, year, result), ...(result.error === 'departed_signers' ? { departed: result.departed } : {}) },
+              : { type: 'error', year, text: launchRefusal(t, year, result, tContent), ...(result.error === 'departed_signers' ? { departed: result.departed } : {}) },
           )
         } catch (error) {
           setOutcome({ type: 'error', year, text: writeErrorMessage(t, error, { '42501': 'launch:forbidden' }) })
@@ -197,7 +199,7 @@ export function LaunchPage() {
     setOutcome(null)
   }
   const plantChoices = plantOptions(rows, plantOrder).map((p) => ({ value: p.plant_id, label: plantLabel(p) }))
-  const templateChoices = templateOptions(rows).map((o) => ({ value: o.template_id, label: t('templateLabel', { code: o.template_code, name: o.template_name }) }))
+  const templateChoices = templateOptions(rows).map((o) => ({ value: o.template_id, label: t('templateLabel', { code: o.template_code, name: tContent(o.template_name) }) }))
   const launchedYears = cycles.data?.length
     ? t('launched') + cycles.data.map((c) => t('launchedItem', { year: c.year, count: c.assessments })).join(t('listSeparator'))
     : t('noneLaunched')
@@ -231,7 +233,7 @@ export function LaunchPage() {
     const filtered = plants.length > 0 || templates.length > 0
     const rowState = (c: LaunchCandidate): LaunchRowState => {
       if (isLaunched(c, year)) return { kind: 'launched' }
-      const detail = problemDetail(t, c)
+      const detail = problemDetail(t, c, tContent)
       if (!detail) return { kind: 'ready' }
       const links = [{ to: detail.view.to(c), label: t(`phone.fix.${detail.view.fix}`) }]
       if (detail.alsoAssign) links.push({ to: PROBLEM_VIEW.unassigned.to(c), label: t('phone.fix.toAssign') })
@@ -467,10 +469,10 @@ export function LaunchPage() {
                   render: (_, c) =>
                     c.template_id === null ? (
                       // No 自評範本 chosen yet: the row is its 評估類別.
-                      <span style={MUTED} data-testid="candidate-category">{categoryLabel(t, c)}</span>
+                      <span style={MUTED} data-testid="candidate-category">{categoryLabel(t, c, tContent)}</span>
                     ) : (
                       <>
-                        {t('templateLabel', { code: c.template_code, name: c.template_name })}
+                        {t('templateLabel', { code: c.template_code, name: tContent(c.template_name ?? '') })}
                         {c.version_no !== null && <span style={{ ...MUTED, marginInlineStart: 8 }} data-testid="candidate-version">{t('versionNo', { no: c.version_no })}</span>}
                       </>
                     ),
@@ -519,13 +521,14 @@ export function LaunchPage() {
 /** Who on the routes has left (Q147 (4)), each with where to replace them: 分派填寫人, or 權限管理 for a 連動關卡. */
 function DepartedList({ departed }: { departed: DepartedSigner[] }) {
   const { t } = useTranslation('launch')
+  const tContent = useContentText()
   return (
     <ul style={{ margin: 0, paddingInlineStart: 18 }} data-testid="launch-departed">
       {departed.map((d) => {
         const fix = departedFix(d)
         return (
           <li key={`${d.step_id}:${d.emp_id}`}>
-            {departedLabel(t, d)}
+            {departedLabel(t, d, tContent)}
             <Link to={fix.to} style={{ marginInlineStart: 12 }}>
               {t(fix.label)} →
             </Link>
@@ -555,7 +558,7 @@ const PROBLEM_VIEW = {
  * What stands in a combination's way, for the desktop cell and the phone row alike: which problem, how it is shown, and
  * what else the route lacks. null when it can be launched.
  */
-function problemDetail(t: TFunction, candidate: LaunchCandidate) {
+function problemDetail(t: TFunction, candidate: LaunchCandidate, content: (text: string) => string) {
   const problem = candidateProblem(candidate)
   if (problem === null) return null
   // A route with other faults besides 關卡 nobody is 分派 to: fixed in the 流程編輯器, and 分派 too.
@@ -563,7 +566,7 @@ function problemDetail(t: TFunction, candidate: LaunchCandidate) {
   // 還沒分派 is said by its tag and link alone, without naming each 關卡; the route's other faults are still spelled out.
   // A row without a 自評範本 or a 生效 version has nothing a route could be checked against yet.
   const routeFaults = canPick(candidate) && candidate.launch_check && !candidate.launch_check.ready
-    ? launchProblems(t, { ...candidate.launch_check, unassigned_steps: [] })
+    ? launchProblems(t, { ...candidate.launch_check, unassigned_steps: [] }, content)
     : []
   return { problem, view: PROBLEM_VIEW[problem], alsoAssign, routeFaults }
 }
@@ -571,6 +574,7 @@ function problemDetail(t: TFunction, candidate: LaunchCandidate) {
 /** Whether the combination was launched this year or its route can be launched; if neither, why and where to fix it. */
 function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launched: boolean }) {
   const { t } = useTranslation('launch')
+  const tContent = useContentText()
   if (launched) {
     return (
       <span data-testid="candidate-launched">
@@ -578,7 +582,7 @@ function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launch
       </span>
     )
   }
-  const detail = problemDetail(t, candidate)
+  const detail = problemDetail(t, candidate, tContent)
   if (detail === null) {
     return (
       <Flex gap={16} align="center" wrap data-testid="candidate-ready">
