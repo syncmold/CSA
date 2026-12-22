@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { LaunchCandidate } from '../../src/api/launch'
 import {
-  admin, insertRow, listPeople, loginAs, makeTplRoute, makeTplTemplate, noUnitId, ok, promoteToAuditAdmin, requirePostgrest, tplCategoryId as category, unlistPeople, withCoordinators,
+  admin, directDb, insertRow, listPeople, loginAs, makeTplRoute, makeTplTemplate, noUnitId, ok, promoteToAuditAdmin, requirePostgrest, tplCategoryId as category, unlistPeople, withCoordinators,
   type TplSection,
 } from './helpers'
 
@@ -349,5 +349,21 @@ describe('無自評單位（Q166）', () => {
     const form = await issued(YEAR, 'nu', 'ready')
     expect(content(form)).toEqual([['一、計薪', 1, [['計薪一', false, [UNIT.a]], ['計薪二', false, ['無自評單位']]]]])
     expect(form.assessment_step.map((s) => s.editable_unit_name)).not.toContain('無自評單位')
+  })
+})
+
+describe('一次發起全部（Q191）', () => {
+  // Supabase 給 authenticated 的 statement_timeout 是 8 秒，發起約 300 張會超過；之後重建這兩支函式時不能漏掉這個設定。
+  it('發起用的兩支函式自帶較長的時間上限', async (ctx) => {
+    const db = await directDb()
+    if (!db) return ctx.skip()
+    try {
+      const { rows } = await db.query(
+        "select proname, proconfig from pg_proc where pronamespace = 'public'::regnamespace and proname in ('tpl_launch_cycle', 'tpl_launch_signers') order by proname",
+      )
+      expect(rows.map((r) => [r.proname, r.proconfig.includes('statement_timeout=120s')])).toEqual([['tpl_launch_cycle', true], ['tpl_launch_signers', true]])
+    } finally {
+      await db.end()
+    }
   })
 })
