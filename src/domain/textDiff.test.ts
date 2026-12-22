@@ -45,6 +45,15 @@ describe('textDiff', () => {
     }
   })
 
+  it('goes word by word in a translation, never splitting one', () => {
+    expect(textDiff('Công ty có kiểm kê mỗi năm một lần hay không?', 'Công ty có kiểm kê mỗi năm hai lần hay không?').filter((p) => p.kind !== 'same')).toEqual([
+      { kind: 'removed', text: 'một' },
+      { kind: 'added', text: 'hai' },
+    ])
+    const thai = textDiff('มีการตรวจนับปีละหนึ่งครั้งหรือไม่', 'มีการตรวจนับปีละสองครั้งหรือไม่').filter((p) => p.kind !== 'same')
+    expect(thai).toEqual([{ kind: 'removed', text: 'หนึ่ง' }, { kind: 'added', text: 'สอง' }])
+  })
+
   it('compares very long text whole', () => {
     const before = '甲'.repeat(2001)
     expect(textDiff(before, '乙')).toEqual([

@@ -1,0 +1,199 @@
+{
+  "nav": "Tổng hợp tự đánh giá",
+  "title": "Tổng hợp tự đánh giá",
+  "year": "Năm",
+  "yearOption": "Năm {{year}}",
+  "rule": "Mỗi nhà máy mỗi năm có một bản tổng hợp, chỉ gửi được sau khi tất cả bảng tự đánh giá đã hoàn tất; bản tổng hợp của tất cả nhà máy chỉ có một, chỉ gửi được sau khi bản tổng hợp của từng nhà máy đều đã gửi.",
+  "noYears": "Chưa có năm nào đã khởi tạo bảng tự đánh giá",
+  "empty": "Năm này không có nhà máy nào để tổng hợp, hoặc bạn không có quyền xem trang Tổng hợp tự đánh giá",
+  "chair": {
+    "label": "Người phê duyệt (Chủ tịch HĐQT): ",
+    "none": "Chưa chỉ định",
+    "change": "Thay đổi",
+    "set": "Chỉ định",
+    "modalTitle": "Chỉ định Chủ tịch HĐQT phê duyệt bản tổng hợp tự đánh giá",
+    "modalHelp": "Chọn từ danh sách trong Quản lý nhân sự; chỉ ảnh hưởng đến các bản tổng hợp tự đánh giá gửi sau này, các bản đã gửi vẫn do người cũ phê duyệt.",
+    "placeholder": "Nhập họ tên hoặc mã nhân viên để tìm",
+    "save": "Lưu"
+  },
+  "columns": {
+    "plant": "Công ty",
+    "closed": "Bảng tự đánh giá hoàn tất",
+    "state": "Trạng thái tổng hợp",
+    "issuedAt": "Thời gian gửi",
+    "signedAt": "Thời gian Chủ tịch HĐQT phê duyệt",
+    "action": "Thao tác"
+  },
+  "state": {
+    "open": "Còn {{count}} bảng tự đánh giá chưa hoàn tất",
+    "ready": "Có thể gửi",
+    "signing": "Chủ tịch HĐQT đang phê duyệt",
+    "returned": "Chủ tịch HĐQT trả lại",
+    "approved": "Chủ tịch HĐQT đã phê duyệt",
+    "waiting": "Còn {{count}} nhà máy chưa gửi bản tổng hợp"
+  },
+  "actions": {
+    "open": "Xem trước",
+    "ready": "Xem trước và gửi",
+    "signing": "Xem",
+    "returned": "Xem ý kiến và gửi lại",
+    "approved": "Xem",
+    "waiting": "Xem trước"
+  },
+  "detail": {
+    "back": "Quay lại Tổng hợp tự đánh giá",
+    "backHome": "Quay lại Việc cần xử lý của tôi",
+    "heading": "Tổng hợp tự đánh giá năm {{year}} – {{plant}}",
+    "notFound": "Không tìm thấy bản tổng hợp tự đánh giá này hoặc bạn không có quyền xem",
+    "preview": "Chưa gửi; dưới đây là nội dung Chủ tịch HĐQT sẽ thấy sau khi gửi",
+    "previewOpen": "Chưa gửi; còn {{count}} bảng tự đánh giá chưa hoàn tất, chỉ gửi được sau khi tất cả đã hoàn tất",
+    "returnedTitle": "Chủ tịch HĐQT trả lại: {{comment}}",
+    "returnedHelp": "Nội dung dưới đây hiển thị theo tình trạng hiện tại của các bảng tự đánh giá; sau khi xác nhận có thể gửi lại.",
+    "approvedAt": "{{time}}　{{name}}",
+    "conclusions": "Kết luận chung của từng bảng tự đánh giá",
+    "onlyExceptions": "Chỉ xem \"Ngoại trừ các vấn đề nêu dưới đây\"",
+    "noExceptions": "Không có kết luận \"Ngoại trừ các vấn đề nêu dưới đây\"",
+    "counts": {
+      "forms": "Bảng tự đánh giá",
+      "formsAllClosed": "Bảng tự đánh giá (đã hoàn tất tất cả)",
+      "units": "Kết luận của đơn vị tự đánh giá",
+      "satisfied": "Tương đối hài lòng",
+      "exceptions": "Tương đối hài lòng, ngoại trừ các vấn đề nêu dưới đây",
+      "plants": "Công ty",
+      "waiting": "Chưa gửi"
+    },
+    "columns": {
+      "form": "Hạng mục tự đánh giá",
+      "unit": "Đơn vị tự đánh giá",
+      "conclusion": "Kết luận chung",
+      "exceptions": "Biện pháp cải thiện cần thực hiện",
+      "closedAt": "Ngày hoàn tất",
+      "plant": "Công ty"
+    },
+    "notClosed": "Chưa hoàn tất",
+    "layout": {
+      "element": "Nhóm thành phần",
+      "control_activity": "Nhóm hoạt động kiểm soát"
+    },
+    "conclusion": {
+      "satisfied": "Tương đối hài lòng",
+      "satisfied_except": "Tương đối hài lòng, ngoại trừ các vấn đề nêu dưới đây"
+    },
+    "previewWaiting": "Chưa gửi; còn {{count}} nhà máy chưa gửi bản tổng hợp tự đánh giá, chỉ gửi được bản của tất cả nhà máy sau khi các nhà máy đều đã gửi",
+    "plantConclusions": "Kết luận chung của từng công ty",
+    "plantNotIssued": "Chưa gửi"
+  },
+  "flow": {
+    "title": "Quy trình phê duyệt",
+    "issuer": "Trưởng bộ phận Kiểm toán nội bộ (gửi)",
+    "chair": "Chủ tịch HĐQT (phê duyệt)",
+    "noChair": "Chưa chỉ định Chủ tịch HĐQT, vui lòng quay lại Tổng hợp tự đánh giá để chỉ định trước",
+    "issueComment": "Giải thích (bắt buộc khi chọn \"Ngoại trừ các vấn đề nêu dưới đây\")",
+    "issueCommentPlaceholder": "Ví dụ: các vấn đề ngoại trừ và tình hình theo dõi",
+    "issue": "Gửi Chủ tịch HĐQT phê duyệt",
+    "reissue": "Gửi lại Chủ tịch HĐQT phê duyệt",
+    "issueHelp": "Sau khi gửi, nội dung và ý kiến không thể chỉnh sửa nữa; Chủ tịch HĐQT sẽ thấy trong \"Việc cần xử lý của tôi\".",
+    "confirmTitle": "Gửi Chủ tịch HĐQT phê duyệt?",
+    "confirmBody": "Bản tổng hợp tự đánh giá năm {{year}} – {{plant}} sẽ được gửi cho {{chair}} phê duyệt. Sau khi gửi, nội dung không thể chỉnh sửa nữa.",
+    "confirmOk": "Gửi",
+    "issued": "Đã gửi Chủ tịch HĐQT",
+    "signComment": "Ý kiến (không bắt buộc; bắt buộc khi trả lại)",
+    "approve": "Phê duyệt",
+    "return": "Trả lại",
+    "returnNeedsComment": "Vui lòng ghi rõ lý do trả lại",
+    "approved": "Đã phê duyệt",
+    "returned": "Đã trả lại Trưởng bộ phận Kiểm toán nội bộ",
+    "cancel": "Hủy",
+    "conclusion": "Kết luận tự đánh giá chung",
+    "conclusionNeeded": "Vui lòng chọn kết luận chung",
+    "exceptionsNeeded": "Vui lòng điền giải thích cho \"Ngoại trừ các vấn đề nêu dưới đây\"",
+    "statementAll": "Kết luận tự đánh giá chung của tập đoàn (bắt buộc, điền trực tiếp phần giải thích)",
+    "statementAllPlaceholder": "Giải thích về kết quả tổng hợp tự đánh giá kiểm soát nội bộ trong năm của các đơn vị và công ty con trong tập đoàn",
+    "statementNeeded": "Vui lòng điền kết luận tự đánh giá chung của tập đoàn"
+  },
+  "history": {
+    "title": "Lịch sử phê duyệt",
+    "serial": "Mã số phê duyệt {{serial}}",
+    "comment": "Ý kiến: ",
+    "actions": {
+      "issue": "Gửi",
+      "approve": "Phê duyệt",
+      "return": "Trả lại"
+    },
+    "roles": {
+      "issue": "Trưởng bộ phận Kiểm toán nội bộ",
+      "approve": "Chủ tịch HĐQT",
+      "return": "Chủ tịch HĐQT"
+    },
+    "statement": "Kết luận tự đánh giá chung của tập đoàn: "
+  },
+  "pdf": {
+    "export": "Xuất PDF",
+    "exporting": "Đang tạo…",
+    "failed": "Không tạo được PDF: {{error}}"
+  },
+  "mine": {
+    "title": "Phê duyệt tổng hợp tự đánh giá",
+    "item": "Năm {{year}}　{{plant}}　Tổng hợp tự đánh giá",
+    "summary": "Tổng hợp tự đánh giá",
+    "status": "Trạng thái",
+    "issuedAt": "Thời gian gửi",
+    "action": "Thao tác",
+    "sign": "Đến trang phê duyệt",
+    "view": "Xem",
+    "statuses": {
+      "signing": "Chờ tôi phê duyệt",
+      "returned": "Đã trả lại Trưởng bộ phận Kiểm toán nội bộ",
+      "approved": "Đã phê duyệt"
+    }
+  },
+  "errors": {
+    "forbidden": "Bạn không có quyền thực hiện thao tác này, hoặc bản tổng hợp tự đánh giá này không còn ở trạng thái ban đầu, vui lòng tải lại trang",
+    "not_all_closed": "Còn bảng tự đánh giá chưa hoàn tất nên chưa thể gửi",
+    "no_chair": "Chưa chỉ định Chủ tịch HĐQT",
+    "chair_not_listed": "Người này không có trong danh sách của Quản lý nhân sự, vui lòng nhờ người quản trị hệ thống thêm vào trước",
+    "already_issued": "Bản tổng hợp tự đánh giá này đã được gửi, vui lòng tải lại trang",
+    "comment_required": "Vui lòng ghi rõ lý do trả lại",
+    "other": "Không thành công: {{error}}",
+    "plants_not_issued": "Còn nhà máy chưa gửi bản tổng hợp tự đánh giá nên chưa thể gửi bản của tất cả nhà máy",
+    "conclusion_required": "Vui lòng chọn kết luận chung",
+    "exceptions_required": "Vui lòng điền giải thích cho \"Ngoại trừ các vấn đề nêu dưới đây\"",
+    "statement_required": "Vui lòng điền kết luận tự đánh giá chung của tập đoàn"
+  },
+  "allPlants": "Tất cả nhà máy",
+  "phone": {
+    "changeYear": "Đổi năm",
+    "close": "Đóng",
+    "chairLabel": "Người phê duyệt (Chủ tịch HĐQT)",
+    "plants": "Các nhà máy",
+    "state": {
+      "open": "Còn {{count}} bảng chưa hoàn tất",
+      "waiting": "Chờ các nhà máy gửi"
+    },
+    "issuedOf": "{{issued}}/{{total}} nhà máy đã gửi",
+    "closedOf": "Hoàn tất {{closed}}/{{total}}",
+    "facts": {
+      "closed": "Bảng tự đánh giá: hoàn tất {{closed}}/{{total}}",
+      "issued": "Gửi ngày {{date}}",
+      "signed": "Phê duyệt ngày {{date}}",
+      "separator": " – "
+    },
+    "preview": "Xem trước",
+    "view": "Xem",
+    "issue": "Gửi",
+    "fillAndIssue": "Điền kết luận và gửi",
+    "reissue": "Gửi lại",
+    "which": "Xem {{count}} bảng nào",
+    "download": "Tải xuống PDF",
+    "detailSubtitle": "Tổng hợp tự đánh giá năm {{year}}",
+    "show": {
+      "all": "Tất cả",
+      "open": "Chưa hoàn tất",
+      "exceptions": "Ngoại trừ các vấn đề nêu dưới đây"
+    },
+    "showLabel": "Chọn bảng tự đánh giá cần xem",
+    "closedAt": "Hoàn tất ngày {{date}}",
+    "issueTitle": "Điền kết luận và gửi",
+    "noOpen": "Không có bảng tự đánh giá nào chưa hoàn tất"
+  }
+}

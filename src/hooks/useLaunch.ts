@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchLaunchCandidates, fetchLaunchedCycles, launchCycle } from '../api/launch'
+import { fetchLaunchCandidates, fetchLaunchedCycles, launchCycle, type LaunchCandidate } from '../api/launch'
+import { useContentFields } from './useContentText'
 import { LAUNCHED_YEARS } from './useYearChoice'
 import { useWrite } from './useWrite'
 
@@ -8,7 +9,8 @@ const CYCLES = ['annual-cycles']
 
 /** The year's candidates (its 範本選用, Q165); nothing is asked until the year is known. */
 export function useLaunchCandidates(year: number | null) {
-  return useQuery({ queryKey: [...CANDIDATES, year], queryFn: () => fetchLaunchCandidates(year!), enabled: year !== null })
+  const select = useContentFields<LaunchCandidate>('plant_name')
+  return useQuery({ queryKey: [...CANDIDATES, year], queryFn: () => fetchLaunchCandidates(year!), enabled: year !== null, select })
 }
 
 export function useLaunchedCycles() {

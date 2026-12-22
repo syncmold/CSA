@@ -1,6 +1,14 @@
 {
+  "listSep": "、",
+  "clauseSep": "；",
+  "commaSep": "，",
+  "sentenceSep": "．",
+  "colonSep": "：",
+  "inParens": "（{{text}}）",
+  "systemRefused": "系統沒有接受這個動作，請重新整理後再試",
   "app": {
     "title": "年度內部控制制度自行評估問卷 線上簽核及追蹤系統",
+    "tabTitle": "CSA 自評問卷簽核",
     "backToSyncHub": "回 SyncHub",
     "crashed": "這個畫面出了問題",
     "crashedHint": "已記錄這次錯誤。請重新整理；還是一樣的話，請洽系統維護員。",

@@ -3,6 +3,7 @@ import { Button, Dropdown, Flex } from 'antd'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { useContentText } from '../hooks/useContentText'
 import {
   cellLines, cellRows, closedCount, columnHeader, columnLabel, daysAtStep, dwellLabel, heatLevel, plantLabel, singleAssessment, templateLabel,
   type HeatLevel, type TrackingCell, type TrackingColumn, type TrackingMatrix,
@@ -199,12 +200,15 @@ export function TrackingHeatmap({ matrix, expanded, onToggleExpanded }: Tracking
   )
 }
 
+/** Only 中文. */
+const CJK = /^[㐀-鿿]+$/
+
 /**
  * A header in two lines where one would not fit its column: Chinese split in the middle (資訊與／溝通, 電腦／化), up to
  * `perLine` characters kept on one line; anything else wraps by itself.
  */
 function twoLines(text: string, perLine: number): ReactNode {
-  if (text.length <= perLine || !/^[㐀-鿿]+$/.test(text)) return text
+  if (text.length <= perLine || !CJK.test(text)) return text
   const half = Math.ceil(text.length / 2)
   return (
     <>
@@ -213,6 +217,12 @@ function twoLines(text: string, perLine: number): ReactNode {
       {text.slice(half)}
     </>
   )
+}
+
+/** A form's header: 中文 in two lines; a language with longer words runs down the narrow column instead. */
+function formHeader(text: string): ReactNode {
+  if (/[㐀-鿿]/.test(text)) return twoLines(text, 2)
+  return <span style={{ display: 'inline-block', writingMode: 'vertical-rl', transform: 'rotate(180deg)', paddingBlock: 2 }}>{text}</span>
 }
 
 /** The symbol a level always carries besides its colour, in the legend: a tick for 結案, a dash for 不適用. */
@@ -235,13 +245,14 @@ function ColumnHeader({ column, expanded, onToggle, rowSpan, colSpan, style }: {
   style?: CSSProperties
 }) {
   const { t } = useTranslation('tracking')
-  const label = columnLabel(column, t)
+  const tContent = useContentText()
+  const label = columnLabel(column, t, tContent)
   const testId = `tracking-col-${column.key}`
   if (column.kind !== 'controls') {
     const form = column.kind === 'form'
     return (
       <th scope="col" rowSpan={rowSpan} title={label} data-testid={testId} style={{ ...(form ? FORM_HEAD : HEAD), ...style }}>
-        {twoLines(columnHeader(column, t), form ? 2 : 3)}
+        {form ? formHeader(columnHeader(column, t, tContent)) : twoLines(columnHeader(column, t), 3)}
       </th>
     )
   }
@@ -260,7 +271,7 @@ function ColumnHeader({ column, expanded, onToggle, rowSpan, colSpan, style }: {
           background: expanded ? palette.selectedBg : undefined,
         }}
       >
-        {columnHeader(column, t)}
+        {columnHeader(column, t, tContent)}
       </Button>
     </th>
   )

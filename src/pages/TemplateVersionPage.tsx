@@ -15,7 +15,7 @@ import { PageHeader } from '../components/PageHeader'
 import { ICON_BUTTON, PHONE_BUTTON, PHONE_NUM, PHONE_SUB, PHONE_UI, PhoneCard, PhoneChip, PhoneList, PhoneNote, PhonePicks, PhoneRow, PhoneSection, PhoneSheet } from '../components/phone/kit'
 import { TPL_LINK, TPL_POINT_TEXT, TPL_SCREEN, TPL_TEXT_BUTTON, TplFact, TplOutlineHead, TplOutlinePoint, TplStatusChip } from '../components/phone/TplParts'
 import { FIELD_LABEL, formatDate, formatTime, LevelMark, SMALL, StatusTag, TPL_VARS, UnitChip, useWho } from '../components/tplmgmt/shared'
-import { missingCount, translated, TranslatedText, TranslationBar, useTranslationView, type TranslationView } from '../components/tplmgmt/Translations'
+import { missingCount, translated, TranslatedText, TranslationBar, useTranslationView, viewText, type TranslationView } from '../components/tplmgmt/Translations'
 import { CONTENT_LANGUAGES, type ContentLanguage } from '../i18n/content'
 import { useContentText } from '../hooks/useContentText'
 import { actsAsAuditAdmin, translatesContent } from '../domain/access'
@@ -34,7 +34,7 @@ import { usePhone } from '../hooks/useMediaQuery'
 import { useExportBlankForms, usePreloadPdfExport, type BlankFormRequest } from '../hooks/useExportPdf'
 import { useMyAuditRole } from '../hooks/useMyAuditRole'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
-import { usePlants } from '../hooks/usePlants'
+import { usePlants, type ShownPlant } from '../hooks/usePlants'
 import { useCategories, useEvents, usePlantElementUnits, usePlantPerPoint, usePlantUnits, useSelection, useTemplateRows, useTemplateVersionWrites, useVersionContent } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { INK, palette, POINT_TEXT_STYLE, subheadingStyle, textSize } from '../theme'
@@ -186,7 +186,7 @@ export function TemplateVersionPage() {
           <div style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto' }}>
             <PhoneList>
               {(events.data ?? []).map((e) => (
-                <PhoneRow key={e.id} title={t(`detail.events.${e.kind}`, { no: e.version_no, reason: e.reason ?? '' })} sub={<span style={PHONE_NUM}>{formatTime(e.at)}　{by(e)}</span>} />
+                <PhoneRow key={e.id} title={t(`detail.events.${e.kind}`, { no: e.version_no, reason: tContent(e.reason ?? '') })} sub={<span style={PHONE_NUM}>{formatTime(e.at)}　{by(e)}</span>} />
               ))}
             </PhoneList>
           </div>
@@ -209,7 +209,7 @@ export function TemplateVersionPage() {
           title={
             <span data-testid="tpl-detail-title" style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.5em' }}>
               <span>{tpl.code}</span>
-              <TranslatedText view={translations.view} source={tpl.name} zh={tpl.name} inline />
+              <TranslatedText view={translations.view} source={tpl.name} shown={viewText(translations.view, tpl.name)} inline />
             </span>
           }
           subtitle={
@@ -252,9 +252,10 @@ interface BodyActions {
 
 function VersionCard({ v, current, onClick }: { v: VersionRow; current: boolean; onClick: () => void }) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const lines = [
-    v.note,
-    v.from_no === null ? `${t('detail.baseline')}．${t('detail.created', { date: formatDate(v.created_at) })}` : t('detail.copiedFrom', { no: v.from_no }),
+    v.note && tContent(v.note),
+    v.from_no === null ? `${t('detail.baseline')}${t('common:sentenceSep')}${t('detail.created', { date: formatDate(v.created_at) })}` : t('detail.copiedFrom', { no: v.from_no }),
     v.status === 'pending' && v.submitted_at && t('detail.submitted', { date: formatDate(v.submitted_at) }),
     v.approved_at && t('detail.approved', { date: formatDate(v.approved_at) }),
     v.retired_at && t('detail.retired', { date: formatDate(v.retired_at) }),
@@ -291,7 +292,7 @@ interface BodyProps {
   /** The next launch's year, which a 空白表單 prints; null while it loads. */
   year: number | null
   /** The plants whose 範本選用 for the next launch is this template: the ones a 空白表單 can be made for. */
-  plants: Plant[]
+  plants: ShownPlant[]
   onVersion: (no: number) => void
   /** Set while drawing, for the phone's top bar. */
   actionsRef?: MutableRefObject<BodyActions | null>
@@ -530,7 +531,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
             </TplFact>
             <TplFact label={t('phone.version.plants')} top>
               <span style={{ flex: 1, minWidth: 0 }} data-testid="tpl-chosen-by">
-                {plants.length === 0 ? t('detail.noPlants') : plants.length === 1 ? plantCodeName(plants[0]!.factory_code, plants[0]!.name) : plants.map((p) => plantShort(p.factory_code, p.name)).join('、')}
+                {plants.length === 0 ? t('detail.noPlants') : plants.length === 1 ? plantCodeName(plants[0]!.factory_code, plants[0]!.name) : plants.map((p) => plantShort(p.factory_code, p.name)).join(t('common:listSep'))}
                 {year !== null && <span style={{ ...PHONE_SUB, display: 'block' }}>{t('phone.version.nextLaunch', { year })}</span>}
               </span>
               {year !== null && (
@@ -564,7 +565,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
                 )}
                 {elementOwn.length > 0 && (
                   <Link to={unitsLink} style={TPL_LINK} data-testid="tpl-own-note">
-                    {t('detail.ownPlants', { codes: elementOwn.join('、') })}
+                    {t('detail.ownPlants', { codes: elementOwn.join(t('common:listSep')) })}
                   </Link>
                 )}
                 {diff?.elementUnit && <span><DiffTag kind="units" no={version.no} /></span>}
@@ -572,7 +573,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
             </TplFact>
             {version.note && (
               <TplFact label={t('detail.copyNote')} top>
-                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{version.note}</span>
+                <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{tContent(version.note)}</span>
               </TplFact>
             )}
           </div>
@@ -586,7 +587,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           <PhoneNote testId="tpl-banner">{bannerText}</PhoneNote>
           {rejectedNow && lastReject && (
             <PhoneNote tone="orange" testId="tpl-rejected-note">
-              {t('detail.rejectedNote', { reason: lastReject.reason, by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })}
+              {t('detail.rejectedNote', { reason: tContent(lastReject.reason ?? ''), by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })}
             </PhoneNote>
           )}
           <div style={{ display: 'flex', gap: 8 }}>
@@ -646,10 +647,10 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
         </Button>
       </Flex>
       {rejectedNow && lastReject && (
-        <Alert type="warning" showIcon data-testid="tpl-rejected-note" title={t('detail.rejectedNote', { reason: lastReject.reason, by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })} />
+        <Alert type="warning" showIcon data-testid="tpl-rejected-note" title={t('detail.rejectedNote', { reason: tContent(lastReject.reason ?? ''), by: who(lastReject.by, lastReject.by_name), date: formatTime(lastReject.at) })} />
       )}
       <Flex vertical gap={2} style={{ color: palette.textTertiary, fontSize: textSize(13) }}>
-        {version.note && <span>{t('detail.note', { note: version.note })}</span>}
+        {version.note && <span>{t('detail.note', { note: tContent(version.note) })}</span>}
         <span>
           {t('detail.createdBy', { by: who(version.created_by, version.created_by_name), date: formatDate(version.created_at) })}
           {'　'}
@@ -679,7 +680,7 @@ function VersionBody({ tpl, version, category, content, base, baseNo, units, own
           <span style={{ color: palette.textTertiary }}>{t('detail.elementUnitHint', { category: categoryLabel(t, category, tContent) })}</span>
           {elementOwn.length > 0 && (
             <Link to={unitsLink} style={{ ...SMALL, color: palette.textTertiary }} data-testid="tpl-own-note">
-              {t('detail.ownPlants', { codes: elementOwn.join('、') })}
+              {t('detail.ownPlants', { codes: elementOwn.join(t('common:listSep')) })}
             </Link>
           )}
           {diff?.elementUnit && <DiffTag kind="units" no={version.no} />}
@@ -705,6 +706,7 @@ interface BlankFormDialogProps {
 /** 匯出空白表單: one plant, or every plant that uses the template, each in a PDF of its own (使用者 2026-12-09). */
 function BlankFormDialog({ request, versionNo, ownCodes, beforeExport, onClose }: BlankFormDialogProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { message } = App.useApp()
   const exportForms = useExportBlankForms()
   usePreloadPdfExport()
@@ -730,7 +732,7 @@ function BlankFormDialog({ request, versionNo, ownCodes, beforeExport, onClose }
   return (
     <Modal
       open
-      title={t('detail.blank.title', { code: request.template.code, name: request.template.name, no: versionNo })}
+      title={t('detail.blank.title', { code: request.template.code, name: tContent(request.template.name), no: versionNo })}
       onCancel={onClose}
       onOk={() => void ok()}
       okText={t('detail.blank.ok', { count: chosen.length })}
@@ -837,6 +839,8 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
   const [finding, setFinding] = useState(false)
   const [query, setQuery] = useState('')
   const unitName = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
+  // While editing the 中文 itself is changed, so what changed is shown in 中文 too.
+  const say = (text: string) => (editable ? text : viewText(tr, text))
   const unitChips = (ids: string[]) => ids.map((id) => <UnitChip key={id}>{unitName(id)}</UnitChip>)
   // The plants that use other units for a 控制要點 (Q160 (4)): changed on the 自評單位 tab. Shown while the 預設單位
   // are edited too: that is when it matters which plants will not follow the change.
@@ -844,7 +848,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
     const codes = ownPlants(p)
     return codes.length > 0 ? (
       <Link to={unitsLink} className="tpl-own-note" style={SMALL} data-testid="tpl-own-note">
-        {t('detail.ownPlants', { codes: codes.join('、') })}
+        {t('detail.ownPlants', { codes: codes.join(t('common:listSep')) })}
       </Link>
     ) : null
   }
@@ -868,7 +872,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
       const codes = ownPlants(p)
       return codes.length > 0 ? (
         <Link to={unitsLink} style={TPL_LINK} data-testid="tpl-own-note">
-          {t('detail.ownPlants', { codes: codes.join('、') })}
+          {t('detail.ownPlants', { codes: codes.join(t('common:listSep')) })}
         </Link>
       ) : null
     }
@@ -880,7 +884,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
       )
     const gone = (p: DraftPoint, level: number) => (
       <TplOutlinePoint key={p.key} level={level} no="—">
-        <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{p.text}</span>
+        <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{say(p.text)}</span>
         <span><DiffTag kind="removed" no={no} /></span>
       </TplOutlinePoint>
     )
@@ -904,7 +908,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
           {card.parts.map(({ section: s, level }, at) => {
             if (!partShown(at)) return null
             const nameBefore = diff?.nameBefore.get(s.key)
-            const namePieces = nameBefore === undefined ? undefined : textDiff(nameBefore, s.name)
+            const namePieces = nameBefore === undefined ? undefined : textDiff(say(nameBefore), say(s.name))
             const sChanges = (diff?.sections.get(s.key) ?? []).filter((c) => !(c === 'renamed' && namePieces))
             const nameLine = namePieces && <span style={{ display: 'block' }}><BeforeLine label={t('detail.diff.nameBefore', { no: baseNo })} pieces={namePieces} /></span>
             const shownPoints = !q || headMatches(s) ? s.points : s.points.filter(pointMatches)
@@ -959,14 +963,14 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                   </div>
                 ) : (
                   <TplOutlineHead level={level} code={s.code} testId="tpl-section">
-                    <TranslatedText view={tr} source={s.name} zh={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name} />
+                    <TranslatedText view={tr} source={s.name} shown={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : say(s.name)} />
                     {tags(sChanges)}
                     {nameLine}
                   </TplOutlineHead>
                 )}
                 {shownPoints.map((p) => {
                   const textBefore = diff?.textBefore.get(p.key)
-                  const textPieces = textBefore === undefined ? undefined : textDiff(textBefore, p.text)
+                  const textPieces = textBefore === undefined ? undefined : textDiff(say(textBefore), say(p.text))
                   const pChanges = (diff?.points.get(p.key) ?? []).filter((c) => !(c === 'text' && textPieces))
                   const before = textPieces && <span style={{ display: 'block' }}><BeforeLine label={t('detail.diff.before', { no: baseNo })} pieces={textPieces} /></span>
                   const place = places.get(p.key)!
@@ -1024,7 +1028,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                   }
                   return (
                     <TplOutlinePoint key={p.key} level={level} no={<span data-testid="tpl-point-no">{numbers.get(p.key)}</span>} testId="tpl-point">
-                      <span style={TPL_POINT_TEXT}><TranslatedText view={tr} source={p.text} zh={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text} /></span>
+                      <span style={TPL_POINT_TEXT}><TranslatedText view={tr} source={p.text} shown={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : say(p.text)} /></span>
                       {before}
                       {(pChanges.length > 0 || p.is_reverse) && (
                         <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -1034,7 +1038,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                       )}
                       {perPoint && (
                         <span style={{ ...PHONE_SUB, display: 'flex', flexWrap: 'wrap', gap: '2px 8px' }} data-testid="tpl-point-unit-names">
-                          <span>{p.unit_ids.map(unitName).join('、')}</span>
+                          <span>{p.unit_ids.map(unitName).join(t('common:listSep'))}</span>
                           {ownLink(p)}
                         </span>
                       )}
@@ -1092,11 +1096,11 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
         {diff?.removedSections.map((x) => (
           <PhoneCard key={x.key} kind="muted" gap={12}>
             <TplOutlineHead level={1} code={x.code}>
-              <span style={{ textDecoration: 'line-through' }}>{x.name}</span> <DiffTag kind="removedSection" no={no} />
+              <span style={{ textDecoration: 'line-through' }}>{say(x.name)}</span> <DiffTag kind="removedSection" no={no} />
             </TplOutlineHead>
             {x.points.map((p) => (
               <TplOutlinePoint key={p.key} level={1} no="—">
-                <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{p.text}</span>
+                <span style={{ ...TPL_POINT_TEXT, color: palette.textTertiary, textDecoration: 'line-through' }}>{say(p.text)}</span>
               </TplOutlinePoint>
             ))}
           </PhoneCard>
@@ -1123,7 +1127,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
           <div key={card.parts[0]!.section.key} className="tpl-sec" style={{ '--tpl-no-w': `${numberWidth}px` } as CSSProperties} data-testid="tpl-card">
             {card.parts.map(({ section: s, level }, at) => {
               const nameBefore = diff?.nameBefore.get(s.key)
-              const namePieces = nameBefore === undefined ? undefined : textDiff(nameBefore, s.name)
+              const namePieces = nameBefore === undefined ? undefined : textDiff(say(nameBefore), say(s.name))
               // A renamed 章節 shows its old name under it instead of a tag.
               const sChanges = (diff?.sections.get(s.key) ?? []).filter((c) => !(c === 'renamed' && namePieces))
               const nameLine = namePieces && <BeforeLine label={t('detail.diff.nameBefore', { no: baseNo })} pieces={namePieces} />
@@ -1167,7 +1171,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                         {nameLine}
                         {tr.lang && s.name.trim() && (
                           <div style={{ flexBasis: '100%' }}>
-                            <TranslatedText view={tr} source={s.name} zh={null} editingZh />
+                            <TranslatedText view={tr} source={s.name} shown={null} editingZh />
                           </div>
                         )}
                       </Flex>
@@ -1176,7 +1180,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                         <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 4 }}>
                           <LevelMark level={level} />
                           {s.code && <span>{`${s.code} `}</span>}
-                          <TranslatedText view={tr} source={s.name} zh={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : s.name} />
+                          <TranslatedText view={tr} source={s.name} shown={namePieces ? <Marked pieces={afterPieces(namePieces)} /> : say(s.name)} />
                         </span>
                         {sChanges.map((c) => <DiffTag key={c} kind={c} no={no} />)}
                         {nameLine}
@@ -1195,7 +1199,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                   </div>
                   {s.points.filter((p) => !tr.onlyMissing || !translated(tr, p.text)).map((p) => {
                     const textBefore = diff?.textBefore.get(p.key)
-                    const textPieces = textBefore === undefined ? undefined : textDiff(textBefore, p.text)
+                    const textPieces = textBefore === undefined ? undefined : textDiff(say(textBefore), say(p.text))
                     // Changed words show as the 原文 line under the text instead of a tag.
                     const pChanges = (diff?.points.get(p.key) ?? []).filter((c) => !(c === 'text' && textPieces))
                     const number = numbers.get(p.key)!
@@ -1227,10 +1231,10 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                             />
                           ) : (
                             <span className="tpl-text" style={POINT_TEXT_STYLE}>
-                              <TranslatedText view={tr} source={p.text} zh={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : p.text} />
+                              <TranslatedText view={tr} source={p.text} shown={textPieces ? <Marked pieces={afterPieces(textPieces)} /> : say(p.text)} />
                             </span>
                           )}
-                          {editable && <TranslatedText view={tr} source={p.text} zh={null} editingZh />}
+                          {editable && <TranslatedText view={tr} source={p.text} shown={null} editingZh />}
                           {textPieces && <BeforeLine label={t('detail.diff.before', { no: baseNo })} pieces={textPieces} />}
                           {(pChanges.length > 0 || (!editable && p.is_reverse)) && (
                             <Flex gap={4} wrap>
@@ -1281,7 +1285,7 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
                     <div key={p.key} className="tpl-cp tpl-gone">
                       <span className="tpl-no">—</span>
                       <Flex gap={6} align="center" wrap>
-                        <span className="tpl-text">{p.text}</span>
+                        <span className="tpl-text">{say(p.text)}</span>
                         <DiffTag kind="removed" no={no} />
                       </Flex>
                       <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
@@ -1303,13 +1307,13 @@ function Content({ draft, editable, perPoint, units, ownPlants, unitsLink, diff,
       {diff?.removedSections.map((s) => (
         <div key={s.key} className="tpl-sec tpl-gone">
           <div className="tpl-sec-head">
-            <span className="tpl-sec-name">{s.name}</span>
+            <span className="tpl-sec-name">{say(s.name)}</span>
             <DiffTag kind="removedSection" no={no} />
           </div>
           {s.points.map((p) => (
             <div key={p.key} className="tpl-cp tpl-gone">
               <span className="tpl-no">—</span>
-              <span className="tpl-text">{p.text}</span>
+              <span className="tpl-text">{say(p.text)}</span>
               <div className="tpl-units">{perPoint && unitChips(p.unit_ids)}</div>
             </div>
           ))}
@@ -1379,6 +1383,7 @@ function CopyDialog({ tpl, source, onClose, onCopied }: { tpl: TemplateRow; sour
 
 function History({ events }: { events: EventRow[] }) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const who = useWho()
   if (events.length === 0) return null
   return (
@@ -1398,7 +1403,7 @@ function History({ events }: { events: EventRow[] }) {
               <tr key={e.id}>
                 <td className="tpl-num-cell">{formatTime(e.at)}</td>
                 <td>{who(e.by, e.by_name)}</td>
-                <td>{t(`detail.events.${e.kind}`, { no: e.version_no, reason: e.reason ?? '' })}</td>
+                <td>{t(`detail.events.${e.kind}`, { no: e.version_no, reason: tContent(e.reason ?? '') })}</td>
               </tr>
             ))}
           </tbody>

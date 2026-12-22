@@ -358,7 +358,7 @@ function PlantsProgressBody({ rows }: { rows: readonly TrackingRow[] }) {
                   {late.length > 0 && (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, fontSize: textSize(10), color: INK.orange.color }}>
                       <WarningOutlined />
-                      {t('phone.plantOverdue', { count: late.length, codes: `${late.slice(0, NAMED_OVERDUE).map((r) => r.template_code).join('、')}${late.length > NAMED_OVERDUE ? '…' : ''}` })}
+                      {t('phone.plantOverdue', { count: late.length, codes: `${late.slice(0, NAMED_OVERDUE).map((r) => r.template_code).join(t('common:listSep'))}${late.length > NAMED_OVERDUE ? '…' : ''}` })}
                     </span>
                   )}
                 </>

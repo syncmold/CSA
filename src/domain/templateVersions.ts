@@ -15,7 +15,10 @@ const asIs: ContentText = (text) => text
 /** 評估類別 as the page writes it: 「控制環境」, 「控制作業－採購及付款循環」; the cycle in the page's language through `content` (Q186). */
 export function categoryLabel(t: TFunction, category: Pick<Category, 'component' | 'cycle'>, content: ContentText = asIs): string {
   const component = t(`common:templates.components.${category.component}`)
-  return category.cycle ? `${component}－${content(category.cycle)}` : component
+  if (!category.cycle) return component
+  const cycle = content(category.cycle)
+  // As translateContent joins the two parts of a 關卡 name.
+  return cycle === category.cycle ? `${component}－${cycle}` : `${component} – ${cycle}`
 }
 
 /** The short form a column head or a cell has room for: the cycle, or the 組成要素. */

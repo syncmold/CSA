@@ -96,18 +96,19 @@ export function RouteBranchCard({
         {steps.length > 0 && (
           <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {steps.map((step, i) => (
-              <li key={step.id} style={{ display: 'flex', gap: 8, alignItems: 'baseline', padding: '4px 0' }} data-testid="branch-step">
+              <li key={step.id} style={{ display: 'flex', flexWrap: editing ? 'wrap' : undefined, gap: 8, alignItems: 'baseline', padding: '4px 0' }} data-testid="branch-step">
                 <span aria-hidden style={{ flex: 'none', width: 16, textAlign: 'right', color: palette.textTertiary, fontVariantNumeric: 'tabular-nums' }}>
                   {i + 1}
                 </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
+                {/* Longer names and buttons (越南文, 泰文) leave a card too little room for both: the buttons go under the name. */}
+                <span style={{ flex: '1 1 96px', minWidth: 0 }}>
                   {tContent(step.name)}
                   <span style={{ display: 'block', fontSize: textSize(12) }} data-testid="branch-step-signer">
                     {signer(step)}
                   </span>
                 </span>
                 {editing && (
-                  <Flex gap={12} style={{ flex: 'none' }}>
+                  <Flex gap={12} style={{ flex: 'none', marginInlineStart: 'auto' }}>
                     <Button type="link" size="small" style={LINK_BUTTON} onClick={() => onEditStep(step)} aria-label={t('editStep')}>
                       {t('editLink')}
                     </Button>

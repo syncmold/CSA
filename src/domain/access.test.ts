@@ -11,7 +11,7 @@ import {
 } from './access'
 
 const t = ((key: string, options?: Record<string, unknown>) =>
-  options ? `${key}(${Object.values(options).join('|')})` : key) as unknown as TFunction
+  key === 'common:listSep' ? '、' : key === 'common:clauseSep' ? '；' : options ? `${key}(${Object.values(options).join('|')})` : key) as unknown as TFunction
 
 const PLANTS = [
   { id: 'p-FQ', factory_code: 'FQ', name: '福清富群' },

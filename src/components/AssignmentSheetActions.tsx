@@ -21,6 +21,7 @@ import {
   type SheetEntry,
 } from '../domain/assignmentSheet'
 import { errorText } from '../domain/errors'
+import { useContentText } from '../hooks/useContentText'
 import { useImportAssignment, useImportRouteAssignment, useOmsMatch } from '../hooks/useAssignment'
 import { loadChunk } from '../loadChunk'
 import { INK, palette, textSize, type Ink } from '../theme'
@@ -282,11 +283,11 @@ function ImportReview({
   )
 }
 
-const plantName = (plant: PagePlant) => plantCodeName(plant.factoryCode, plant.plantName)
+const plantName = (plant: PagePlant) => plantCodeName(plant.factoryCode, plant.shownName ?? plant.plantName)
 /** The key of what is said differently on 下次發出 (the 簽核流程, Q147): the same key ending in Next. */
 const k = (plant: PagePlant, key: string) => (plant.next ? `${key}Next` : key)
 /** How the messages name the page's plant: its code, 其他廠區 by its name (Q175). */
-const shortName = (plant: PagePlant) => plantShort(plant.factoryCode, plant.plantName)
+const shortName = (plant: PagePlant) => plantShort(plant.factoryCode, plant.shownName ?? plant.plantName)
 /** The plant a file says it is of: the page's own as the page names it, another's by its code. */
 const claimPlant = (claim: { factoryCode: string }, plant: PagePlant) => (claim.factoryCode === plant.factoryCode ? shortName(plant) : claim.factoryCode)
 const claimText = (claim: { factoryCode: string; year: number }, plant: PagePlant) => `${claimPlant(claim, plant)}｜${claim.year}`
@@ -356,6 +357,10 @@ function Checks({ review, plant }: { review: Review; plant: PagePlant }) {
 
 type T = TFunction
 
+/** What a 指派表 (always 中文) calls a column (「自評單位／關卡」) or a row (「編號 名稱」), in the page's language. */
+const columnText = (column: string, tContent: (text: string) => string) => column.split('／').map(tContent).join('／')
+const rowText = (label: string, tContent: (text: string) => string) => label.replace(/^(\S+ )(.+)$/, (_, code: string, name: string) => code + tContent(name))
+
 /** Whose file it claims to be: the 系統資料 if it has one, else row 1. */
 const claimOf = (claim: FileClaim) => claim.system ?? claim.title
 
@@ -371,6 +376,7 @@ function stopSummary(t: T, check: Exclude<SheetCheck, { stop: null }>, plant: Pa
 /** Why the file stops, item by item, and what to do: 整份不匯入. */
 function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>; plant: PagePlant }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   const vars = { plant: shortName(plant), year: plant.year }
   let title: string
   let items: string[]
@@ -395,10 +401,10 @@ function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>;
   } else if (check.stop === 2) {
     title = t('sheet.stop.formatTitle')
     items = [
-      ...check.missing.map((column) => t('sheet.stop.missing', { column })),
-      ...check.unknown.map((column) => t('sheet.stop.unknown', { column })),
+      ...check.missing.map((column) => t('sheet.stop.missing', { column: columnText(column, tContent) })),
+      ...check.unknown.map((column) => t('sheet.stop.unknown', { column: columnText(column, tContent) })),
       ...check.unnamed.map((column) => t('sheet.stop.unnamed', { column })),
-      ...(check.expired ? [t('sheet.stop.expired', { date: check.expired.generatedAt.slice(0, 10), codes: check.expired.codes.join('、') })] : []),
+      ...(check.expired ? [t('sheet.stop.expired', { date: check.expired.generatedAt.slice(0, 10), codes: check.expired.codes.join(t('common:listSep')) })] : []),
     ]
     fix = t('sheet.stop.formatFix')
   } else {
@@ -407,8 +413,8 @@ function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>;
       !r.label
         ? t('sheet.stop.rowNoCode', { row: r.row })
         : r.duplicateOf
-          ? t('sheet.stop.rowRepeated', { row: r.row, label: r.label, first: r.duplicateOf })
-          : t('sheet.stop.row', { row: r.row, label: r.label }),
+          ? t('sheet.stop.rowRepeated', { row: r.row, label: rowText(r.label, tContent), first: r.duplicateOf })
+          : t('sheet.stop.row', { row: r.row, label: rowText(r.label, tContent) }),
     )
     fix = t('sheet.stop.rowsFix')
   }
@@ -432,13 +438,14 @@ function StopBox({ check, plant }: { check: Exclude<SheetCheck, { stop: null }>;
  */
 function NotIssuedBox({ rows, plant }: { rows: { row: number; label: string }[]; plant: PagePlant }) {
   const { t } = useTranslation('assignment')
+  const tContent = useContentText()
   const ink = INK.orange
   return (
     <Flex vertical gap={6} style={{ background: ink.background, border: `1px solid ${ink.border}`, borderRadius: palette.radius, padding: '10px 14px' }} data-testid="import-not-issued">
       <strong style={{ color: ink.color, fontSize: textSize(15) }}>{t(k(plant, 'sheet.notIssued.title'), { count: rows.length, plant: shortName(plant) })}</strong>
       <ul style={{ margin: 0, paddingInlineStart: '1.3em', color: palette.text }}>
         {rows.map((r) => (
-          <li key={r.row}>{t('sheet.stop.row', { row: r.row, label: r.label })}</li>
+          <li key={r.row}>{t('sheet.stop.row', { row: r.row, label: rowText(r.label, tContent) })}</li>
         ))}
       </ul>
       <span style={{ color: palette.textSecondary }}>{t(k(plant, 'sheet.notIssued.text'))}</span>
@@ -549,7 +556,7 @@ function People({ plan, plant, confirmed, onConfirm }: { plan: ImportPlan; plant
           {
             title: t('sheet.people.oms', vars), key: 'oms',
             render: (_, r) =>
-              [t(`sheet.people.says.${r.status}`, vars), ...(r.noCsa ? [t('sheet.people.says.no_csa')] : []), ...(r.notListed ? [t('sheet.people.says.not_listed')] : [])].join('；'),
+              [t(`sheet.people.says.${r.status}`, vars), ...(r.noCsa ? [t('sheet.people.says.no_csa')] : []), ...(r.notListed ? [t('sheet.people.says.not_listed')] : [])].join(t('common:clauseSep')),
           },
           {
             title: t('sheet.people.action'), key: 'action',

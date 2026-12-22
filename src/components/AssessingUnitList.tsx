@@ -7,11 +7,11 @@ import { errorText } from '../domain/errors'
 import { isReservedUnit, reservedFirst } from '../domain/reservedUnits'
 import { listLoading } from '../domain/lists'
 import { useAssessingUnitEditing, useAssessingUnits } from '../hooks/useAssessingUnits'
-import { useContentDictionary } from '../hooks/useContentText'
+import { useContentDictionary, useContentText } from '../hooks/useContentText'
 import { usePhone } from '../hooks/useMediaQuery'
 import { useMyAuditRole, useSettingsRights } from '../hooks/useMyAuditRole'
 import { translatesContent } from '../domain/access'
-import { CONTENT_LANGUAGES, contentKey } from '../i18n/content'
+import { CONTENT_LANGUAGES, contentKey, hasContentTranslation, type ContentLanguage } from '../i18n/content'
 import { INK, palette, textSize } from '../theme'
 import { lacksTranslation, missingCount, TranslationLine } from './tplmgmt/Translations'
 import { requiredText } from './TemplateEditModals'
@@ -25,13 +25,14 @@ const UNIT_ERRORS = { '23505': 'templates.units.duplicate', '23503': 'templates.
  * (csa-edge-row) and the table (csa-edge-table) run to the card's edges (global.css); elsewhere they keep their own width.
  */
 export function AssessingUnitList() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { t: tt } = useTranslation('tplmgmt')
   const units = useAssessingUnits()
   // 越南文、泰文 of the unit names (Q186): shared by every 範本, changed here by whoever may change 範本.
   const role = useMyAuditRole()
   const canTranslate = translatesContent(role.data)
   const dictionaries = { vi: useContentDictionary('vi'), th: useContentDictionary('th') }
+  const tContent = useContentText()
   const [onlyMissing, setOnlyMissing] = useState(false)
   // 譯文 are kept on a computer: a phone's list stays one column wide (Q186).
   const phone = usePhone()
@@ -62,7 +63,7 @@ export function AssessingUnitList() {
           <Button type="link" size="small" style={{ padding: 0 }} data-rename={row.id} onClick={() => setRenaming(row.id)}>
             {t('templates.edit')}
           </Button>
-          <Popconfirm title={t('templates.units.deleteConfirm', { name: row.name })} onConfirm={() => withToast(edit.remove.run(row.id))}>
+          <Popconfirm title={t('templates.units.deleteConfirm', { name: tContent(row.name) })} onConfirm={() => withToast(edit.remove.run(row.id))}>
             <Button type="link" size="small" danger style={{ padding: 0 }}>
               {t('templates.delete')}
             </Button>
@@ -75,18 +76,25 @@ export function AssessingUnitList() {
   const missing = CONTENT_LANGUAGES.map((lang) => ({ lang, count: missingCount(names, dictionaries[lang]) }))
   const anyMissing = !phone && missing.some((m) => m.count > 0)
   const shown = reservedFirst(units.data ?? []).filter((u) => !anyMissing || !onlyMissing || CONTENT_LANGUAGES.some((lang) => lacksTranslation(dictionaries[lang], u.name)))
-  const translationColumns: ColumnType<AssessingUnit>[] = CONTENT_LANGUAGES.map((lang) => ({
-    key: `tr-${lang}`,
-    title: tt(`translation.lang.${lang}`),
-    render: (_: unknown, row: AssessingUnit) => (
+  const translation = (lang: ContentLanguage, row: AssessingUnit, editOnly = false) => {
+    const text = dictionaries[lang]?.[contentKey(row.name)]
+    return (
       <TranslationLine
         view={{ lang, dictionary: dictionaries[lang], first: false, needed: true, canEdit: canTranslate, onlyMissing: false }}
         lang={lang}
         source={row.name}
-        text={dictionaries[lang]?.[contentKey(row.name)]}
+        text={text}
+        editOnly={editOnly && !!text}
         bare
       />
-    ),
+    )
+  }
+  // On a page in 越南文 or 泰文 the name column is that translation already, with its 改譯文; the other language keeps its own.
+  const pageLanguage = hasContentTranslation(i18n.language) ? i18n.language : null
+  const translationColumns: ColumnType<AssessingUnit>[] = CONTENT_LANGUAGES.filter((lang) => lang !== pageLanguage).map((lang) => ({
+    key: `tr-${lang}`,
+    title: tt(`translation.lang.${lang}`),
+    render: (_: unknown, row: AssessingUnit) => translation(lang, row),
   }))
 
   return (
@@ -142,26 +150,31 @@ export function AssessingUnitList() {
             {
               title: t('templates.units.name'),
               dataIndex: 'name',
-              width: 180,
+              width: pageLanguage ? 300 : 180,
               render: (name: string, row) => (
-                <Typography.Text
-                  editable={{
-                    editing: renaming === row.id,
-                    // Opened from the 修改 link only, so no pencil.
-                    triggerType: [],
-                    onChange: (next) => {
-                      setRenaming(null)
-                      if (next.trim() && next.trim() !== name) void withToast(edit.rename.run(row.id, next.trim()))
-                    },
-                    onEnd: () => refocus(row.id),
-                    onCancel: () => {
-                      setRenaming(null)
-                      refocus(row.id)
-                    },
-                  }}
-                >
-                  {name}
-                </Typography.Text>
+                <>
+                  <Typography.Text
+                    editable={{
+                      // Renaming changes the 中文, whatever language the list shows.
+                      text: name,
+                      editing: renaming === row.id,
+                      // Opened from the 修改 link only, so no pencil.
+                      triggerType: [],
+                      onChange: (next) => {
+                        setRenaming(null)
+                        if (next.trim() && next.trim() !== name) void withToast(edit.rename.run(row.id, next.trim()))
+                      },
+                      onEnd: () => refocus(row.id),
+                      onCancel: () => {
+                        setRenaming(null)
+                        refocus(row.id)
+                      },
+                    }}
+                  >
+                    {tContent(name)}
+                  </Typography.Text>
+                  {pageLanguage && !phone && renaming !== row.id && translation(pageLanguage, row, true)}
+                </>
               ),
             },
             ...(phone ? [] : translationColumns),

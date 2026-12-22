@@ -21,6 +21,8 @@ export interface TrackingRow {
   template_id: string
   template_code: string
   template_name: string
+  /** The 中文 name, set where `template_name` was put in the page's language (useTracking). */
+  zh_template_name?: string
   status: AssessmentStatus
   current_step_position: number
   step_count: number
@@ -78,6 +80,8 @@ export interface TrackingTemplate {
   template_id: string
   template_code: string
   template_name: string
+  /** As on TrackingRow. */
+  zh_template_name?: string
   template_component: TemplateComponent | null
   /** The 廠區 (plant ids) it applies to now, as long as it is 啟用; empty otherwise. */
   applies_to: string[]

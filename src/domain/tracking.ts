@@ -62,31 +62,31 @@ export interface TrackingData {
 /**
  * The 控制作業 forms in column order (#86): 福清's paper order 01–15 first, then the forms only some 廠區 have, in
  * 台北總公司's order 12–22 (paper numbers differ between 廠區, so they cannot order the columns). `short` is the
- * header on screen. A form not listed here still gets its own column, after these.
+ * header on screen, a key of the 「formShort」 texts. A form not listed here still gets its own column, after these.
  */
 export const CONTROL_FORMS: readonly { name: string; short: string }[] = [
-  { name: '銷售及收款循環', short: '銷售' },
-  { name: '採購及付款循環', short: '採購' },
-  { name: '生產循環', short: '生產' },
-  { name: '存貨循環', short: '存貨' },
-  { name: '固定資產循環', short: '固資' },
-  { name: '融資循環', short: '融資' },
-  { name: '投資循環', short: '投資' },
-  { name: '薪工循環', short: '薪工' },
-  { name: '內部管理控制制度', short: '內管' },
-  { name: '研發循環', short: '研發' },
-  { name: '預算管理制度', short: '預算' },
-  { name: '取得或處分資產處理辦法', short: '取處' },
-  { name: '電腦化資訊系統處理循環', short: '電腦化' },
-  { name: '董事會議事運作之管理', short: '董事會' },
-  { name: '公司與關係人交易作業辦法', short: '關係人' },
-  { name: '內部重大資訊暨防範內線交易管理辦法', short: '內線' },
-  { name: '薪資報酬委員會運作管理辦法', short: '薪酬會' },
-  { name: '財務報表編制流程管理作業', short: '財報' },
-  { name: '個人資料保護管理辦法', short: '個資' },
-  { name: '審計委員會議事運作之管理', short: '審計會' },
-  { name: '公司誠信經營守則', short: '誠信' },
-  { name: '永續資訊管理作業', short: '永續' },
+  { name: '銷售及收款循環', short: 'sales' },
+  { name: '採購及付款循環', short: 'purchase' },
+  { name: '生產循環', short: 'production' },
+  { name: '存貨循環', short: 'inventory' },
+  { name: '固定資產循環', short: 'fixedAssets' },
+  { name: '融資循環', short: 'financing' },
+  { name: '投資循環', short: 'investment' },
+  { name: '薪工循環', short: 'payroll' },
+  { name: '內部管理控制制度', short: 'internalManagement' },
+  { name: '研發循環', short: 'research' },
+  { name: '預算管理制度', short: 'budget' },
+  { name: '取得或處分資產處理辦法', short: 'assetDeals' },
+  { name: '電腦化資訊系統處理循環', short: 'computerized' },
+  { name: '董事會議事運作之管理', short: 'board' },
+  { name: '公司與關係人交易作業辦法', short: 'relatedParty' },
+  { name: '內部重大資訊暨防範內線交易管理辦法', short: 'insider' },
+  { name: '薪資報酬委員會運作管理辦法', short: 'compensation' },
+  { name: '財務報表編制流程管理作業', short: 'reporting' },
+  { name: '個人資料保護管理辦法', short: 'personalData' },
+  { name: '審計委員會議事運作之管理', short: 'auditCommittee' },
+  { name: '公司誠信經營守則', short: 'integrity' },
+  { name: '永續資訊管理作業', short: 'sustainability' },
 ]
 
 /**
@@ -189,6 +189,13 @@ function splitCode(code: string): { plant: string; numbers: number[] | null; res
   return number ? { plant, numbers: number.split('.').map(Number), rest: paper.slice(number.length) } : { plant, numbers: null, rest: paper }
 }
 
+/** The 範本 name the columns go by, always 中文: on screen `template_name` is in the page's language. */
+const zhName = (x: { template_name: string; zh_template_name?: string }) => x.zh_template_name ?? x.template_name
+
+/** Puts a 範本 name in the page's language (`tContent` of useContentText); left out, it stays 中文. */
+type ContentText = (text: string) => string
+const asIs: ContentText = (text) => text
+
 /** Where a 自評表 or 範本 goes: its 組成要素's column, or for 控制作業 its form's column. */
 function columnFor(component: TemplateComponent | null, name: string): TrackingColumn {
   return component === 'control_activities' ? { kind: 'form', key: controlForm(name) } : { kind: 'component', key: componentKey(component) }
@@ -231,8 +238,8 @@ export function trackingMatrix(data: TrackingData, filter: TrackingFilter = NO_F
   const shown = new Set(filterTracking(scope, filter))
   const components = new Map(data.templates.map((t) => [t.template_id, t.template_component]))
   // Worked out once per 自評表 and 範本: the cells below ask for each many times.
-  const rowColumn = memo((r: TrackingRow) => columnFor(components.get(r.template_id) ?? null, r.template_name))
-  const templateColumn = memo((t: TrackingTemplate) => columnFor(t.template_component, t.template_name))
+  const rowColumn = memo((r: TrackingRow) => columnFor(components.get(r.template_id) ?? null, zhName(r)))
+  const templateColumn = memo((t: TrackingTemplate) => columnFor(t.template_component, zhName(t)))
   const plantRows = uniqueBy([...shown], (r) => r.plant_id)
 
   const own = new Map(plantRows.map((p) => {
@@ -282,16 +289,18 @@ export function trackingMatrix(data: TrackingData, filter: TrackingFilter = NO_F
 }
 
 /** A column's header in full, the Excel's and the title on screen: 「三、控制作業」, or the form's name. */
-export function columnLabel(c: TrackingColumn, t: TFunction): string {
-  return c.kind === 'form' ? c.key : t(`common:templates.componentHeadings.${c.key}`)
+export function columnLabel(c: TrackingColumn, t: TFunction, tContent: ContentText = asIs): string {
+  return c.kind === 'form' ? tContent(c.key) : t(`common:templates.componentHeadings.${c.key}`)
 }
 
 /**
  * A column's header on screen, short so 27 columns fit: a form's short name (研發), a 組成要素 without its numbering
  * (控制環境); the title and the Excel keep columnLabel.
  */
-export function columnHeader(c: TrackingColumn, t: TFunction): string {
-  return c.kind === 'form' ? (CONTROL_FORMS.find((f) => f.name === c.key)?.short ?? c.key) : t(`common:templates.components.${c.key}`)
+export function columnHeader(c: TrackingColumn, t: TFunction, tContent: ContentText = asIs): string {
+  if (c.kind !== 'form') return t(`common:templates.components.${c.key}`)
+  const form = CONTROL_FORMS.find((f) => f.name === c.key)
+  return form ? t(`formShort.${form.short}`) : tContent(c.key)
 }
 
 export interface DwellThresholds {
@@ -528,9 +537,9 @@ const DETAIL_COLUMNS = [
 ] as const
 
 /** What the Excel export writes, built from the same matrix the screen shows; 總覽 has every column, expanded. */
-export function trackingSheets(matrix: TrackingMatrix, t: TFunction): TrackingSheets {
+export function trackingSheets(matrix: TrackingMatrix, t: TFunction, tContent: ContentText = asIs): TrackingSheets {
   const overview = [
-    [t('plantHeader'), ...matrix.columns.map((c) => columnLabel(c, t))],
+    [t('plantHeader'), ...matrix.columns.map((c) => columnLabel(c, t, tContent))],
     ...matrix.plants.map((p) => [plantLabel(p), ...p.cells.map((c) => cellLines(c, t).join('\n'))]),
   ]
   const detail: SheetCell[][] = [

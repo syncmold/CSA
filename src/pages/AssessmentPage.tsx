@@ -140,7 +140,7 @@ export function AssessmentPage() {
       progress.kind === 'step'
         ? progress.step.signer_emp_id ? label(progress.step.signer_emp_id) : t('assessments.unassigned')
         : progress.kind === 'branches'
-          ? progress.current.map((s) => t('assessments.branchSigner', { unit: s.branch_unit_name, signer: label(s.signer_emp_id!) })).join('、') || t('assessments.unassigned')
+          ? progress.current.map((s) => t('assessments.branchSigner', { unit: s.branch_unit_name, signer: label(s.signer_emp_id!) })).join(t('common:listSep')) || t('assessments.unassigned')
           : '—'
 
     const answering = myAnswerStep(a) !== null
@@ -149,7 +149,7 @@ export function AssessmentPage() {
         testId="assessment-info"
         items={[
           { key: 'year', label: t('assessments.year'), children: a.annual_cycle.year },
-          { key: 'plant', label: t('assessments.plant'), children: shownPlantCode(a.plant.factory_code, a.plant.name) ? `${a.plant.name}（${a.plant.factory_code}）` : a.plant.name },
+          { key: 'plant', label: t('assessments.plant'), children: shownPlantCode(a.plant.factory_code, a.plant.name) ? `${a.plant.name}${t('common:inParens', { text: a.plant.factory_code })}` : a.plant.name },
           { key: 'due', label: t('assessments.dueDate'), children: a.annual_cycle.due_date },
           {
             key: 'status',

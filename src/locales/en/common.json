@@ -1,6 +1,14 @@
 {
+  "listSep": ", ",
+  "clauseSep": "; ",
+  "commaSep": ", ",
+  "sentenceSep": ". ",
+  "colonSep": ": ",
+  "inParens": " ({{text}})",
+  "systemRefused": "The system refused this. Something may have changed meanwhile, or you may not be allowed to do it: reload the page and try again",
   "app": {
     "title": "Annual Internal Control Self-Assessment Questionnaire — Online Sign-off & Tracking",
+    "tabTitle": "CSA Self-Assessment",
     "backToSyncHub": "Back to SyncHub",
     "crashed": "Something went wrong on this page",
     "crashedHint": "The error has been recorded. Reload the page; if it happens again, contact the system maintainer.",

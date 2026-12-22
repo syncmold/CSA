@@ -6,6 +6,7 @@ import { useState, type CSSProperties, type MouseEvent, type ReactNode, type SVG
 import { useTranslation } from 'react-i18next'
 import type { Suspicious, SuspiciousLevel, UsageDay, UsageErrorGroup, UsageLogin, UsageOverview, UsagePage } from '../../api/usage'
 import { personLabel } from '../../domain/access'
+import { shownMessage } from '../../domain/errors'
 import {
   browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, niceMax, PAGE_NAMES, shiftDay, taipeiMinutes, weekdayOf,
   type CurvePoint,
@@ -252,7 +253,7 @@ function Traffic({ data, day, onDay }: { data: UsageOverview; day: string; onDay
             <Flex align="center" gap={4} style={{ flex: 'none' }}>
               <Button size="small" icon={<LeftOutlined />} aria-label={t('traffic.prevDay')} disabled={day <= first} onClick={() => step(-1)} data-testid="usage-day-prev" />
               <span style={{ ...NUM, minWidth: 92, textAlign: 'center', fontSize: textSize(13) }} data-testid="usage-day">
-                {dayLabel(day)}（{isToday ? t('traffic.today') : weekdays[weekdayOf(day)]}）
+                {dayLabel(day)}{t('common:inParens', { text: isToday ? t('traffic.today') : weekdays[weekdayOf(day)] })}
               </span>
               <Button size="small" icon={<RightOutlined />} aria-label={t('traffic.nextDay')} disabled={isToday} onClick={() => step(1)} data-testid="usage-day-next" />
             </Flex>
@@ -305,7 +306,7 @@ function Errors({ data }: { data: UsageOverview }) {
   const total = groups.reduce((sum, g) => sum + g.n, 0)
   const columns: ColumnsType<UsageErrorGroup> = [
     { title: t('errors.columns.kind'), key: 'kind', width: 124, render: (_, g) => <span title={g.code}><Tag ink={ERROR_KIND_INK[errorKindOf(g)]}>{t(`errors.kind.${errorKindOf(g)}`)}</Tag></span> },
-    { title: t('errors.columns.message'), key: 'message', ellipsis: true, render: (_, g) => <span title={g.message ?? ''} style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: textSize(12) }}>{g.message}</span> },
+    { title: t('errors.columns.message'), key: 'message', ellipsis: true, render: (_, g) => <span title={g.message ?? ''} style={{ fontFamily: 'ui-monospace, Consolas, monospace', fontSize: textSize(12) }}>{shownMessage(g.message ?? '', g.code)}</span> },
     { title: t('errors.columns.page'), key: 'page', width: 200, ellipsis: true, render: (_, g) => <PageName page={g.page} /> },
     { title: t('errors.columns.n'), key: 'n', width: 70, align: 'right', render: (_, g) => <b style={{ ...NUM, fontWeight: 600 }}>{g.n}</b> },
     { title: t('errors.columns.people'), key: 'people', width: 70, align: 'right', render: (_, g) => <span style={NUM}>{g.people}</span> },

@@ -1,7 +1,7 @@
 {
   "nextNote": "Khi khởi tạo, phiên bản hiệu lực của mẫu tự đánh giá, đơn vị tự đánh giá của từng nhà máy và nội dung hiện tại của quy trình phê duyệt sẽ được cố định vào từng bảng tự đánh giá; thay đổi sau đó chỉ áp dụng cho lần khởi tạo và lần khởi tạo bổ sung tiếp theo.",
   "topUpNote": "Năm {{year}} đã khởi tạo: khởi tạo bổ sung theo phần \"Chọn mẫu\" của năm này, dùng phiên bản hiệu lực hiện tại của mẫu tự đánh giá và quy trình phê duyệt hiện tại.",
-  "nav": "Khởi tạo bảng tự đánh giá",
+  "nav": "Khởi tạo tự đánh giá",
   "title": "Khởi tạo bảng tự đánh giá",
   "dueDate": "Thời hạn",
   "dueKept": "(giữ theo năm {{year}}, không thể đổi)",

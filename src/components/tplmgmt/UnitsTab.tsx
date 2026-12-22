@@ -468,7 +468,7 @@ export function AllPlants({ sections, plants, units, own }: AllProps) {
   const tContent = useContentText()
   const name = (id: string) => tContent(units.find((u) => u.id === id)?.name ?? '—')
   // 「單位」 is on every name; without it a column stays narrow.
-  const short = (ids: readonly string[]) => ids.map((id) => name(id).replace(/單位$/, '')).join('、')
+  const short = (ids: readonly string[]) => ids.map((id) => name(id).replace(/單位$/, '')).join(t('common:listSep'))
   const numbers = pointNumbersOf(sections)
   const levels = shownLevelsOf(sections)
   return (
@@ -499,7 +499,7 @@ export function AllPlants({ sections, plants, units, own }: AllProps) {
                     <td
                       key={p.id}
                       className={mine ? 'tpl-ucol tpl-udiff' : 'tpl-ucol'}
-                      title={`${p.factory_code}：${mine ? mine.map(name).join('、') : t('units.same')}`}
+                      title={`${p.factory_code}${t('colon')}${mine ? mine.map(name).join(t('common:listSep')) : t('units.same')}`}
                     >
                       {mine ? <span className="tpl-uchip tpl-own" style={SMALL}>{short(mine)}</span> : <span className="tpl-udot" aria-hidden>·</span>}
                     </td>
@@ -636,7 +636,7 @@ function ElementTemplate({ sections, stored, elementStored, perPointStored, show
             <b>
               <ExclamationCircleFilled aria-hidden /> {t('units.routeHint.lead')}
             </b>
-            <span>{t('units.routeHint.text', { plant: shown.factory_code, count: used.length, names: used.map(name).join('、') })}</span>
+            <span>{t('units.routeHint.text', { plant: shown.factory_code, count: used.length, names: used.map(name).join(t('common:listSep')) })}</span>
           </div>
           <div className="tpl-scroll">
             <OnePlant
@@ -693,7 +693,8 @@ function ElementPlants({ templateId, year, plants, units, defaultUnitId, own, ca
     const dropped = mode === 'whole' ? ownPoints(plant.id) : 0
     if (dropped === 0) return void setMode(plant, mode)
     // Going back drops what the plant set per 控制要點: say how much before doing it.
-    const unit = units.find((u) => u.id === (own(plant.id) ?? defaultUnitId))?.name
+    const unitName = units.find((u) => u.id === (own(plant.id) ?? defaultUnitId))?.name
+    const unit = unitName && tContent(unitName)
     modal.confirm({
       title: t('units.confirmWhole.title'),
       content: t(unit ? 'units.confirmWhole.text' : 'units.confirmWhole.textNoUnit', { plant: plant.factory_code, count: dropped, unit }),

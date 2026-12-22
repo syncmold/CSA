@@ -2,7 +2,6 @@ import { Alert, Col, Empty, Row, Select, Spin, Typography } from 'antd'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import type { Plant } from '../api/plants'
 import { AppShell } from '../components/AppShell'
 import { EntriesAndBranches } from '../components/AssignmentEntries'
 import { AssignmentSheetActions, importSummaryText, type ImportSummary } from '../components/AssignmentSheetActions'
@@ -29,7 +28,7 @@ import { useAssignablePlants, useAssignmentForms, useAssignmentRoutes } from '..
 import { usePhone } from '../hooks/useMediaQuery'
 import { useMyAuditRole, useRunsAPlant, useSettingsRights } from '../hooks/useMyAuditRole'
 import { usePlantChoice } from '../hooks/usePlantChoice'
-import { usePlants } from '../hooks/usePlants'
+import { usePlants, type ShownPlant } from '../hooks/usePlants'
 import { usePlantNextTemplates } from '../hooks/useTemplateVersions'
 import { useUrlParam } from '../hooks/useUrlParam'
 import { useNextLaunchYear } from '../hooks/useYearChoice'
@@ -194,7 +193,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
             sheet={
               yearForms.length > 0
                 ? {
-                    plant: { factoryCode: chosen.factory_code, plantName: chosen.name, next: false, year },
+                    plant: { factoryCode: chosen.factory_code, plantName: chosen.zh_name, shownName: chosen.name, next: false, year },
                     entries: yearForms.map(formSheetEntry),
                     canImport: isAuditAdmin,
                     onImported: (summary) => setImported({ at: importedAt, summary }),
@@ -277,7 +276,7 @@ function SignoffSettings({ isAuditAdmin, readsAllPlants }: { isAuditAdmin: boole
           detailActions={
             yearForms.length > 0 && (
               <AssignmentSheetActions
-                plant={{ factoryCode: chosen.factory_code, plantName: chosen.name, next: false, year }}
+                plant={{ factoryCode: chosen.factory_code, plantName: chosen.zh_name, shownName: chosen.name, next: false, year }}
                 entries={yearForms.map(formSheetEntry)}
                 canImport={isAuditAdmin}
                 onImported={(summary) => setImported({ at: importedAt, summary })}
@@ -309,7 +308,7 @@ function NextSettings({
   onImported,
   phoneList,
 }: {
-  plant: Plant
+  plant: ShownPlant
   canPick: boolean
   sheetYear: number
   onImported: (summary: ImportSummary) => void
@@ -348,7 +347,7 @@ function NextSettings({
   // of the card that holds the pickers.
   const sheetActions = sheetRoutes.data && sheetRoutes.data.length > 0 && (
     <AssignmentSheetActions
-      plant={{ factoryCode: plant.factory_code, plantName: plant.name, next: true, year: sheetYear }}
+      plant={{ factoryCode: plant.factory_code, plantName: plant.zh_name, shownName: plant.name, next: true, year: sheetYear }}
       entries={sheetRoutes.data.map(routeSheetEntry)}
       canImport={canPick}
       onImported={onImported}
@@ -386,7 +385,7 @@ function NextSettings({
       <>
         {sheetRoutes.data && sheetRoutes.data.length > 0 ? (
           <AssignmentSheetActions
-            plant={{ factoryCode: plant.factory_code, plantName: plant.name, next: true, year: sheetYear }}
+            plant={{ factoryCode: plant.factory_code, plantName: plant.zh_name, shownName: plant.name, next: true, year: sheetYear }}
             entries={sheetRoutes.data.map(routeSheetEntry)}
             canImport={canPick}
             onImported={onImported}

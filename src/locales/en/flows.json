@@ -9,7 +9,9 @@
     "branchFirstStep": "The first step of these branches is not the self-checker: {{units}}.",
     "noMergeSteps": "There are no steps after the merge: once every branch is approved there must be a next step (plant manager, audit review).",
     "pendingUnits": "{{count}} control points of the assessment template still have the placeholder unit 待指定單位; set their real units in Assessment templates.",
-    "unassignedSteps": "These steps have no signer assigned yet: {{steps}}. Assign them before the forms go out."
+    "unassignedSteps": "These steps have no signer assigned yet: {{steps}}. Assign them before the forms go out.",
+    "missingLinks": "The audit review still lacks these linked steps: {{steps}}. Add a step and choose a link.",
+    "auditChiefNotLast": "The audit chief must be the last step; move the steps after it to before it."
   },
   "delete": "Delete",
   "deleteRoute": {
@@ -61,7 +63,9 @@
     "stepRule": "Step name and signer cannot be blank, and audit review steps are read-only.",
     "forbidden": "You cannot edit this plant's approval routes (the audit chief, system maintainers and the audit staff who run the plant can)",
     "plantNotApplicable": "This assessment template does not apply to this plant, so it cannot have an approval route there.",
-    "branchExists": "This assessing unit already has a branch; refresh and try again."
+    "branchExists": "This assessing unit already has a branch; refresh and try again.",
+    "linkExists": "This route already has this linked step; refresh and try again.",
+    "stepLinked": "This is a linked step: its signer is decided in People and it cannot be changed or deleted. Refresh and try again."
   },
   "position": "Insert at",
   "atEnd": "At the end",
@@ -90,5 +94,27 @@
     "too_many": "Too many IDs at once",
     "lookup_failed": "CSA’s lookup service failed; try again in a moment"
   },
-  "listSep": ", "
+  "listSep": ", ",
+  "links": {
+    "taipei_auditor": {
+      "name": "Taipei auditor",
+      "signer": "= Plant administrator (automatic)",
+      "unlinked": "(not linked: the plant administrator is not an auditor or the audit chief)",
+      "unlinkedHint": "This plant’s administrator is not an auditor or the audit chief, so this step is not linked and its signer is chosen here. Once an auditor or the audit chief becomes the plant administrator, it switches to them.",
+      "option": "Taipei auditor (signer = plant administrator)"
+    },
+    "audit_chief": {
+      "name": "Audit chief",
+      "signer": "= Audit chief (automatic)",
+      "unlinked": "(not linked: there is not exactly one audit chief)",
+      "unlinkedHint": "There is not exactly one audit chief now, so this step is not linked and its signer is chosen here. Once only one audit chief is left, it switches to them.",
+      "option": "Audit chief (signer = audit chief)"
+    }
+  },
+  "linkField": "Link",
+  "linkNone": "Not linked; choose the signer here",
+  "linkHint": "The signer of a linked step is decided in People; once added it cannot be renamed or deleted, and a route has one of each. While it is not linked (for example the plant administrator is a plant person), choose the signer here.",
+  "linkedTag": "Linked",
+  "linkedAction": "Automatic",
+  "linkedActionTip": "This step’s signer is decided in People; it cannot be changed or deleted here"
 }

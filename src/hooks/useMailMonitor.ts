@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchMailHealth, fetchMailLog, resendMail } from '../api/mailMonitor'
+import { fetchMailHealth, fetchMailLog, resendMail, type MailLogRow } from '../api/mailMonitor'
 import { switchesMail } from '../domain/access'
+import { useContentFields } from './useContentText'
 import { useMyAuditRole } from './useMyAuditRole'
 import { useWrite } from './useWrite'
 
@@ -18,7 +19,8 @@ export function useMailHealth() {
 /** The 寄送紀錄 of the last `days` days (null: all). */
 export function useMailLog(days: number | null) {
   const role = useMyAuditRole()
-  return useQuery({ queryKey: [...LOG, days], queryFn: () => fetchMailLog(days), enabled: switchesMail(role.data), refetchInterval: EVERY_MINUTE })
+  const select = useContentFields<MailLogRow>('plant_name', 'template_name', 'step_name')
+  return useQuery({ queryKey: [...LOG, days], queryFn: () => fetchMailLog(days), enabled: switchesMail(role.data), refetchInterval: EVERY_MINUTE, select })
 }
 
 export function useResendMail() {

@@ -140,5 +140,29 @@
       "closedOn": "Hoàn tất ngày {{date}}",
       "separator": " – "
     }
+  },
+  "formShort": {
+    "sales": "Bán hàng",
+    "purchase": "Mua hàng",
+    "production": "Sản xuất",
+    "inventory": "Tồn kho",
+    "fixedAssets": "Tài sản cố định",
+    "financing": "Huy động vốn",
+    "investment": "Đầu tư",
+    "payroll": "Tiền lương",
+    "internalManagement": "Quản lý nội bộ",
+    "research": "R&D",
+    "budget": "Ngân sách",
+    "assetDeals": "Mua/thanh lý TS",
+    "computerized": "Hệ thống máy tính",
+    "board": "HĐQT",
+    "relatedParty": "Bên liên quan",
+    "insider": "GD nội gián",
+    "compensation": "UB lương thưởng",
+    "reporting": "Báo cáo tài chính",
+    "personalData": "Dữ liệu cá nhân",
+    "auditCommittee": "UB kiểm toán",
+    "integrity": "Liêm chính",
+    "sustainability": "Bền vững"
   }
 }

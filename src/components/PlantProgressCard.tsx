@@ -71,7 +71,7 @@ function PlantsProgressBody({ rows }: { rows: readonly TrackingRow[] }) {
   const progress = plantsProgress(rows)
   const { total, overdueFilling } = progress
   // Each 廠區 has its own copy of a 範本編號, so the 廠別代碼 goes with it (其他廠區 by its name, Q175).
-  const named = overdueFilling.slice(0, NAMED_OVERDUE).map((r) => `${plantShort(r.factory_code, r.plant_name)} ${r.template_code}`).join('、')
+  const named = overdueFilling.slice(0, NAMED_OVERDUE).map((r) => `${plantShort(r.factory_code, r.plant_name)} ${r.template_code}`).join(t('common:listSep'))
   const tabular: CSSProperties = { fontVariantNumeric: 'tabular-nums' }
   return (
     <div style={{ fontSize: textSize(13), color: palette.textSecondary }}>
@@ -121,7 +121,7 @@ function PlantsProgressBody({ rows }: { rows: readonly TrackingRow[] }) {
         data-testid="plant-progress-overdue"
       >
         {overdueFilling.length
-          ? `${t('plants.overdueFilling', { count: overdueFilling.length })}（${named}${overdueFilling.length > NAMED_OVERDUE ? '…' : ''}）`
+          ? `${t('plants.overdueFilling', { count: overdueFilling.length })}${t('common:inParens', { text: `${named}${overdueFilling.length > NAMED_OVERDUE ? '…' : ''}` })}`
           : t('plants.noOverdue')}
       </div>
     </div>

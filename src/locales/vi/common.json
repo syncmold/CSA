@@ -1,6 +1,14 @@
 {
+  "listSep": ", ",
+  "clauseSep": "; ",
+  "commaSep": ", ",
+  "sentenceSep": " · ",
+  "colonSep": ": ",
+  "inParens": " ({{text}})",
+  "systemRefused": "Hệ thống không chấp nhận thao tác này. Dữ liệu hoặc quyền của bạn có thể đã thay đổi: vui lòng tải lại trang rồi thử lại, nếu vẫn không được hãy liên hệ người quản trị hệ thống",
   "app": {
     "title": "Hệ thống phê duyệt trực tuyến và theo dõi bảng tự đánh giá hệ thống kiểm soát nội bộ hằng năm",
+    "tabTitle": "CSA – Phê duyệt bảng tự đánh giá",
     "backToSyncHub": "Quay lại SyncHub",
     "crashed": "Màn hình này đã gặp sự cố",
     "crashedHint": "Lỗi này đã được ghi nhận. Vui lòng tải lại trang; nếu vẫn không được, vui lòng liên hệ người quản trị hệ thống.",

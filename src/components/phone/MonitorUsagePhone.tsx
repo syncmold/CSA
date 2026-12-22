@@ -4,6 +4,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UsageDay, UsageErrorGroup, UsageOverview } from '../../api/usage'
 import { personLabel } from '../../domain/access'
+import { shownMessage } from '../../domain/errors'
 import {
   browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_STEP, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, shiftDay, taipeiMinutes, weekdayOf,
 } from '../../domain/monitor'
@@ -106,7 +107,7 @@ export function MonitorUsagePhone({ data, sheet, onSheet }: { data: UsageOvervie
           title={<b>{t('logins.title')}</b>}
           sub={
             t('phone.loginsSummary', { total: data.logins_total_today, failed: data.login_failed_today }) +
-            (data.login_failed_top_ip > 1 ? `（${t('tiles.loginFailedNote', { count: data.login_failed_top_ip })}）` : '')
+            (data.login_failed_top_ip > 1 ? t('common:inParens', { text: t('tiles.loginFailedNote', { count: data.login_failed_top_ip }) }) : '')
           }
         />
         <PhoneRow
@@ -229,7 +230,7 @@ function Traffic({ data, day, onDay }: { data: UsageOverview; day: string; onDay
           </button>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <b style={{ ...PHONE_NUM, fontSize: textSize(13) }} data-testid="usage-day">
-              {dayLabel(day)}（{isToday ? t('traffic.today') : weekdays[weekdayOf(day)]}）
+              {dayLabel(day)}{t('common:inParens', { text: isToday ? t('traffic.today') : weekdays[weekdayOf(day)] })}
             </b>
             <span style={PHONE_SUB} data-testid="usage-curve-says">{curveSays}</span>
           </span>
@@ -237,7 +238,7 @@ function Traffic({ data, day, onDay }: { data: UsageOverview; day: string; onDay
             <RightOutlined />
           </button>
         </div>
-        <div role="img" aria-label={`${t('traffic.concurrencyAria', { day })}：${curveSays}`} style={{ display: 'flex', alignItems: 'flex-end', height: 56, borderBottom: `1px solid ${palette.controlBorder}` }}>
+        <div role="img" aria-label={`${t('traffic.concurrencyAria', { day })}${t('common:colonSep')}${curveSays}`} style={{ display: 'flex', alignItems: 'flex-end', height: 56, borderBottom: `1px solid ${palette.controlBorder}` }}>
           {slots.map((at) => {
             const n = byTime.get(at) ?? 0
             return <i key={at} style={{ flex: 1, minWidth: 0, display: 'block', height: n ? Math.max(2, Math.round((n / most) * 56)) : 0, background: peak && at === peak.t ? BAR_ON : BAR }} />
@@ -344,7 +345,7 @@ function ErrorsList({ data }: { data: UsageOverview }) {
                     <span style={{ ...PHONE_SUB, ...PHONE_NUM, flex: 'none' }}>{stampOf(g.last_at)}</span>
                     {on ? <DownOutlined aria-hidden style={{ flex: 'none', color: palette.dashed, fontSize: textSize(10) }} /> : <RightOutlined aria-hidden style={{ flex: 'none', color: palette.dashed, fontSize: textSize(10) }} />}
                   </span>
-                  <span style={MONO}>{g.message}</span>
+                  <span style={MONO}>{shownMessage(g.message ?? '', g.code)}</span>
                   <span style={PHONE_SUB}>
                     <PageName page={g.page} />
                     {g.app_version && <code style={{ marginInlineStart: 8, fontSize: textSize(10) }}>{g.app_version.slice(0, 7)}</code>}
@@ -352,7 +353,7 @@ function ErrorsList({ data }: { data: UsageOverview }) {
                 </button>
                 {on && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 10px', borderRadius: 8, background: palette.bg }}>
-                    <code style={{ ...MONO, color: palette.textSecondary }}>{g.code}</code>
+                    <code style={{ ...MONO, color: palette.textSecondary }}>{shownMessage(g.message ?? '') === g.message ? g.code : `${g.code} ${g.message}`}</code>
                     {g.instances.map((i, n) => (
                       <div key={n} style={{ ...PHONE_SUB, ...PHONE_NUM, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         <span>{timeOf(i.at)}</span>

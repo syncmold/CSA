@@ -239,7 +239,7 @@ export function EditMemberModal({
               showIcon
               style={{ marginBottom: 12 }}
               data-testid="access-maintainer-steps-down"
-              title={t('form.maintainerStepsDown', { plants: member.coordinator_plant_ids.map((id) => plantLabelById(id, plants)).join('、') })}
+              title={t('form.maintainerStepsDown', { plants: member.coordinator_plant_ids.map((id) => plantLabelById(id, plants)).join(t('common:listSep')) })}
             />
           )
         }
@@ -528,7 +528,7 @@ export function RemoveMemberModal({
           showIcon
           style={{ marginBottom: 12 }}
           data-testid="access-remove-plants"
-          title={t('removePlants', { plants: member.coordinator_plant_ids.map((id) => plantLabelById(id, plants)).join('、') })}
+          title={t('removePlants', { plants: member.coordinator_plant_ids.map((id) => plantLabelById(id, plants)).join(t('common:listSep')) })}
         />
       )}
       {impact.isLoading ? (
@@ -621,7 +621,7 @@ export function MemberDialogs({
         members={members}
         onAdd={async (people, settings) => {
           const result = await edit.add.run(people, settings)
-          const skipped = result.skipped.length ? t('skipped', { count: result.skipped.length, ids: result.skipped.join('、') }) : ''
+          const skipped = result.skipped.length ? t('skipped', { count: result.skipped.length, ids: result.skipped.join(t('common:listSep')) }) : ''
           messageApi.success(t('added', { added: result.added.length }) + skipped)
           return result
         }}

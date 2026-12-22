@@ -164,7 +164,7 @@ function MembersPhone({
       // 其他廠區 has no code to show (GLOSSARY): its name stands in.
       const p = plantById(id, plants)
       return p ? shownPlantCode(p.factory_code, p.name) || p.name : id
-    }).join('、')
+    }).join(t('common:listSep'))
     return ids.length > PLANTS_NAMED ? t('phone.plantsMany', { plants: named, count: ids.length }) : named
   }
   const roster = ready ? plantRoster(plants, members) : []
@@ -267,7 +267,7 @@ function MembersPhone({
             sub={
               <>
                 {t('plants.summary', { count: roster.length })}
-                {missing > 0 && <span style={{ color: INK.orange.color }}>{`，${t('plants.missing', { count: missing })}`}</span>}
+                {missing > 0 && <span style={{ color: INK.orange.color }}>{`${t('common:commaSep')}${t('plants.missing', { count: missing })}`}</span>}
               </>
             }
           />
@@ -304,7 +304,7 @@ function MemberSheet({
   onDialog: (dialog: MemberDialog) => void
 }) {
   const { t } = useTranslation('access')
-  const names = (ids: string[]) => ids.map((id) => { const p = plantById(id, plants); return p ? plantText(p) : id }).join('、')
+  const names = (ids: string[]) => ids.map((id) => { const p = plantById(id, plants); return p ? plantText(p) : id }).join(t('common:listSep'))
   const go = (dialog: MemberDialog) => {
     onClose()
     onDialog(dialog)
@@ -407,7 +407,7 @@ function PlantsSheet({
               testId={`access-plant-${r.plant.factory_code}`}
               onClick={() => setPickedId(r.plant.id)}
               title={plantText(r.plant)}
-              sub={r.viewers.length > 0 ? t('plants.viewers', { names: r.viewers.map((v) => v.name ?? v.emp_id).join('、') }) : undefined}
+              sub={r.viewers.length > 0 ? t('plants.viewers', { names: r.viewers.map((v) => v.name ?? v.emp_id).join(t('common:listSep')) }) : undefined}
               trail={
                 <span style={{ flex: 'none', maxWidth: '45%', fontSize: textSize(12), color: r.coordinator ? palette.textSecondary : INK.orange.color, overflowWrap: 'anywhere', textAlign: 'end' }} data-testid="access-plant-coordinator">
                   {r.coordinator ? (r.coordinator.name ?? r.coordinator.emp_id) : t('plants.none')}

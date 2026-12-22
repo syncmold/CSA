@@ -5,6 +5,7 @@ import dayjs from 'dayjs'
 import type { TFunction } from 'i18next'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { hasContentTranslation } from '../../i18n/content'
 import { ADMIN_EMP_ID } from '../../../exchange/adminAccount'
 import type { MailHealth, MailLogKind, MailLogRow, MailLogStatus } from '../../api/mailMonitor'
 import type { MailSwitch } from '../../api/mailSwitch'
@@ -58,8 +59,9 @@ type EventRow = (typeof EVENT_ROWS)[number]
  * go (the 寄信模式) is a deployment setting, not here.
  */
 export function MailPanel({ state, refreshing, health, tab, onTab }: { state: MailSwitch; refreshing: boolean; health: MailHealth; tab: MailLogTab; onTab: (tab: MailLogTab) => void }) {
-  const { t } = useTranslation('mail')
-  const stripRow = useMediaQuery(STRIP_ROW)
+  const { t, i18n } = useTranslation('mail')
+  // 越南文 and 泰文 run too long for four in one row.
+  const stripRow = useMediaQuery(STRIP_ROW) && !hasContentTranslation(i18n.language)
   const stripPairs = useMediaQuery(STRIP_PAIRS)
   return (
     <Flex vertical gap={12}>

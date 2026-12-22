@@ -16,7 +16,7 @@ export interface TranslationView {
   /** The language shown beside the 中文; null shows none. */
   lang: ContentLanguage | null
   dictionary: ContentDictionary | undefined
-  /** The page is in that language: its translation is the main line and the 中文 goes under it. */
+  /** The page is in that language: the translation stands in for the 中文 (使用者 2026-12-22); 不顯示 shows the 中文. */
   first: boolean
   /** A plant that reads that language uses this 範本 (the next launch's 選用): a missing translation is flagged. */
   needed: boolean
@@ -60,6 +60,9 @@ export const lacksTranslation = (dictionary: ContentDictionary | undefined, text
 
 /** Has this 中文 a translation in the view's language? */
 export const translated = (view: TranslationView, text: string): boolean => !view.lang || !lacksTranslation(view.dictionary, text)
+
+/** What a line of 資料 reads as in this view: the translation while the page is in that language, else the 中文. */
+export const viewText = (view: TranslationView, text: string): string => (view.first && view.dictionary?.[contentKey(text)]) || text
 
 /** How many of these 中文 lines have no translation in a dictionary yet. */
 export function missingCount(texts: readonly string[], dictionary: ContentDictionary | undefined): number {
@@ -143,38 +146,35 @@ export function TranslationBar({ view, plantCodes, missing, setLang, setOnlyMiss
 }
 
 /**
- * One line of 資料 with its translation. While the page is in the shown language, the translation is the main line and
- * the 中文 sits under it; otherwise the 中文 (`zh`, as the caller draws it) stays first and the translation goes under it.
+ * One line of 資料 with its translation. While the page is in the view's language, only the translation shows; otherwise
+ * the 中文 stays first and the translation goes under it.
  * A missing translation is flagged orange where a plant reading that language uses the 範本, grey elsewhere.
  */
-export function TranslatedText({ view, source, zh, editingZh = false, inline = false }: {
+export function TranslatedText({ view, source, shown, editingZh = false, inline = false }: {
   view: TranslationView
   /** The 中文 itself: the dictionary's key. */
   source: string
-  /** The 中文 as the caller draws it (marked changes and all). */
-  zh: ReactNode
+  /** The text as the caller draws it (marked changes and all): what `viewText` gives, so the translation when the page is in that language. */
+  shown: ReactNode
   /** The 中文 is an input above (編修中): only the translation line is drawn here. */
   editingZh?: boolean
   /** Side by side rather than one under the other: a page title. */
   inline?: boolean
 }) {
   const { lang, dictionary } = view
-  if (!lang || !source.trim()) return editingZh ? null : <>{zh}</>
+  if (!lang || !source.trim()) return editingZh ? null : <>{shown}</>
   const text = dictionary?.[contentKey(source)]
   if (view.first && text && !editingZh) {
     return (
-      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span data-testid="tpl-tr-main">{text}</span>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: textSize(13), color: palette.textTertiary, fontWeight: 400 }} data-testid="tpl-tr-zh">{zh}</span>
-          <TranslationLine view={view} lang={lang} source={source} text={text} editOnly />
-        </span>
+      <span style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+        <span data-testid="tpl-tr-main">{shown}</span>
+        <TranslationLine view={view} lang={lang} source={source} text={text} editOnly />
       </span>
     )
   }
   return (
     <span style={inline ? { display: 'inline-flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' } : { display: 'flex', flexDirection: 'column', gap: 4 }}>
-      {!editingZh && <span>{zh}</span>}
+      {!editingZh && <span>{shown}</span>}
       <TranslationLine view={view} lang={lang} source={source} text={text} />
     </span>
   )

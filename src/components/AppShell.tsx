@@ -6,7 +6,6 @@ import { Badge, Button, Drawer, Dropdown, Flex, Layout, Menu, theme, Tooltip } f
 import type { ItemType } from 'antd/es/menu/interface'
 import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { Link, useLocation } from 'react-router'
 import type { AuditRole } from '../api/employee'
 import { useAuth } from '../auth/AuthContext'
@@ -237,10 +236,8 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
   const countOf = (n: NavEntry) => (n === HOME ? pending : 0)
   const monitorFlag = monitorNavFlag(mailNavFlag(mailHealth.data, mailSwitch.data?.enabled), usageAlerts.data)
   const flagOf = (n: NavEntry) => (n.path === MONITOR_PATH ? monitorFlag : null)
-  // 選單上的字先找 menu（越南文、泰文才有：後台頁面的名稱與標籤），再找頁面自己的；頁面讀不到 menu，越南文、泰文介面下照舊全繁中。
-  const menuT = ((key: string, options?: Record<string, unknown>) => t([`menu:${key.replace(':', '.')}`, key], options)) as TFunction
   const flagText = (flag: MonitorNavFlag) =>
-    flag.kind === 'suspicious' || flag.kind === 'surge' ? menuT(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? menuT('monitor:flag.mailOff') : mailFlagText(menuT, flag)
+    flag.kind === 'suspicious' || flag.kind === 'surge' ? t(`monitor:flag.${flag.kind}`) : flag.kind === 'off' ? t('monitor:flag.mailOff') : mailFlagText(t, flag)
   const item = (n: NavEntry, numbered: boolean): ItemType => ({
     key: n.path,
     // Folded, the count rides on the icon instead of the label. The icon box is the row's full height, so the
@@ -250,7 +247,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
       <Link to={n.path} data-testid={n.testId} onClick={() => setMenuOpen(false)}>
         <Flex justify="space-between" align="center" gap={8}>
           <span style={{ fontWeight: n === active ? 500 : undefined }}>
-            {menuT(n.label)}
+            {t(n.label)}
           </span>
           {flagOf(n) && (
             <span data-testid={flagOf(n)!.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'} style={{ fontSize: textSize(12), fontWeight: 400, color: flagInk(flagOf(n)!) }}>
@@ -350,7 +347,7 @@ export function AppShell({ children, phoneBar }: { children: ReactNode; phoneBar
                 return (
                   <Link key={n.path} to={n.path} onClick={closeMenu} aria-current={n === active ? 'page' : undefined} style={n === active ? PHONE_NAV_ITEM_ON : PHONE_NAV_ITEM} data-testid={n.testId}>
                     <span aria-hidden style={{ display: 'inline-flex', fontSize: textSize(16) }}>{n.icon}</span>
-                    <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0 }}>{menuT(n.label)}</span>
+                    <span style={{ ...ELLIPSIS, flex: 1, minWidth: 0 }}>{t(n.label)}</span>
                     {flag && (
                       <PhoneChip tone={flag.kind === 'off' ? undefined : monitorFlagIsUrgent(flag) ? 'red' : 'orange'} testId={flag.kind === 'off' ? 'nav-monitor-off' : 'nav-monitor-flag'}>
                         {flagText(flag)}

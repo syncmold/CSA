@@ -294,14 +294,14 @@ export function plantLabelById(id: string, plants: Plant[]): string {
   return plant ? plantText(plant) : id
 }
 
-const plantList = (codes: string[], plants: Plant[]) => codes.map((c) => plantLabel(c, plants)).join('、')
+const plantList = (codes: string[], t: TFunction, plants: Plant[]) => codes.map((c) => plantLabel(c, plants)).join(t('common:listSep'))
 
 function snapshotText(s: AccessSnapshot, t: TFunction, plants: Plant[]): string {
   return [
     t(`access:role.${s.role}`),
-    s.viewer_plants.length ? t('access:log.plants', { plants: plantList(s.viewer_plants, plants) }) : null,
+    s.viewer_plants.length ? t('access:log.plants', { plants: plantList(s.viewer_plants, t, plants) }) : null,
     s.note ? t('access:log.note', { note: s.note }) : null,
-  ].filter(Boolean).join('；')
+  ].filter(Boolean).join(t('common:clauseSep'))
 }
 
 /**
@@ -318,7 +318,7 @@ export function changeText(row: ChangeLogRow, t: TFunction, plants: Plant[]): { 
   const action = t(`access:log.action.${row.action}`)
   if (row.action === 'audit_admin_replaced') {
     const before = row.before as AuditAdminChange
-    const previous = [before, ...(before.others ?? [])].map((p) => personLabel(p.emp_id ?? '', p.name)).join('、')
+    const previous = [before, ...(before.others ?? [])].map((p) => personLabel(p.emp_id ?? '', p.name)).join(t('common:listSep'))
     return { action, before: '', after: t('access:log.adminReplaced', { previous }) }
   }
   if (row.action === 'coordinator_replaced') {
@@ -332,7 +332,7 @@ export function changeText(row: ChangeLogRow, t: TFunction, plants: Plant[]): { 
       case 'role':
         return t(`access:role.${v as LoggedRole}`)
       case 'viewer_plants':
-        return (v as string[]).length ? plantList(v as string[], plants) : none
+        return (v as string[]).length ? plantList(v as string[], t, plants) : none
       case 'note':
         return (v as string | null) || none
       case 'coordinator_assigned':

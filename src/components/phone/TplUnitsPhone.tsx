@@ -71,7 +71,7 @@ export function TplUnitsPhone({ year, plants, categories, templates, selection, 
   const points = sections.flatMap((s) => s.tpl_control_point.map(toPoint))
   const at = plantUnitIndex(stored.data ?? [])
   const nameOf = (id: string) => tContent(units.data?.find((u) => u.id === id)?.name ?? '—')
-  const names = (ids: readonly string[]) => ids.map(nameOf).join('、')
+  const names = (ids: readonly string[]) => ids.map(nameOf).join(t('common:listSep'))
   const element = elementPlantUnits(sections, stored.data ?? [], elementStored.data ?? [], perPointStored.data ?? [], version.element_unit_id)
   const ownCount = (plantId: string) => points.filter((p) => at(plantId, p)).length
   const failed = (perPoint ? [content, stored, units] : [content, stored, elementStored, perPointStored, units]).find((q) => q.isError)
@@ -253,7 +253,7 @@ function TemplateChoices({ templates, value, onPick }: { templates: TemplateRow[
   const tContent = useContentText()
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const list = templates.filter((x) => !q || x.code.toLowerCase().includes(q) || x.name.toLowerCase().includes(q))
+  const list = templates.filter((x) => !q || x.code.toLowerCase().includes(q) || `${tContent(x.name)}\n${x.name}`.toLowerCase().includes(q))
   return (
     <>
       <Input

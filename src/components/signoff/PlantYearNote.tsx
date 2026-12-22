@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { Plant } from '../../api/plants'
 import { errorText } from '../../domain/errors'
 import { useSettingsRights } from '../../hooks/useMyAuditRole'
+import { useContentText } from '../../hooks/useContentText'
 import { usePlantYearNote, useSetPlantYearNote } from '../../hooks/usePlantYearNote'
 import { palette, textSize } from '../../theme'
 
@@ -19,6 +20,7 @@ const MAX_LENGTH = 500
 export function PlantYearNote({ plant, year, inCard = false }: { plant: Plant; year: number; inCard?: boolean }) {
   const { t } = useTranslation('signoffSettings')
   const { message } = App.useApp()
+  const tContent = useContentText()
   const canEdit = useSettingsRights().canEditRoute(plant.id)
   const saved = usePlantYearNote(plant.id, year)
   const save = useSetPlantYearNote()
@@ -61,7 +63,7 @@ export function PlantYearNote({ plant, year, inCard = false }: { plant: Plant; y
         </Flex>
       ) : (
         <div style={{ whiteSpace: 'pre-wrap', color: stored ? palette.text : palette.textTertiary }} data-testid="signoff-note-text">
-          {stored || t('note.empty')}
+          {stored ? tContent(stored) : t('note.empty')}
         </div>
       )}
       <span style={{ fontSize: textSize(12), color: palette.textTertiary }}>{t('note.hint', { year })}</span>

@@ -1,0 +1,204 @@
+{
+  "nav": "Giám sát hệ thống",
+  "maintainerOnly": "Chỉ người quản trị hệ thống mới xem được Giám sát hệ thống.",
+  "tabs": {
+    "usage": "Lịch sử sử dụng",
+    "mail": "Thông báo Email"
+  },
+  "flag": {
+    "suspicious": "Hoạt động đáng ngờ",
+    "mailOff": "Đã tắt gửi thư",
+    "surge": "Lỗi tăng đột biến"
+  },
+  "tabFlag": {
+    "suspicious": "{{count}} mục nghiêm trọng",
+    "surge": "Lỗi tăng đột biến"
+  },
+  "alert": {
+    "suspicious": "Hoạt động đáng ngờ: trong 24 giờ gần đây có {{count}} IP đăng nhập thất bại nhiều lần trong thời gian ngắn. ",
+    "suspiciousDo": "Vui lòng vào mục \"Hoạt động đáng ngờ\" để xác nhận các nguồn này đã từng đăng nhập thành công hay chưa.",
+    "surge": "Lỗi tăng đột biến: trong 60 phút gần đây có {{count}} lần lỗi. ",
+    "surgeDo": "Vui lòng vào mục \"Lỗi\" để xem lỗi thuộc loại nào, ở trang nào.",
+    "show": "Xem"
+  },
+  "updated": "Dữ liệu cập nhật đến {{at}}",
+  "keep": "Lưu trong 180 ngày",
+  "tiles": {
+    "online": "Đang trực tuyến",
+    "onlineNote": "Có tín hiệu hoạt động trong 5 phút gần đây",
+    "users": "Số người dùng hôm nay",
+    "usersNote": "Hôm qua {{count}} người",
+    "peak": "Đỉnh trực tuyến đồng thời hôm nay",
+    "peakNone": "Hôm nay chưa có ai sử dụng",
+    "errors": "Lỗi hôm nay",
+    "errorsNote": "{{kinds}} loại, ảnh hưởng {{people}} người",
+    "errorsNone": "Hôm nay không có lỗi",
+    "loginFailed": "Đăng nhập thất bại hôm nay",
+    "loginFailedNote": "Trong đó {{count}} lần từ cùng một IP",
+    "loginFailedNone": "Hôm nay không có đăng nhập thất bại"
+  },
+  "traffic": {
+    "title": "Lưu lượng",
+    "note": "Trực tuyến đồng thời = số người đang mở tab trình duyệt ở chế độ hiển thị, cứ 5 phút gửi tín hiệu hoạt động một lần",
+    "daily": "Số người dùng mỗi ngày",
+    "dailyNote": "30 ngày gần đây, nhấp vào một ngày để xem số người trực tuyến đồng thời của ngày đó",
+    "dailyAria": "Biểu đồ cột số người dùng mỗi ngày trong 30 ngày gần đây",
+    "dailyTip": "{{day}} ({{weekday}}): {{count}} người sử dụng",
+    "concurrency": "Số người trực tuyến đồng thời",
+    "concurrencyNote": "07:00–19:00 (giờ Đài Bắc), mỗi 5 phút một điểm",
+    "concurrencyAria": "Biểu đồ đường số người trực tuyến đồng thời ngày {{day}}",
+    "prevDay": "Ngày trước",
+    "nextDay": "Ngày sau",
+    "today": "Hôm nay",
+    "peak": "Cao nhất {{count}} người lúc {{at}}",
+    "now": "Hiện tại {{count}} người",
+    "at": "{{at}}　{{count}} người trực tuyến đồng thời",
+    "noOne": "Ngày này không có ai sử dụng trong khung giờ 07:00–19:00",
+    "weekdays": [
+      "CN",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T6",
+      "T7"
+    ]
+  },
+  "pages": {
+    "title": "Trang (30 ngày gần đây)",
+    "views": "Số lượt truy cập",
+    "users": "Số người dùng",
+    "errors": "Số lần lỗi",
+    "empty": "Khoảng thời gian này không có lịch sử sử dụng trang",
+    "name": {
+      "home": "Trang chủ",
+      "assessment": "Bảng tự đánh giá (trả lời/phê duyệt)",
+      "records": "Hồ sơ bảng tự đánh giá",
+      "tplmgmt": "Quản lý mẫu tự đánh giá",
+      "tplVersion": "Quản lý mẫu tự đánh giá (phiên bản mẫu)",
+      "signoff": "Thiết lập phê duyệt",
+      "launch": "Phát hành bảng tự đánh giá",
+      "summary": "Tổng hợp tự đánh giá",
+      "summaryDetail": "Tổng hợp tự đánh giá (một bản)",
+      "tracking": "Theo dõi tiến độ",
+      "access": "Quản lý nhân sự",
+      "monitor": "Giám sát hệ thống"
+    }
+  },
+  "errors": {
+    "title": "Lỗi",
+    "note": "Các lỗi cùng loại được gộp thành một dòng; nhấp để mở và xem từng lần là ai, lúc mấy giờ. Lỗi gửi thư không nằm ở đây, vui lòng xem thẻ \"Thông báo Email\"",
+    "daily": "Số lần lỗi mỗi ngày",
+    "dailyNote": "30 ngày gần đây",
+    "dailyAria": "Biểu đồ cột số lần lỗi mỗi ngày trong 30 ngày gần đây",
+    "dailyTip": "{{day}} ({{weekday}}): {{count}} lần lỗi",
+    "summary": "Hôm nay có {{kinds}} loại, tổng cộng {{count}} lần, ảnh hưởng {{people}} người",
+    "empty": "Hôm nay không có lỗi",
+    "columns": {
+      "kind": "Loại",
+      "message": "Thông báo",
+      "page": "Trang",
+      "n": "Số lần",
+      "people": "Số người",
+      "last": "Lần gần nhất",
+      "version": "Phiên bản"
+    },
+    "kind": {
+      "crash": "Màn hình gặp sự cố",
+      "chunk": "Tải không thành công",
+      "export": "Xuất không thành công",
+      "denied": "Cơ sở dữ liệu từ chối",
+      "timeout": "Cơ sở dữ liệu quá thời gian chờ",
+      "session": "Phiên đăng nhập hết hạn",
+      "server": "Lỗi máy chủ",
+      "network": "Lỗi kết nối",
+      "database": "Lỗi cơ sở dữ liệu",
+      "rule": "Bị quy tắc chặn"
+    },
+    "expand": "Xem từng lần",
+    "more": "Còn {{count}} lần nữa…",
+    "unknownPage": "(không rõ)"
+  },
+  "suspicious": {
+    "title": "Hoạt động đáng ngờ",
+    "note": "7 ngày gần đây, hệ thống tự động đánh dấu theo quy tắc; các ngưỡng hiện là tạm thời",
+    "empty": "7 ngày gần đây không có hoạt động đáng ngờ",
+    "columns": {
+      "level": "Mức độ",
+      "what": "Sự việc",
+      "source": "Nguồn",
+      "when": "Thời gian",
+      "advice": "Đề xuất xử lý"
+    },
+    "level": {
+      "critical": "Nghiêm trọng",
+      "warning": "Cần lưu ý",
+      "info": "Thông tin"
+    },
+    "what": {
+      "ip_failures": "Cùng một IP đăng nhập thất bại nhiều lần trong thời gian ngắn, tổng cộng {{count}} lần trong ngày",
+      "ip_failuresPeople": "Cùng một IP đăng nhập thất bại nhiều lần trong thời gian ngắn, tổng cộng {{count}} lần trong ngày, trong đó có {{people}} mã nhân viên khác nhau",
+      "refused": "Người chưa được cấp quyền thử đăng nhập {{count}} lần trong một ngày",
+      "denied": "Cùng một người bị cơ sở dữ liệu từ chối ghi nhiều lần trong thời gian ngắn, tổng cộng {{count}} lần trong ngày",
+      "night": "Đăng nhập ngoài giờ làm việc"
+    },
+    "advice": {
+      "ip_failures": "Xác nhận IP này không có lần đăng nhập thành công nào; khi cần, nhờ OMS kiểm tra các lần nhập sai mật khẩu trong cùng khoảng thời gian",
+      "refused": "Phần lớn là do nhân viên chưa được cấp quyền; vui lòng hỏi người đó có cần sử dụng hay không",
+      "denied": "Đối chiếu với lịch sử lỗi: có thể bước đã qua nhưng vẫn đang mở màn hình cũ",
+      "night": "Không cần xử lý, chỉ để tham khảo"
+    }
+  },
+  "logins": {
+    "title": "Lịch sử đăng nhập",
+    "note": "Các lần đăng nhập hôm nay, do dịch vụ đổi token ghi nhận; các lần gia hạn phiên thành công không được liệt kê",
+    "all": "Tất cả",
+    "failed": "Chỉ xem thất bại",
+    "count": "Hiển thị {{shown}} lần, hôm nay tổng cộng {{total}} lần",
+    "empty": "Hôm nay không có lịch sử đăng nhập",
+    "emptyFailed": "Hôm nay không có đăng nhập thất bại",
+    "columns": {
+      "at": "Thời gian",
+      "who": "Mã nhân viên",
+      "result": "Kết quả",
+      "reason": "Nguyên nhân",
+      "ip": "IP",
+      "browser": "Trình duyệt"
+    },
+    "ok": "Thành công",
+    "refused": "Thất bại",
+    "renewal": "Gia hạn phiên",
+    "unknown": "(không rõ)",
+    "reason": {
+      "oms_token_invalid": "Token OMS không hợp lệ hoặc đã hết hạn",
+      "profile_not_found": "Không tìm thấy người này trên OMS",
+      "account_disabled": "Tài khoản đã bị vô hiệu hóa",
+      "csa_not_enabled": "Trang phân quyền OMS chưa chọn CSA",
+      "not_authorized": "Không có trong danh sách được cấp quyền CSA",
+      "oms_unavailable": "Không kết nối được với OMS",
+      "dev_login_disabled": "Chưa bật đăng nhập trực tiếp dành cho giai đoạn phát triển",
+      "exchange_failed": "Dịch vụ đổi token gặp lỗi",
+      "other": "{{code}}"
+    }
+  },
+  "limits": {
+    "title": "Những gì trang này không thấy được",
+    "password": "Dò mật khẩu: mật khẩu do OMS xác thực, các lần nhập sai mật khẩu được ghi trên OMS, không chuyển vào CSA.",
+    "api": "Bỏ qua trang web để gọi trực tiếp API cơ sở dữ liệu: chỉ có trong nhật ký ngắn hạn của trang quản trị Supabase, không xuất hiện ở đây.",
+    "loginPage": "Người chưa đăng nhập chỉ xem trang đăng nhập rồi rời đi: không ghi nhận."
+  },
+  "phone": {
+    "close": "Đóng",
+    "days30": "30 ngày gần đây",
+    "errorsToday": "Lỗi hôm nay: {{count}} lần",
+    "dayUsers": "{{day}}　{{count}} người",
+    "pages": "Trang dùng nhiều nhất",
+    "pageCount": "{{views}} lượt – {{users}} người",
+    "pageErrors": "Lỗi {{count}} lần",
+    "allPages": "Xem tất cả {{count}} trang",
+    "fewerPages": "Thu gọn",
+    "suspiciousCount": "7 ngày gần đây: {{count}} mục",
+    "loginsSummary": "Hôm nay {{total}} lần – thất bại {{failed}} lần",
+    "errorCount": "{{count}} lần – {{people}} người"
+  }
+}

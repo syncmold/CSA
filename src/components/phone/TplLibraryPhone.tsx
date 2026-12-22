@@ -41,7 +41,7 @@ export function TplLibraryPhone({ categories, templates, selection, plants }: Pr
   const filter: Filter = STATES.includes(wanted as VersionStatus) ? (wanted as VersionStatus) : 'all'
   const q = query.trim().toLowerCase()
   const matches = (tpl: TemplateRow) =>
-    (filter === 'all' || has(tpl, filter)) && (!q || tpl.code.toLowerCase().includes(q) || tpl.name.toLowerCase().includes(q))
+    (filter === 'all' || has(tpl, filter)) && (!q || tpl.code.toLowerCase().includes(q) || `${tContent(tpl.name)}\n${tpl.name}`.toLowerCase().includes(q))
   const groups = categoriesByComponent(categories)
     .map((g) => ({ component: g.component, list: g.categories.flatMap((c) => templates.filter((tpl) => tpl.category_id === c.id && matches(tpl))) }))
     .filter((g) => g.list.length > 0)
@@ -56,7 +56,7 @@ export function TplLibraryPhone({ categories, templates, selection, plants }: Pr
       using.length === 0
         ? t('detail.noPlants')
         : using.length <= NAMED_PLANTS
-          ? t('phone.library.usedByNamed', { count: using.length, codes: using.map((p) => plantShort(p.factory_code, p.name)).join('、') })
+          ? t('phone.library.usedByNamed', { count: using.length, codes: using.map((p) => plantShort(p.factory_code, p.name)).join(t('common:listSep')) })
           : t('phone.library.usedBy', { count: using.length }),
       // Its newest version is not the one a launch uses: say which is.
       v && eff && eff.id !== v.id ? t('phone.library.launchUses', { no: eff.no }) : null,

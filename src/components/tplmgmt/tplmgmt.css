@@ -665,6 +665,8 @@ button.tpl-cell:hover {
 }
 /* What a plant on 逐題指定 has to mind: its 簽核流程 needs a 分流 for every unit used. As high as the rows around it. */
 .tpl-route-hint {
+  /* Its own height, also when the text takes two lines (越南文, 泰文), whatever the list below needs. */
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -777,4 +779,25 @@ button.tpl-cell:hover {
 }
 .tpl-table tr.tpl-vrow:hover td {
   background: var(--tpl-sel-faint);
+}
+
+/* 越南文 and 泰文 run longer than the 中文 these one-line heads and narrow columns were measured for: there they wrap. */
+:is(:lang(vi), :lang(th)) .tpl-table thead th,
+:is(:lang(vi), :lang(th)) .tpl-mx .tpl-rowh {
+  white-space: normal;
+}
+:is(:lang(vi), :lang(th)) .tpl-vline {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13em);
+}
+@container (max-width: 520px) {
+  :is(:lang(vi), :lang(th)) .tpl-vline {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 自評單位 on 逐題指定: the notes above take more lines there, so the pane scrolls rather than leave the 控制要點 no room. */
+:is(:lang(vi), :lang(th)) .tpl-pane:has(> .tpl-route-hint) {
+  overflow-y: auto;
+}
+:is(:lang(vi), :lang(th)) .tpl-route-hint + .tpl-scroll {
+  flex: 1 0 320px;
 }

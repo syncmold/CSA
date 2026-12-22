@@ -104,7 +104,7 @@ export function PlantCoordinators({
           {t('plants.summary', { count: roster.length })}
           {missing > 0 && (
             <>
-              {'，'}
+              {t('common:commaSep')}
               <span style={{ color: INK.orange.color }}>{t('plants.missing', { count: missing })}</span>
             </>
           )}
@@ -151,7 +151,7 @@ export function PlantCoordinators({
 /** `striped`: on a row of cells drawn pale grey. */
 function PlantCell({ roster: { plant, coordinator, viewers }, striped, onClick }: { roster: PlantRoster; striped: boolean; onClick: () => void }) {
   const { t } = useTranslation('access')
-  const viewerText = t('plants.viewers', { names: viewers.length ? viewers.map((v) => v.name ?? v.emp_id).join('、') : '—' })
+  const viewerText = t('plants.viewers', { names: viewers.length ? viewers.map((v) => v.name ?? v.emp_id).join(t('common:listSep')) : '—' })
   return (
     <button
       type="button"
@@ -210,7 +210,7 @@ export function CoordinatorModal({
         <span>
           {label}
           {others.length > 0 && (
-            <Typography.Text type="secondary" style={{ marginInlineStart: 8 }}>{t('coordinator.runs', { plants: others.join('、') })}</Typography.Text>
+            <Typography.Text type="secondary" style={{ marginInlineStart: 8 }}>{t('coordinator.runs', { plants: others.join(t('common:listSep')) })}</Typography.Text>
           )}
         </span>
       ),

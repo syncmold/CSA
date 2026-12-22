@@ -7,6 +7,7 @@ import type { TemplateComponent } from '../../api/templates'
 import type { Category, LaunchYearRow, TemplateRow, VersionStatus } from '../../api/templateVersions'
 import { categoriesByComponent, categoryLabel, launchYearsIndex, pendingTemplates, tplErrorMessage, type LaunchYear } from '../../domain/templateVersions'
 import { useTemplateVersionWrites } from '../../hooks/useTemplateVersions'
+import { hasContentTranslation } from '../../i18n/content'
 import { useUrlParam } from '../../hooks/useUrlParam'
 import { LastModifiedCell } from '../LastModified'
 import { palette, textSize } from '../../theme'
@@ -36,7 +37,9 @@ interface Props {
  * the URL (`?comp=`), so coming back from a template keeps it.
  */
 export function LibraryTab({ categories, templates, launches, approves, canAdd }: Props) {
-  const { t } = useTranslation('tplmgmt')
+  const { t, i18n } = useTranslation('tplmgmt')
+  // 越南文 and 泰文 run longer than 中文: their 狀態 and dates need wider columns.
+  const wide = hasContentTranslation(i18n.language)
   const tContent = useContentText()
   const [comp, setComp] = useUrlParam('comp')
   // A template's older versions stay folded under its row; opened for the moment only.
@@ -137,8 +140,8 @@ export function LibraryTab({ categories, templates, launches, approves, canAdd }
           <thead>
             <tr>
               <th>{t('library.codeName')}</th>
-              <th style={{ width: 84 }}>{t('library.currentStatus')}</th>
-              <th style={{ width: 190 }}>{t('library.dates')}</th>
+              <th style={{ width: wide ? 120 : 84 }}>{t('library.currentStatus')}</th>
+              <th style={{ width: wide ? 218 : 190 }}>{t('library.dates')}</th>
               <th style={{ width: 140 }}>{t('library.launchedYears')}</th>
               <th style={{ width: 140 }}>{t('library.lastModified')}</th>
             </tr>
@@ -231,6 +234,7 @@ interface VersionRowProps {
 
 function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const years = launchedIn(v.no)
   const link = `/admin/template-mgmt/${tpl.id}?no=${v.no}`
   return (
@@ -246,7 +250,7 @@ function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
               <Link to={link} onClick={(e) => e.stopPropagation()}>
                 <b>{t('versionNo', { no: v.no })}</b>
               </Link>
-              {v.note && <span style={{ marginLeft: 10 }}>{v.note}</span>}
+              {v.note && <span style={{ marginLeft: 10 }}>{tContent(v.note)}</span>}
             </span>
           </div>
         </div>
@@ -274,7 +278,7 @@ function VersionRow({ tpl, v, lead, launchedIn, onOpen }: VersionRowProps) {
       </td>
       <td data-testid="tpl-vrow-years">
         {years.length ? (
-          years.map((y) => t('library.launchedYear', { year: y.year, forms: y.count })).join('、')
+          years.map((y) => t('library.launchedYear', { year: y.year, forms: y.count })).join(t('common:listSep'))
         ) : (
           <span className="tpl-never">{t('library.neverLaunched')}</span>
         )}

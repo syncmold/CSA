@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { fetchTracking, fetchTrackingTemplates, type TrackingRow } from '../api/tracking'
+import { useCallback } from 'react'
+import { fetchTracking, fetchTrackingTemplates, type TrackingRow, type TrackingTemplate } from '../api/tracking'
 import type { TrackingData } from '../domain/tracking'
+import { useContentText } from './useContentText'
 import { useLaunchedCycles } from './useLaunch'
 
 /**
@@ -9,16 +11,35 @@ import { useLaunchedCycles } from './useLaunch'
  */
 export function useTracking(year: number | null) {
   const rows = useTrackingRows(year)
-  const templates = useQuery({ queryKey: ['tracking-templates'], queryFn: fetchTrackingTemplates })
+  const tContent = useContentText()
+  const select = useCallback((list: TrackingTemplate[]) => list.map((x) => ({ ...x, zh_template_name: x.template_name, template_name: tContent(x.template_name) })), [tContent])
+  const templates = useQuery({ queryKey: ['tracking-templates'], queryFn: fetchTrackingTemplates, select })
   const data: TrackingData | undefined = rows.data && templates.data ? { rows: rows.data, templates: templates.data } : undefined
   return { data, isPending: rows.isPending || templates.isPending, error: rows.error ?? templates.error }
 }
 
+/** The 範本, 廠區, 公司 and 關卡 names in the page's language; the 中文 範本 name stays beside, the columns go by it. */
 function useTrackingRows(year: number | null) {
+  const tContent = useContentText()
+  const select = useCallback(
+    (rows: TrackingRow[]) =>
+      rows.map((r) => ({
+        ...r,
+        zh_template_name: r.template_name,
+        template_name: tContent(r.template_name),
+        plant_name: tContent(r.plant_name),
+        company_name: tContent(r.company_name),
+        // The 分流 unit goes with the 關卡 name, so stepLabel still finds the one in the other.
+        current_step_name: tContent(r.current_step_name),
+        current_step_branch_unit: r.current_step_branch_unit && tContent(r.current_step_branch_unit),
+      })),
+    [tContent],
+  )
   return useQuery({
     queryKey: ['tracking', year],
     queryFn: () => fetchTracking(year!),
     enabled: year !== null,
+    select,
   })
 }
 

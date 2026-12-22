@@ -37,6 +37,7 @@ import zhTWMail from '../locales/zh-TW/mail.json'
 import enMail from '../locales/en/mail.json'
 import zhTWMonitor from '../locales/zh-TW/monitor.json'
 import enMonitor from '../locales/en/monitor.json'
+// 越南文、泰文：每一頁的每一句都有（使用者 2026-12-22：人員名稱以外不留中文；locales.test.ts 擋漏翻）。
 import viCommon from '../locales/vi/common.json'
 import viAnswering from '../locales/vi/answering.json'
 import viSignoff from '../locales/vi/signoff.json'
@@ -45,15 +46,14 @@ import viRecords from '../locales/vi/records.json'
 import viTracking from '../locales/vi/tracking.json'
 import viPdf from '../locales/vi/pdf.json'
 import viAccess from '../locales/vi/access.json'
-// 後台頁面只有自評範本管理（Q186：稽核者在那裡看、改譯文）、簽核設定（含它用到的指派、流程編輯字串）與自評表發起有越南文、泰文；
-// 其他後台頁只有選單上的名稱與標籤有（menu）。
 import viTplmgmt from '../locales/vi/tplmgmt.json'
 import viSignoffSettings from '../locales/vi/signoffSettings.json'
 import viAssignment from '../locales/vi/assignment.json'
 import viFlows from '../locales/vi/flows.json'
 import viLaunch from '../locales/vi/launch.json'
-import viMenu from '../locales/vi/menu.json'
-// 泰文：泰國兩廠（TH、陸合 LT）同仁看得到的頁面，範圍同越南文。
+import viSummary from '../locales/vi/summary.json'
+import viMail from '../locales/vi/mail.json'
+import viMonitor from '../locales/vi/monitor.json'
 import thCommon from '../locales/th/common.json'
 import thAnswering from '../locales/th/answering.json'
 import thSignoff from '../locales/th/signoff.json'
@@ -67,7 +67,9 @@ import thSignoffSettings from '../locales/th/signoffSettings.json'
 import thAssignment from '../locales/th/assignment.json'
 import thFlows from '../locales/th/flows.json'
 import thLaunch from '../locales/th/launch.json'
-import thMenu from '../locales/th/menu.json'
+import thSummary from '../locales/th/summary.json'
+import thMail from '../locales/th/mail.json'
+import thMonitor from '../locales/th/monitor.json'
 import { chooseLanguage, DEFAULT_LANGUAGE, type Language } from './chooseLanguage'
 
 export const LANGUAGE_STORAGE_KEY = 'csa.language'
@@ -93,7 +95,14 @@ const DAYJS_LOCALE: Record<Language, string> = { 'zh-TW': 'zh-tw', en: 'en', vi:
 function showLanguage(language: Language) {
   void i18n.changeLanguage(language)
   dayjs.locale(DAYJS_LOCALE[language])
+  showOnDocument(language)
+}
+
+/** The browser tab's title and the page's `lang` follow the language too. */
+function showOnDocument(language: Language) {
+  if (typeof document === 'undefined') return
   document.documentElement.lang = language === 'zh-TW' ? 'zh-Hant' : language
+  document.title = i18n.t('app.tabTitle', { lng: language })
 }
 
 /** The user picked a language: it sticks on this browser (Q19). */
@@ -124,6 +133,7 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 dayjs.locale(DAYJS_LOCALE[i18n.language as Language] ?? 'zh-tw')
+showOnDocument(i18n.language as Language)
 
 // 核准、退回與簽核歷程 (#6)
 i18n.addResourceBundle('zh-TW', 'signoff', zhTWSignoff)
@@ -164,7 +174,6 @@ i18n.addResourceBundle('th', 'tracking', thTracking)
 // 權限管理 (#58)
 i18n.addResourceBundle('zh-TW', 'access', zhTWAccess)
 i18n.addResourceBundle('en', 'access', enAccess)
-// 越南文、泰文只有角色名稱（帳號下方那一行）；權限管理頁本身照舊是繁中。
 i18n.addResourceBundle('vi', 'access', viAccess)
 i18n.addResourceBundle('th', 'access', thAccess)
 
@@ -191,17 +200,23 @@ i18n.addResourceBundle('zh-TW', 'signoffSettings', zhTWSignoffSettings)
 i18n.addResourceBundle('en', 'signoffSettings', enSignoffSettings)
 i18n.addResourceBundle('vi', 'signoffSettings', viSignoffSettings)
 i18n.addResourceBundle('th', 'signoffSettings', thSignoffSettings)
+
+// 自評彙整 (Q174)
 i18n.addResourceBundle('zh-TW', 'summary', zhTWSummary)
 i18n.addResourceBundle('en', 'summary', enSummary)
+i18n.addResourceBundle('vi', 'summary', viSummary)
+i18n.addResourceBundle('th', 'summary', thSummary)
 
 // Email 通知 (Q173)
 i18n.addResourceBundle('zh-TW', 'mail', zhTWMail)
 i18n.addResourceBundle('en', 'mail', enMail)
+i18n.addResourceBundle('vi', 'mail', viMail)
+i18n.addResourceBundle('th', 'mail', thMail)
+
+// 系統監控 (Q163, Q178)
 i18n.addResourceBundle('zh-TW', 'monitor', zhTWMonitor)
 i18n.addResourceBundle('en', 'monitor', enMonitor)
-
-// 選單上後台頁面的名稱與監控標籤的越南文、泰文（AppShell 的 menuT）：鍵是「命名空間.鍵」，頁面讀不到，不會半越半中。
-i18n.addResourceBundle('vi', 'menu', viMenu)
-i18n.addResourceBundle('th', 'menu', thMenu)
+i18n.addResourceBundle('vi', 'monitor', viMonitor)
+i18n.addResourceBundle('th', 'monitor', thMonitor)
 
 export default i18n

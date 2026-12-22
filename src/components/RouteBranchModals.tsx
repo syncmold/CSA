@@ -4,6 +4,7 @@ import type { RouteStepRow, StepInput } from '../api/approvalRoutes'
 import { branchInsertOptions, defaultBranchInsertOption, routeWriteError } from '../domain/routes'
 import { FormModal } from './TemplateEditModals'
 import { useContentText } from '../hooks/useContentText'
+import { storedText } from '../i18n/content'
 
 type BranchStepValues = { name: string; after: number }
 
@@ -38,11 +39,11 @@ export function BranchStepModal({
   return (
     <FormModal<BranchStepValues>
       title={step ? t('editStep') : t('addBranchStepTitle', { unit: unitName })}
-      initialValues={step ? { name: step.name } : { after: defaultBranchInsertOption(branch) }}
+      initialValues={step ? { name: tContent(step.name) } : { after: defaultBranchInsertOption(branch) }}
       onSave={(v) =>
         onSave(
           {
-            name: v.name.trim(),
+            name: step ? storedText(v.name.trim(), step.name, tContent) : v.name.trim(),
             step_group: 'plant',
             // Who is 分派 there stays (Q147: chosen on 分派填寫人); a new step starts with nobody.
             signer_emp_id: step?.signer_emp_id ?? null,

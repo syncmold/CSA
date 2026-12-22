@@ -140,5 +140,29 @@
       "closedOn": "{{date}} 結案",
       "separator": "・"
     }
+  },
+  "formShort": {
+    "sales": "銷售",
+    "purchase": "採購",
+    "production": "生產",
+    "inventory": "存貨",
+    "fixedAssets": "固資",
+    "financing": "融資",
+    "investment": "投資",
+    "payroll": "薪工",
+    "internalManagement": "內管",
+    "research": "研發",
+    "budget": "預算",
+    "assetDeals": "取處",
+    "computerized": "電腦化",
+    "board": "董事會",
+    "relatedParty": "關係人",
+    "insider": "內線",
+    "compensation": "薪酬會",
+    "reporting": "財報",
+    "personalData": "個資",
+    "auditCommittee": "審計會",
+    "integrity": "誠信",
+    "sustainability": "永續"
   }
 }

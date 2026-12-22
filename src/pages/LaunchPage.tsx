@@ -48,6 +48,7 @@ import { usePlants } from '../hooks/usePlants'
 import { useYearChoice } from '../hooks/useYearChoice'
 import { NO_WRAP } from '../components/tableColumns'
 import { CARD_BODY_STYLE, type Ink, LIST_CARD_STYLE, palette, textSize } from '../theme'
+import { hasContentTranslation } from '../i18n/content'
 import { useContentText } from '../hooks/useContentText'
 
 /** Words that explain rather than say: the hint, the kept 截止日's note, the launched years, the count, what a route lacks. */
@@ -92,7 +93,7 @@ const WORDING = {
  */
 export function LaunchPage() {
   // common too: writeErrorMessage falls back to the shared templates.errors.generic message.
-  const { t } = useTranslation(['launch', 'common'])
+  const { t, i18n } = useTranslation(['launch', 'common'])
   const tContent = useContentText()
   const cycles = useLaunchedCycles()
   const launch = useLaunchCycle()
@@ -465,7 +466,8 @@ export function LaunchPage() {
                 {
                   title: t('template'),
                   key: 'template',
-                  ...NO_WRAP,
+                  // 越南文 and 泰文 names run to twice the 中文: there a long one wraps instead of pushing 簽核流程 off the page.
+                  ...(hasContentTranslation(i18n.language) ? { width: '36%' } : NO_WRAP),
                   render: (_, c) =>
                     c.template_id === null ? (
                       // No 自評範本 chosen yet: the row is its 評估類別.

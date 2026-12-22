@@ -142,5 +142,29 @@
       "closedOn": "Closed {{date}}",
       "separator": " · "
     }
+  },
+  "formShort": {
+    "sales": "Sales",
+    "purchase": "Purchase",
+    "production": "Production",
+    "inventory": "Inventory",
+    "fixedAssets": "Fixed assets",
+    "financing": "Financing",
+    "investment": "Investment",
+    "payroll": "Payroll",
+    "internalManagement": "Internal mgmt",
+    "research": "R&D",
+    "budget": "Budget",
+    "assetDeals": "Asset deals",
+    "computerized": "IT systems",
+    "board": "Board",
+    "relatedParty": "Related parties",
+    "insider": "Insider",
+    "compensation": "Compensation",
+    "reporting": "Reporting",
+    "personalData": "Personal data",
+    "auditCommittee": "Audit comm.",
+    "integrity": "Integrity",
+    "sustainability": "Sustainability"
   }
 }

@@ -3,6 +3,7 @@ import { Button } from 'antd'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { useContentText } from '../../hooks/useContentText'
 import type { TrackingRow, TrackingTemplate } from '../../api/trackingQuery'
 import { plantCodeName, plantShort, shownPlantCode } from '../../domain/plantChoice'
 import {
@@ -248,6 +249,7 @@ const OPENED: CSSProperties = { outline: `2px solid ${palette.primary}`, outline
  */
 export function TrackingPhoneHeat({ matrix }: { matrix: TrackingMatrix }) {
   const { t } = useTranslation('tracking')
+  const tContent = useContentText()
   /** The cell whose 自評表 are listed under its row. */
   const [opened, setOpened] = useState<{ plant: string; column: string } | null>(null)
   const columns = matrix.columns.flatMap((column, i) => (column.kind === 'form' ? [] : [{ column, i }]))
@@ -282,7 +284,7 @@ export function TrackingPhoneHeat({ matrix }: { matrix: TrackingMatrix }) {
         <div style={{ ...grid, paddingBottom: 6 }}>
           <span style={{ ...PHONE_LABEL, fontWeight: 500 }}>{t('phone.columns.plant')}</span>
           {columns.map(({ column }) => (
-            <span key={column.key} title={columnHeader(column, t)} style={{ ...PHONE_LABEL, fontWeight: 500, textAlign: 'center' }} data-testid={`tracking-col-${column.key}`}>
+            <span key={column.key} title={columnHeader(column, t, tContent)} style={{ ...PHONE_LABEL, fontWeight: 500, textAlign: 'center' }} data-testid={`tracking-col-${column.key}`}>
               {/* Not a form, so its key is a 組成要素's (or 未分類). */}
               {t(`phone.columns.${column.key as ComponentKey}`)}
             </span>
@@ -306,13 +308,13 @@ export function TrackingPhoneHeat({ matrix }: { matrix: TrackingMatrix }) {
                       cell={p.cells[i]!}
                       open={isOpen}
                       onToggle={() => setOpened(isOpen ? null : { plant: p.id, column: column.key })}
-                      label={t('phone.forms.open', { plant: plantShort(p.factory_code, p.plant_name), column: columnHeader(column, t), share: cellLines(p.cells[i]!, t)[0] ?? '' })}
+                      label={t('phone.forms.open', { plant: plantShort(p.factory_code, p.plant_name), column: columnHeader(column, t, tContent), share: cellLines(p.cells[i]!, t)[0] ?? '' })}
                       testId={`tracking-cell-${p.factory_code}-${column.key}`}
                     />
                   )
                 })}
               </div>
-              {open && <CellSheets plant={p} column={open.column} tiles={tilesOf(p, open, forms, (c) => columnHeader(c, t))} />}
+              {open && <CellSheets plant={p} column={open.column} tiles={tilesOf(p, open, forms, (c) => columnHeader(c, t, tContent))} />}
             </div>
           )
         })}
@@ -371,6 +373,7 @@ function tilesOf(plant: PlantRow, opened: { column: TrackingColumn; i: number },
 /** The box under a 廠區's row: the opened cell's 自評表, four tiles to a row. */
 function CellSheets({ plant, column, tiles }: { plant: PlantRow; column: TrackingColumn; tiles: Tile[] }) {
   const { t } = useTranslation('tracking')
+  const tContent = useContentText()
   return (
     <div
       data-testid={`tracking-forms-${plant.factory_code}`}
@@ -378,7 +381,7 @@ function CellSheets({ plant, column, tiles }: { plant: PlantRow; column: Trackin
     >
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <b style={{ flex: 1, minWidth: 0, fontSize: textSize(11) }}>
-          {t('phone.forms.title', { plant: plantShort(plant.factory_code, plant.plant_name), column: columnHeader(column, t), count: tiles.filter((x) => 'row' in x).length })}
+          {t('phone.forms.title', { plant: plantShort(plant.factory_code, plant.plant_name), column: columnHeader(column, t, tContent), count: tiles.filter((x) => 'row' in x).length })}
         </b>
         <span style={{ ...PHONE_SUB, flex: 'none', fontSize: textSize(10) }}>{t('phone.forms.hint')}</span>
       </div>

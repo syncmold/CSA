@@ -1,0 +1,129 @@
+{
+  "switch": "Tự động gửi thư",
+  "on": "Đang bật",
+  "off": "Đã tắt",
+  "onSays": "Tự động gửi thư cho người cần xử lý khi đến lượt xử lý, khi bị trả lại, khi nhắc xử lý sau 5 ngày chờ và khi nhắc trước thời hạn 5 ngày.",
+  "offSays": "Hiện không gửi bất kỳ thư thông báo nào. Các thông báo phát sinh trong thời gian tắt sẽ không được gửi bù sau khi bật lại.",
+  "offTitle": "Tắt tự động gửi thư?",
+  "offConsequence": "Sau khi tắt, hệ thống không gửi bất kỳ thư thông báo nào nữa. Các thông báo phát sinh trong thời gian tắt cũng sẽ không được gửi bù khi bật lại sau này.",
+  "offConfirm": "Tắt",
+  "cancel": "Hủy",
+  "changed": "Thay đổi lần cuối: {{at}}　{{who}}",
+  "status": "Trạng thái gửi thư",
+  "flag": {
+    "problem": "Bất thường",
+    "failed": "{{count}} thư lỗi",
+    "secret": "Mật khẩu hết hạn"
+  },
+  "alert": {
+    "auth": "Ủy quyền hộp thư bộ phận đã hết hiệu lực, việc gửi thư đã tạm dừng. ",
+    "authDo": "Vui lòng liên hệ lập trình viên; sau khi ủy quyền lại bằng tài khoản bộ phận, hệ thống sẽ tự động gửi bù.",
+    "stalled": "Chương trình gửi thư đã ngừng hoạt động, việc gửi thư đã tạm dừng. ",
+    "stalledDo": "Vui lòng liên hệ lập trình viên; sau khi khôi phục, hệ thống sẽ tự động gửi bù.",
+    "pending": "Có {{count}} thư chờ gửi. ",
+    "failed": "Có {{count}} thư gửi lỗi, ",
+    "failedDo": "người nhận chưa nhận được thông báo. Vui lòng xử lý nguyên nhân lỗi trước, sau đó nhấn \"Gửi lại\".",
+    "onlyFailed": "Chỉ xem thư lỗi",
+    "secret": "Mật khẩu ủy quyền còn {{count}} ngày nữa sẽ hết hạn. ",
+    "secretToday": "Mật khẩu ủy quyền hết hạn hôm nay. ",
+    "secretDo": "Sau khi hết hạn sẽ không gửi được thư, vui lòng liên hệ lập trình viên để đổi mật khẩu mới.",
+    "expired": "Mật khẩu ủy quyền đã hết hạn. ",
+    "expiredDo": "Không gửi được thư, vui lòng liên hệ lập trình viên để đổi mật khẩu mới."
+  },
+  "job": {
+    "title": "Chương trình gửi thư",
+    "ok": "Bình thường",
+    "stalled": "Ngừng hoạt động",
+    "notLaunched": "Chưa kích hoạt",
+    "okSays": "Kiểm tra mỗi phút một lần, lần gần nhất {{at}}",
+    "stalledSays": "Đã {{minutes}} phút không chạy, lần gần nhất {{at}}",
+    "neverSays": "Chưa có lần chạy nào được ghi nhận",
+    "notLaunchedSays": "Chỉ bắt đầu gửi thư sau khi hộp thư bộ phận được ủy quyền",
+    "note": "Quá 10 phút không chạy thì hệ thống sẽ cảnh báo"
+  },
+  "auth": {
+    "title": "Ủy quyền hộp thư bộ phận",
+    "ok": "Còn hiệu lực",
+    "failed": "Hết hiệu lực",
+    "none": "Chưa ủy quyền",
+    "okSays": "Có thể gửi thư bằng hộp thư bộ phận",
+    "failedSays": "Từ {{at}} không thể gửi thư bằng hộp thư bộ phận",
+    "noneSays": "Chưa ủy quyền nên không gửi thư",
+    "secret": "Mật khẩu ủy quyền hết hạn ngày {{date}}, nhắc trước 60 ngày",
+    "secretUnknown": "Chưa thiết lập ngày hết hạn của mật khẩu ủy quyền"
+  },
+  "events": {
+    "title": "Thời điểm gửi thư",
+    "brief": "Đến lượt xử lý, bị trả lại, nhắc xử lý, nhắc thời hạn",
+    "scope": "Áp dụng cho bảng tự đánh giá, tổng hợp tự đánh giá và phê duyệt mẫu tự đánh giá",
+    "more": "Giải thích",
+    "columns": { "subject": "Đối tượng", "when": "Gửi khi nào", "to": "Gửi cho ai", "note": "Bổ sung" },
+    "assessment": {
+      "name": "Bảng tự đánh giá",
+      "turn": { "when": "Đến lượt một bước xử lý (gồm bước đầu tiên sau khi khởi tạo và người phê duyệt mới sau khi đổi người)", "to": "Người phê duyệt của bước đó", "note": "Khi các nhánh thực hiện song song, mỗi nhánh gửi riêng" },
+      "returned": { "when": "Bị trả lại về một bước", "to": "Người phê duyệt của bước đó", "note": "Thư có kèm lý do trả lại" },
+      "reminder": { "when": "Đã chờ ở cùng một bước đủ 5 ngày mà chưa xử lý", "to": "Người phê duyệt hiện tại", "note": "Mỗi lần đến lượt chỉ nhắc một lần; tính lại từ đầu sau khi bị trả lại hoặc đổi người" },
+      "deadline": { "when": "Còn 5 ngày đến thời hạn mà chưa xử lý", "to": "Người phê duyệt đang đến lượt tại thời điểm đó", "note": "Chỉ gửi một lần; không gửi cho người đến lượt sau ngày nhắc, cũng không gửi khi đã quá thời hạn" }
+    },
+    "summary": {
+      "name": "Tổng hợp tự đánh giá",
+      "turn": { "when": "Trưởng bộ phận Kiểm toán nội bộ gửi bản tổng hợp", "to": "Chủ tịch HĐQT", "note": "" },
+      "returned": { "when": "Chủ tịch HĐQT trả lại", "to": "Trưởng bộ phận Kiểm toán nội bộ đã gửi bản tổng hợp đó", "note": "Thư có kèm lý do trả lại" },
+      "reminder": { "when": "Đã chờ đủ 5 ngày mà chưa xử lý", "to": "Chủ tịch HĐQT; khi bị trả lại thì là Trưởng bộ phận Kiểm toán nội bộ đã gửi", "note": "Chỉ nhắc một lần" }
+    },
+    "template": {
+      "name": "Phê duyệt mẫu tự đánh giá",
+      "turn": { "when": "Gửi phê duyệt", "to": "Từng Trưởng bộ phận Kiểm toán nội bộ", "note": "Trường hợp người gửi phê duyệt chính là Trưởng bộ phận Kiểm toán nội bộ thì không gửi cho chính người đó" },
+      "returned": { "when": "Bị trả lại khi phê duyệt", "to": "Người gửi phê duyệt", "note": "Thư có kèm lý do trả lại" },
+      "reminder": { "when": "Đã chờ đủ 5 ngày mà chưa xử lý", "to": "Trưởng bộ phận Kiểm toán nội bộ; khi bị trả lại thì là người gửi phê duyệt", "note": "Chỉ nhắc một lần" }
+    },
+    "never": "Các trường hợp không gửi thư: chỉ định người phê duyệt, hoàn tất, phê duyệt (bảng tự đánh giá hoặc mẫu tự đánh giá), hủy lượt phê duyệt, người cũ khi đổi người, cán bộ quản lý chỉnh sửa câu trả lời, được thêm vào CSA.",
+    "also": "Trước khi gửi, hệ thống kiểm tra lại xem người nhận có còn cần xử lý hay không; trường hợp đã xử lý xong thì không gửi. Khi tự động gửi thư đang tắt thì không gửi thư nào, sau khi bật lại cũng không gửi bù."
+  },
+  "log": {
+    "title": "Lịch sử gửi thư",
+    "statusFilter": "Trạng thái",
+    "status": { "all": "Tất cả", "failed": "Lỗi", "pending": "Chờ gửi", "sent": "Đã gửi", "skipped": "Không gửi" },
+    "kindFilter": "Loại",
+    "allKinds": "Tất cả các loại",
+    "kind": { "turn": "Đến lượt xử lý", "returned": "Trả lại", "reminder": "Nhắc xử lý", "deadline": "Nhắc thời hạn", "test": "Thư thử" },
+    "daysFilter": "Thời gian",
+    "days": { "7": "7 ngày gần đây", "30": "30 ngày gần đây", "all": "Toàn bộ thời gian" },
+    "search": "Tìm người nhận hoặc biểu mẫu",
+    "columns": { "at": "Thời gian", "kind": "Loại", "recipient": "Người nhận", "form": "Biểu mẫu", "step": "Bước", "status": "Trạng thái", "note": "Giải thích", "action": "Thao tác" },
+    "form": {
+      "assessment": "{{year}} {{plant}} – {{template}}",
+      "summary": "{{year}} {{plant}} – Tổng hợp tự đánh giá",
+      "template": "Mẫu tự đánh giá {{template}} – Phiên bản {{no}}",
+      "allPlants": "Tất cả nhà máy"
+    },
+    "testRecipient": "Hộp thư thử",
+    "reason": {
+      "no_email": "Không tìm thấy Email trên OMS",
+      "no_test_address": "Chưa thiết lập hộp thư thử",
+      "unknown_kind": "Chương trình gửi thư chưa nhận biết được loại thư này, vui lòng nhấn \"Gửi lại\" sau khi cập nhật",
+      "rejected": "Máy chủ thư từ chối nhận, hoặc đã thử lại nhiều lần mà vẫn không gửi được",
+      "switched_off": "Tự động gửi thư đang tắt",
+      "handled": "Người nhận đã xử lý xong trước khi thư được gửi",
+      "retrying": "Tạm thời chưa gửi được, hệ thống sẽ tự động thử lại sau"
+    },
+    "gone": "Người nhận không cần xử lý nữa",
+    "resend": "Gửi lại",
+    "resent": "Đã đưa lại vào hàng chờ, sẽ gửi trong vòng 1 phút",
+    "resendOff": "Tự động gửi thư đang tắt, không thể gửi lại",
+    "resendGone": "Không cần gửi lại thư này nữa: người nhận không cần xử lý nữa",
+    "count": "Tổng cộng {{count}} thư",
+    "capped": "Tổng cộng {{count}} thư, chỉ hiển thị {{shown}} thư mới nhất; vui lòng dùng bộ lọc để thu hẹp phạm vi",
+    "sentNote": "\"Đã gửi\" = máy chủ thư đã nhận, không bảo đảm người nhận đã nhận được; nếu chưa nhận được, vui lòng kiểm tra thư rác trước, sau đó nhờ MIS kiểm tra",
+    "empty": "Không có thư nào phù hợp với điều kiện",
+    "emptyAll": "Khoảng thời gian này không có lịch sử gửi thư"
+  },
+  "phone": {
+    "close": "Đóng",
+    "onSays": "Đến lượt xử lý, trả lại, nhắc xử lý, nhắc thời hạn",
+    "eventsBrief": "Nhắc xử lý sau 5 ngày chờ – Nhắc trước thời hạn 5 ngày",
+    "to": "Gửi cho: {{to}}",
+    "step": "Bước: {{step}}",
+    "more": "Xem thêm {{count}} thư"
+  }
+}

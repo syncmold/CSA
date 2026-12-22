@@ -155,7 +155,7 @@ describe('controlForm', () => {
 
   it('lists 22 forms: 福清\'s 12 by its paper order, then the 10 only some 廠區 have', () => {
     expect(CONTROL_FORMS).toHaveLength(22)
-    expect(CONTROL_FORMS.slice(0, 12).map((f) => f.short)).toEqual(['銷售', '採購', '生產', '存貨', '固資', '融資', '投資', '薪工', '內管', '研發', '預算', '取處'])
+    expect(CONTROL_FORMS.slice(0, 12).map((f) => f.short)).toEqual(['sales', 'purchase', 'production', 'inventory', 'fixedAssets', 'financing', 'investment', 'payroll', 'internalManagement', 'research', 'budget', 'assetDeals'])
     expect(new Set(CONTROL_FORMS.map((f) => f.name)).size).toBe(22)
   })
 })
@@ -465,9 +465,11 @@ describe('column headers', () => {
     expect([component, controls, form].map((c) => columnLabel(c!, t))).toEqual([
       'common:templates.componentHeadings.control_environment', 'common:templates.componentHeadings.control_activities', '銷售及收款循環',
     ])
-    expect(columnHeader(form!, t)).toBe('銷售')
+    expect(columnHeader(form!, t)).toBe('formShort.sales')
     expect(columnHeader(component!, t)).toBe('common:templates.components.control_environment')
     expect(columnHeader({ kind: 'form', key: '另一種表單' }, t)).toBe('另一種表單')
+    expect(columnHeader({ kind: 'form', key: '另一種表單' }, t, () => 'Another form')).toBe('Another form')
+    expect(columnLabel(form!, t, () => 'Chu trình bán hàng')).toBe('Chu trình bán hàng')
   })
 })
 

@@ -3,6 +3,8 @@ import {
   addAccessMembers, fetchAccessMembers, fetchChangeLog, fetchRemovalImpact, removeAccessMember, removePlantCoordinator, setPlantCoordinator,
   updateAccessMember,
 } from '../api/access'
+import type { RemovalImpactRow } from '../api/accessModel'
+import { useContentFields } from './useContentText'
 import { useWrite } from './useWrite'
 
 const ACCESS = ['access']
@@ -18,7 +20,8 @@ export function useChangeLog() {
 }
 
 export function useRemovalImpact(empId: string) {
-  return useQuery({ queryKey: [...ACCESS, 'impact', empId], queryFn: () => fetchRemovalImpact(empId), staleTime: 0 })
+  const select = useContentFields<RemovalImpactRow>('plant_name', 'template_name', 'step_name')
+  return useQuery({ queryKey: [...ACCESS, 'impact', empId], queryFn: () => fetchRemovalImpact(empId), staleTime: 0, select })
 }
 
 /**

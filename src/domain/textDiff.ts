@@ -1,5 +1,8 @@
 // What changed in one sentence between two versions of a 範本 (使用者 2026-12-08, 樣式 C): the new text with what was
-// added marked, and the old text with what was taken out marked. Character by character, since 控制要點 are Chinese.
+// added marked, and the old text with what was taken out marked. Character by character in Chinese, word by word in a
+// translation (越南文, 泰文), where half a word marked reads as a typo.
+
+const HAS_CHINESE = /[㐀-䶿一-鿿]/
 
 export type Piece = { kind: 'same' | 'added' | 'removed'; text: string }
 
@@ -11,9 +14,10 @@ const MAX_CHARS = 2000
  * changes is counted as changed on both sides, so 「一年一次」→「一年兩次」 reads as two words swapped, not a scatter.
  */
 export function textDiff(before: string, after: string): Piece[] {
-  const a = [...before]
-  const b = [...after]
-  if (a.length > MAX_CHARS || b.length > MAX_CHARS) return merge([{ kind: 'removed', text: before }, { kind: 'added', text: after }])
+  const split = HAS_CHINESE.test(before + after) ? (s: string) => [...s] : words
+  const a = split(before)
+  const b = split(after)
+  if (before.length > MAX_CHARS || after.length > MAX_CHARS) return merge([{ kind: 'removed', text: before }, { kind: 'added', text: after }])
   // lcs[i][j]: the longest common subsequence of a[i..] and b[j..].
   const lcs = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1))
   for (let i = a.length - 1; i >= 0; i--)
@@ -30,6 +34,9 @@ export function textDiff(before: string, after: string): Piece[] {
   }
   return merge(absorbLoneSame(merge(pieces)))
 }
+
+/** A sentence's words, its spaces and punctuation each on their own; 泰文 has no spaces to go by. */
+const words = (s: string) => [...new Intl.Segmenter('th', { granularity: 'word' }).segment(s)].map((x) => x.segment)
 
 /** Each run of changes as one removed piece then one added piece; kept text joined. */
 function merge(pieces: Piece[]): Piece[] {

@@ -15,6 +15,7 @@ import {
   NO_FILTER, onlyPlants, plantOptionLabel, plantOptions, trackingMatrix, trackingSheets, trackingSummary,
   type StatusFilter, type TrackingData, type TrackingFilter,
 } from '../domain/tracking'
+import { useContentText } from '../hooks/useContentText'
 import { useLaunchedCycles } from '../hooks/useLaunch'
 import { usePhone } from '../hooks/useMediaQuery'
 import { useExportablePlants } from '../hooks/useMyAuditRole'
@@ -48,6 +49,7 @@ const VIEW_SWITCH_THEME = { components: { Radio: { colorPrimary: palette.selecte
  */
 export function TrackingPage() {
   const { t } = useTranslation('tracking')
+  const tContent = useContentText()
   const [notify, notifyHolder] = message.useMessage()
   const phone = usePhone()
   // The launched 年度, newest first; shared with 年度發起, so a launch there refreshes this list too.
@@ -81,7 +83,7 @@ export function TrackingPage() {
       // Loaded on first export, like the PDF engine, so the Excel writer stays out of the main bundle.
       const { downloadTrackingWorkbook } = await loadChunk(() => import('../excel/trackingWorkbook'))
       await downloadTrackingWorkbook(
-        trackingSheets(exported, t),
+        trackingSheets(exported, t, tContent),
         { overview: t('excel.overviewSheet'), detail: t('excel.detailSheet') },
         t('fileName', { year }),
       )
@@ -102,7 +104,7 @@ export function TrackingPage() {
     setFilter(NO_FILTER)
   }
   const state = error ? (
-    <Alert type="warning" showIcon title={error.message} style={{ marginBlock: 16 }} />
+    <Alert type="warning" showIcon title={errorText(error)} style={{ marginBlock: 16 }} />
   ) : loading ? (
     <Flex justify="center" style={{ padding: 24 }}>
       <Spin />

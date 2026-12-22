@@ -303,7 +303,10 @@ function headerColumns(data: RawCell[][], skip: ReadonlySet<number>): { columns:
  */
 export interface PagePlant {
   factoryCode: string
+  /** 中文, as the file has it. */
   plantName: string
+  /** As the page shows it, in the page's language; left out, `plantName`. */
+  shownName?: string
   year: number
   next?: boolean
 }

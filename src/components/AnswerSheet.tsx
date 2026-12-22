@@ -84,7 +84,7 @@ const SECTION_NA_STYLE: CSSProperties = {
 const HEADER_STYLE = { whiteSpace: 'pre-line' } as const
 /** One tick-box column, narrow enough that a whole 控制活動類 row fits a laptop screen (the header carries the option). */
 const OPTION_WIDTH = 52
-/** 越南文、泰文的選項字比中文長（Không hài lòng、ไม่พึงพอใจ）：欄寬一點，字才不會在字中間斷開。 */
+/** 越南文、泰文的選項字比中文長（Không hài lòng、ไม่พึงพอใจ）：欄寬一點，字才不會在字中間斷開；整張表也跟著加寬，題目欄才不會只剩一條。 */
 const OPTION_WIDTH_LONG: Partial<Record<Language, number>> = { vi: 64, th: 64 }
 /** An answerable option cell under the mouse (#133, global.css's `.csa-choice`): a step darker than the row. */
 const CHOICE_STYLE = { '--csa-choice-hover': palette.selectedBg } as CSSProperties
@@ -1673,7 +1673,7 @@ export function AnswerSheet({
               size="small"
               pagination={false}
               // Wide enough for every option column; narrower screens scroll the table, not the page (#35／#36 later).
-              scroll={{ x: isControlActivity ? 1180 : 1000 }}
+              scroll={{ x: isControlActivity ? (OPTION_WIDTH_LONG[language as Language] ? 1330 : 1180) : 1000 }}
               dataSource={section.rows}
               columns={withSubheadings(columnsFor(section))}
               onRow={(r) =>

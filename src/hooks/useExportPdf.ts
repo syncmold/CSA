@@ -2,13 +2,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { fetchAssessmentPdfSource } from '../api/assessmentPdf'
 import { fetchAssessingUnits } from '../api/assessingUnits'
-import { fetchPlantCompanies, type Plant } from '../api/plants'
+import { fetchPlantCompanies } from '../api/plants'
 import { fetchSummary } from '../api/summary'
 import { fetchPlantElementUnits, fetchPlantPerPoint, fetchPlantUnits, fetchVersionContent, type Category } from '../api/templateVersions'
 import { blankAssessment, blankFormFileName, formUnitIds } from '../domain/blankForm'
 import { layoutOf, unitsPerPoint } from '../domain/templateVersions'
 import { loadChunk } from '../loadChunk'
 import { reportExportError } from '../usage/tracker'
+import type { ShownPlant } from './usePlants'
 
 let exporter: Promise<typeof import('../pdf/browserExport')> | null = null
 
@@ -63,7 +64,7 @@ export interface BlankFormRequest {
   elementUnitId: string | null
   year: number
   /** One file each, in this order. */
-  plants: readonly Plant[]
+  plants: readonly ShownPlant[]
 }
 
 /**
@@ -90,7 +91,7 @@ export function useExportBlankForms() {
         return {
           assessment: blankAssessment({ templateName: r.template.name, layout: layoutOf(r.category), year: r.year, content, unitIds, unitName }),
           company: companies.get(plant.id) ?? { name: '', logo_path: null },
-          fileName: blankFormFileName(r.year, plant, r.template),
+          fileName: blankFormFileName(r.year, { ...plant, name: plant.zh_name }, r.template),
         }
       })
       const { exportBlankForms } = await loadChunk(loadExporter)

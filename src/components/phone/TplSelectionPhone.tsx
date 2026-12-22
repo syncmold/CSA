@@ -149,7 +149,7 @@ export function TplSelectionPhone({ year, years, onYear, nextYear, ownYears, pla
       )}
       {!editable && (
         <PhoneNote icon={<LockOutlined />} testId="tpl-selection-readonly">
-          {ownCodes ? t('selection.staffOnly', { codes: ownCodes.join('、') || '—' }) : t('phone.selection.readOnly')}
+          {ownCodes ? t('selection.staffOnly', { codes: ownCodes.join(t('common:listSep')) || '—' }) : t('phone.selection.readOnly')}
         </PhoneNote>
       )}
       {shown.map((g) => (
@@ -164,7 +164,7 @@ export function TplSelectionPhone({ year, years, onYear, nextYear, ownYears, pla
         </PhoneMore>
       )}
       <div style={{ ...PHONE_SUB, textAlign: 'center' }} data-testid="tpl-selection-note">
-        {[t('phone.selection.sameTint'), source !== undefined && source !== year ? t('selection.carried', { year, from: source }) : null].filter(Boolean).join('．')}
+        {[t('phone.selection.sameTint'), source !== undefined && source !== year ? t('selection.carried', { year, from: source }) : null].filter(Boolean).join(t('common:sentenceSep'))}
       </div>
       <PhoneSheet open={yearOpen} onClose={() => setYearOpen(false)} title={t('year')} closeLabel={t('phone.close')} testId="tpl-year-sheet">
         <div role="radiogroup" aria-label={t('year')} style={TPL_OPTIONS}>

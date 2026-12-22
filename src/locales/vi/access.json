@@ -1,4 +1,12 @@
 {
+  "nav": "Quản lý nhân sự",
+  "title": "Quản lý nhân sự",
+  "accessAllWarning": "Máy cục bộ đang mở toàn bộ quyền truy cập (CSA_ACCESS_ALL=true): danh sách hiện không có hiệu lực, mọi tài khoản OMS đều đăng nhập được. Vai trò và nhà máy được xem vẫn có hiệu lực như bình thường.",
+  "tabs": {
+    "members": "Nhân sự",
+    "log": "Lịch sử thay đổi",
+    "guide": "Giải thích quyền hạn"
+  },
   "role": {
     "signer": "Người dùng thông thường",
     "viewer": "Người xem (đã hủy)",
@@ -7,5 +15,241 @@
     "audit_admin": "Trưởng bộ phận Kiểm toán nội bộ",
     "system_maintainer": "Người quản trị hệ thống"
   },
-  "byAdminAccount": "Tài khoản quản trị"
+  "roleHint": {
+    "signer": "Xem các bảng tự đánh giá mà mình được xếp vào bước; người có nhà máy được xem thì xem thêm tất cả bảng tự đánh giá, theo dõi tiến độ và xuất dữ liệu của các nhà máy đó",
+    "audit_staff": "Chỉ xem được các bảng tự đánh giá mà mình được xếp vào bước, ngoài ra xem được mẫu tự đánh giá và quy trình phê duyệt của các nhà máy (chỉ đọc); khi làm Quản trị viên nhà máy thì được liên kết với bước Kiểm toán viên nội bộ Đài Bắc trong quy trình của nhà máy đó, được xuất Excel, đồng thời được duy trì mẫu tự đánh giá và quy trình của nhà máy đó",
+    "audit_admin": "Toàn Công ty chỉ có đúng một người: duy trì mẫu tự đánh giá, quy trình, khởi tạo bảng tự đánh giá, chỉ định, theo dõi tiến độ và chỉ định Quản trị viên nhà máy; khi thiết lập người mới, người trước tự động chuyển về Người dùng thông thường",
+    "system_maintainer": "Toàn bộ chức năng: mọi việc Trưởng bộ phận Kiểm toán nội bộ làm được, cộng thêm cấp quyền cho nhân sự và thiết lập vai trò, nhà máy được xem (kể cả với Trưởng bộ phận Kiểm toán nội bộ và người quản trị hệ thống)"
+  },
+  "search": "Tìm mã nhân viên hoặc họ tên",
+  "allRoles": "Tất cả vai trò",
+  "add": "Thêm nhân sự",
+  "count": "Tổng cộng {{count}} người",
+  "empty": "Không có ai trong danh sách phù hợp với điều kiện (chỉ Trưởng bộ phận Kiểm toán nội bộ và người quản trị hệ thống mới xem được trang Quản lý nhân sự)",
+  "column": {
+    "empId": "Mã nhân viên",
+    "name": "Họ tên",
+    "role": "Vai trò hệ thống",
+    "lastLogin": "Đăng nhập gần nhất",
+    "actions": "Thao tác",
+    "plant": "Nhà máy",
+    "plantRights": "Quyền theo nhà máy"
+  },
+  "byCommand": "Lệnh triển khai",
+  "byAdminAccount": "Tài khoản quản trị",
+  "neverLoggedIn": "Chưa đăng nhập",
+  "unknownName": "(họ tên sẽ được cập nhật khi đăng nhập lần đầu)",
+  "edit": "Chỉnh sửa",
+  "form": {
+    "empIds": "Mã nhân viên",
+    "empIdsPlaceholder": "Có thể dán nhiều mã cùng lúc, phân cách bằng dấu phẩy hoặc xuống dòng",
+    "role": "Vai trò",
+    "viewerPlants": "Nhà máy được xem (không bắt buộc)",
+    "viewerPlantsHint": "Chỉ dành cho cán bộ quản lý cấp cao cần xem dữ liệu của cả nhà máy, ví dụ Giám đốc nhà máy. Để trống = chỉ xem các bảng tự đánh giá mà mình được xếp vào. Có thể chọn nhiều.",
+    "note": "Ghi chú",
+    "notePlaceholder": "Ví dụ: Kiểm toán viên nội bộ mới, Giám đốc nhà máy Phúc Thanh",
+    "batchShared": "Cả đợt dùng chung vai trò, nhà máy được xem và ghi chú",
+    "takeover": "{{plant}} hiện do {{from}} phụ trách; sau khi lưu sẽ chuyển sang {{to}} phụ trách, {{from}} thôi đảm nhiệm.",
+    "maintainerStepsDown": "{{plants}} hiện do người này phụ trách: sau khi đổi thành người quản trị hệ thống, người này cũng thôi đảm nhiệm, các nhà máy này chuyển thành \"Chưa chỉ định\" cho đến khi chỉ định người khác."
+  },
+  "plan": {
+    "looking": "Đang tra cứu trên OMS…",
+    "add": "Thêm",
+    "not_in_oms": "Không tìm thấy mã nhân viên này trên OMS, không thêm",
+    "already_listed": "Đã có trong danh sách, bỏ qua",
+    "lookupFailed": "Không tra cứu được trên OMS: {{message}}",
+    "stillLooking": "Vẫn đang tra cứu trên OMS, vui lòng đợi một lát rồi nhấn lại",
+    "nothingToAdd": "Không có mã nhân viên nào có thể thêm",
+    "departed": "OMS ghi nhận đã nghỉ việc, không thêm",
+    "on_leave": "OMS ghi nhận đang nghỉ không lương, không thêm",
+    "transferred": "OMS ghi nhận đây là mã nhân viên cũ trước khi điều chuyển, không thêm; vui lòng dùng mã nhân viên mới",
+    "noCsa": "Trang phân quyền OMS chưa chọn CSA (hoặc không có tài khoản đang hoạt động), vui lòng nhờ quản trị viên OMS cấp quyền",
+    "lookupErrors": {
+      "not_signed_in": "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại",
+      "not_allowed": "Bạn không có quyền tra cứu người bằng mã nhân viên",
+      "oms_not_configured": "Môi trường này chưa cài khóa kênh kết nối OMS, vui lòng liên hệ người quản trị hệ thống",
+      "oms_key_rejected": "OMS không chấp nhận khóa kênh kết nối của môi trường này (có thể đã được thay mới hoặc bị hủy), vui lòng liên hệ người quản trị hệ thống",
+      "oms_rate_limited": "Đã hết hạn mức tra cứu OMS trong ngày, vui lòng thử lại vào ngày mai",
+      "oms_match_failed": "OMS không phản hồi",
+      "other": "Dịch vụ tra cứu không phản hồi: {{code}}",
+      "too_many": "Tra cứu quá nhiều mã nhân viên trong một lần, vui lòng dán theo từng đợt",
+      "lookup_failed": "Dịch vụ tra cứu của CSA gặp lỗi, vui lòng thử lại sau"
+    },
+    "no_csa": "Trang phân quyền OMS chưa chọn CSA, không thêm; vui lòng nhờ quản trị viên OMS cấp quyền"
+  },
+  "addTitle": "Thêm nhân sự",
+  "addOk": "Thêm {{count}} người",
+  "added": "Đã thêm {{added}} người",
+  "skipped": ", bỏ qua {{count}} người (đã có trong danh sách): {{ids}}",
+  "editTitle": "Chỉnh sửa {{name}}",
+  "saved": "Đã lưu",
+  "removeTitle": "Gỡ {{name}} khỏi danh sách?",
+  "removeIntro": "Gỡ khỏi danh sách được cấp quyền CSA, đồng thời chuyển về Người dùng thông thường, xóa nhà máy được xem và thôi đảm nhiệm các nhà máy đang phụ trách; lịch sử phê duyệt và trang theo dõi tiến độ vẫn hiện họ tên của người này. Người này sẽ bị đăng xuất ở lần gia hạn phiên đăng nhập tiếp theo (trong khoảng 45 phút), sau đó không thể đăng nhập lại.",
+  "removeSelf": "Bạn đang gỡ chính mình: sau khi gỡ, bạn sẽ không vào được trang Quản lý nhân sự nữa.",
+  "removePlants": "Người này là Quản trị viên nhà máy của {{plants}}: sau khi gỡ, các nhà máy này chuyển thành \"Chưa chỉ định\" cho đến khi chỉ định người khác.",
+  "impactLoading": "Đang tra cứu các bước của người này trong quy trình…",
+  "impactNone": "Hiện người này không ở bước nào của bảng tự đánh giá đang phê duyệt hay quy trình phê duyệt.",
+  "impactWarning": "Người này vẫn còn ở các bước dưới đây, cần đổi người trước rồi mới gỡ được: với các bước trong quy trình phê duyệt, vui lòng nhờ Trưởng bộ phận Kiểm toán nội bộ hoặc Quản trị viên nhà máy đổi người tại \"Thiết lập phê duyệt\"; với các bảng tự đánh giá đã khởi tạo, vui lòng nhờ Trưởng bộ phận Kiểm toán nội bộ đổi người. Sau khi bị gỡ khỏi danh sách, người này không đăng nhập được nữa, nếu vẫn còn ở bước thì sẽ không ai phê duyệt được. Với bước \"Kiểm toán viên nội bộ Đài Bắc\" liên kết theo Quản trị viên nhà máy, vui lòng nhờ Trưởng bộ phận Kiểm toán nội bộ chỉ định Quản trị viên nhà máy mới cho nhà máy đó trước, bước này sẽ tự động chuyển sang người mới.",
+  "impact": {
+    "current": "Bảng tự đánh giá đang phê duyệt: hiện đến lượt người này",
+    "later": "Bảng tự đánh giá đang phê duyệt: sau này đến lượt người này",
+    "route": "Quy trình phê duyệt"
+  },
+  "impactStep": "{{year}} {{template}} × {{plant}}: bước {{position}} – {{step}}",
+  "impactRouteStep": "{{template}} × {{plant}}: bước {{position}} – {{step}}",
+  "removeOk": "Gỡ bỏ",
+  "removed": "Đã gỡ {{name}}",
+  "errors": {
+    "lastAdmin": "Phải còn ít nhất một Trưởng bộ phận Kiểm toán nội bộ: vui lòng thiết lập người khác làm Trưởng bộ phận Kiểm toán nội bộ trước",
+    "notListed": "Người này không còn trong danh sách được cấp quyền CSA (có thể vừa bị người khác gỡ), vui lòng tải lại trang",
+    "plant": "Đã chọn nhà máy không có trong danh mục nhà máy, vui lòng tải lại trang rồi chọn lại",
+    "lastMaintainer": "Phải còn ít nhất một người quản trị hệ thống: vui lòng thiết lập người khác làm người quản trị hệ thống trước",
+    "maintainerOnly": "Chỉ người quản trị hệ thống mới được cấp quyền cho nhân sự, cũng như thiết lập vai trò, nhà máy được xem và ghi chú",
+    "stillAssigned": "Người này vẫn còn ở bước trong quy trình, vui lòng đổi người trước rồi mới gỡ",
+    "maintainerNotCoordinator": "Người quản trị hệ thống không thể làm Quản trị viên nhà máy (người này đã có thể chỉ định, đổi người ở tất cả nhà máy)",
+    "singleAdmin": "Chỉ có đúng một Trưởng bộ phận Kiểm toán nội bộ, mỗi lần chỉ thêm được một người"
+  },
+  "log": {
+    "time": "Thời gian",
+    "actor": "Người thao tác",
+    "target": "Đối tượng",
+    "content": "Nội dung",
+    "empty": "Chưa có thay đổi nhân sự nào",
+    "none": "(không có)",
+    "plants": "Nhà máy được xem {{plants}}",
+    "note": "Ghi chú {{note}}",
+    "action": {
+      "added": "Thêm",
+      "removed": "Gỡ bỏ",
+      "role": "Vai trò",
+      "audit_admin_replaced": "Kế nhiệm Trưởng bộ phận Kiểm toán nội bộ",
+      "viewer_plants": "Nhà máy được xem",
+      "note": "Ghi chú",
+      "coordinator_assigned": "Được chỉ định làm Quản trị viên nhà máy",
+      "coordinator_replaced": "Kế nhiệm Quản trị viên nhà máy",
+      "coordinator_removed": "Thôi đảm nhiệm Quản trị viên nhà máy"
+    },
+    "search": "Tìm đối tượng hoặc người thao tác",
+    "allActions": "Tất cả thao tác",
+    "limit": "{{count}} bản ghi gần nhất",
+    "replaced": "{{plant}} (người tiền nhiệm: {{previous}})",
+    "footnote": "Bản ghi chỉ có thể thêm mới, không ai được sửa hay xóa. Việc đổi Quản trị viên nhà máy và đổi Trưởng bộ phận Kiểm toán nội bộ chỉ ghi một bản ghi ở người kế nhiệm; người tiền nhiệm được ghi trong phần nội dung.",
+    "adminReplaced": "Người tiền nhiệm: {{previous}}, đã chuyển về Người dùng thông thường"
+  },
+  "source": {
+    "added": "Thêm ngày {{at}} – {{by}}"
+  },
+  "plants": {
+    "title": "Quản trị viên nhà máy",
+    "summary": "{{count}} nhà máy",
+    "missing": "{{count}} nhà máy chưa chỉ định",
+    "clickHint": "Nhấp để chỉ định hoặc đổi",
+    "none": "Chưa chỉ định",
+    "viewers": "Người được cấp quyền xem: {{names}}",
+    "search": "Tìm mã hoặc tên nhà máy",
+    "allOwners": "Tất cả quản trị viên",
+    "owner": "{{name}} ({{count}})",
+    "noneRun": "{{name}} không phụ trách nhà máy nào",
+    "noMatch": "Không có nhà máy phù hợp"
+  },
+  "coordinator": {
+    "assignTitle": "Chỉ định Quản trị viên nhà máy cho {{plant}}",
+    "replaceTitle": "Đổi Quản trị viên nhà máy của {{plant}}",
+    "pick": "Chọn từ danh sách được cấp quyền CSA",
+    "pickPlaceholder": "Tìm mã nhân viên hoặc họ tên",
+    "samePlant": "Nhà máy này ({{code}})",
+    "otherPlants": "Nhà máy khác",
+    "runs": "Đang phụ trách {{plants}}",
+    "replaceWarning": "{{name}} sẽ thôi đảm nhiệm, sau đó không xem được bảng tự đánh giá của {{plant}}; trường hợp người mới là Kiểm toán viên nội bộ hoặc Trưởng bộ phận Kiểm toán nội bộ, các bước Kiểm toán viên nội bộ Đài Bắc chưa phê duyệt cũng được chuyển cho người mới, các bước khác của {{name}} trong quy trình vẫn giữ nguyên.",
+    "assignOk": "Chỉ định",
+    "replaceOk": "Đổi",
+    "remove": "Gỡ Quản trị viên nhà máy",
+    "removeConfirm": "Sau khi gỡ, {{plant}} không có Quản trị viên nhà máy cho đến khi chỉ định người khác; {{name}} vẫn có trong danh sách được cấp quyền CSA.",
+    "saved": "Đã chỉ định {{name}} làm Quản trị viên nhà máy của {{plant}}",
+    "removed": "Đã gỡ Quản trị viên nhà máy của {{plant}}",
+    "pickRequired": "Vui lòng chọn một người",
+    "cancel": "Hủy",
+    "staffGroup": "Kiểm toán viên nội bộ, Trưởng bộ phận Kiểm toán nội bộ",
+    "notLinked": "Bước Kiểm toán viên nội bộ Đài Bắc của nhà máy này sẽ không liên kết, cần thiết lập trong quy trình",
+    "chiefBoth": "Khi Trưởng bộ phận Kiểm toán nội bộ làm Quản trị viên nhà máy, bước Kiểm toán viên nội bộ Đài Bắc của nhà máy này cũng liên kết với người này: hai bước Kiểm toán viên nội bộ Đài Bắc và Trưởng bộ phận Kiểm toán nội bộ do cùng một người phê duyệt, mỗi bước một lần"
+  },
+  "guide": {
+    "notes": [
+      "Ô ghi \"Nhà máy được xem\" hoặc \"+ Nhà máy phụ trách\" nghĩa là chỉ giới hạn trong các nhà máy thuộc phạm vi đó.",
+      "Người kiêm nhiệm Quản trị viên nhà máy xem được các nhà máy theo vai trò ban đầu cộng với các nhà máy phụ trách.",
+      "\"+ Nhà máy phụ trách\" ở các mục xuất Excel, chỉnh sửa mẫu tự đánh giá và quy trình phê duyệt chỉ áp dụng khi Kiểm toán viên nội bộ kiêm nhiệm; nhân sự phía nhà máy kiêm nhiệm không có quyền này."
+    ],
+    "matrixTitle": "Vai trò và quyền hạn",
+    "operation": "Chức năng / Thao tác",
+    "cell": {
+      "addRun": "+ Nhà máy phụ trách",
+      "viewPlants": "Nhà máy được xem",
+      "readOnly": "Chỉ đọc"
+    },
+    "addOn": {
+      "name": "Quản trị viên nhà máy (kiêm nhiệm)",
+      "hint": "Quản trị viên nhà máy là vai trò bổ sung thêm vào vai trò hệ thống: cột cuối chỉ ghi phần quyền có thêm khi kiêm nhiệm, để trống = giống vai trò ban đầu.",
+      "column": "Có thêm khi kiêm nhiệm"
+    },
+    "group": {
+      "assessment": "Bảng tự đánh giá",
+      "assign": "Chỉ định người phê duyệt",
+      "tracking": "Theo dõi",
+      "settings": "Cài đặt hệ thống"
+    },
+    "row": {
+      "ownAssessments": "Xem các bảng tự đánh giá mà mình được xếp vào bước",
+      "act": "Trả lời, gửi, phê duyệt, trả lại (ở bước đến lượt mình)",
+      "allAnswers": "Xem tất cả bảng tự đánh giá và câu trả lời",
+      "pdf": "Xuất PDF (các bảng tự đánh giá được xem)",
+      "assign": "Chỉ định người phê duyệt trước khi khởi tạo",
+      "replace": "Đổi người ở các bước chưa phê duyệt sau khi khởi tạo",
+      "tracking": "Theo dõi tiến độ, tiến độ điền bảng của các nhà máy trong \"Việc cần xử lý của tôi\"",
+      "excel": "Xuất Excel",
+      "templates": "Mẫu tự đánh giá, đơn vị tự đánh giá",
+      "flows": "Quy trình phê duyệt",
+      "launch": "Khởi tạo bảng tự đánh giá",
+      "coordinators": "Chỉ định, đổi Quản trị viên nhà máy",
+      "access": "Xem danh sách nhân sự và lịch sử thay đổi nhân sự",
+      "admit": "Cấp quyền cho nhân sự, thiết lập vai trò, nhà máy được xem và ghi chú"
+    }
+  },
+  "plantRights": "Quyền theo nhà máy",
+  "removeFromList": "Gỡ khỏi danh sách",
+  "people": {
+    "title": "Quyền của nhân sự",
+    "footHint": "Nhấp vào họ tên để xem các nhà máy phụ trách ở bên phải",
+    "shown": "Hiển thị {{shown}}/{{count}} người"
+  },
+  "created": {
+    "title": "Thông tin tạo",
+    "added": "Thêm vào danh sách",
+    "lastLogin": "Đăng nhập gần nhất"
+  },
+  "rights": {
+    "title": "Chỉnh sửa quyền theo nhà máy",
+    "who": "Nhà máy trực thuộc: {{plant}}　Vai trò: {{role}}",
+    "viewTitle": "Nhà máy được xem",
+    "view": "Xem được tất cả bảng tự đánh giá và theo dõi tiến độ của các nhà máy này. Không bắt buộc, chỉ người quản trị hệ thống mới được chỉnh sửa.",
+    "viewLocked": "Xem được tất cả bảng tự đánh giá và theo dõi tiến độ của các nhà máy này. Chỉ người quản trị hệ thống mới được chỉnh sửa, ở đây chỉ xem được.",
+    "runTitle": "Nhà máy phụ trách (Quản trị viên nhà máy)",
+    "runHint": "Mỗi nhà máy một người; nếu chọn nhà máy đang do người khác phụ trách, sau khi lưu sẽ chuyển sang người này phụ trách. Trưởng bộ phận Kiểm toán nội bộ cũng có thể chỉ định.",
+    "run": "Các nhà máy được chọn là nhà máy phụ trách: làm Quản trị viên nhà máy của nhà máy đó, mỗi nhà máy một người; nếu chọn nhà máy đang do người khác phụ trách, sau khi lưu sẽ chuyển sang người này phụ trách.",
+    "fixed": "Người quản trị hệ thống xem được tất cả nhà máy và không làm Quản trị viên nhà máy nên không cần thiết lập ở đây.",
+    "all": "Tất cả nhà máy (hiện có {{count}} nhà máy)",
+    "clear": "Bỏ chọn",
+    "count": "Đã chọn {{count}}/{{total}} nhà máy",
+    "runBy": "Hiện là {{name}}",
+    "close": "Đóng"
+  },
+  "allPlants": "Tất cả nhà máy",
+  "phone": {
+    "lastLogin": "Đăng nhập gần nhất {{at}}",
+    "viewPlants": "Nhà máy được xem: {{plants}}",
+    "runPlants": "Nhà máy phụ trách: {{plants}}",
+    "morePeople": "Xem thêm {{count}} người",
+    "moreRows": "Xem thêm {{count}} bản ghi",
+    "plantSearch": "Tìm nhà máy hoặc quản trị viên",
+    "plantsMany": "{{plants}} v.v. (tổng cộng {{count}} nhà máy)"
+  }
 }

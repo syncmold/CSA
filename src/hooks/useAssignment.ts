@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { assignRouteStep, assignStep, fetchAssignmentForms, fetchAssignmentRoutes, fetchAssignmentTodo, fetchMyPlants } from '../api/assignment'
+import { assignRouteStep, assignStep, fetchAssignmentForms, fetchAssignmentRoutes, fetchAssignmentTodo, fetchMyPlants, type AssignmentTodo } from '../api/assignment'
 import type { Plant } from '../api/plants'
 import { importAssignment, importRouteAssignment, matchWithOms } from '../api/assignmentImport'
 import { useAuth } from '../auth/AuthContext'
 import { useAssignsSigners } from './useMyAuditRole'
-import { usePlants } from './usePlants'
+import { useContentFields } from './useContentText'
+import { usePlants, useShownPlants } from './usePlants'
 import { PLANT_PEOPLE } from './useEmployeeSearch'
 import { useWrite } from './useWrite'
 
@@ -26,6 +27,7 @@ export function useAssignablePlants(isAuditAdmin: boolean) {
     queryKey: ['assignment', 'plants', empId],
     queryFn: () => fetchMyPlants(empId!),
     enabled: !!empId && !isAuditAdmin,
+    select: useShownPlants(),
   })
   return isAuditAdmin ? all : mine
 }
@@ -55,7 +57,8 @@ export function useAssignRouteStep() {
 /** What is left to assign (Q147): a 廠區管理員's 簽核流程, a 稽核主管's old 自評表. Not asked for anyone else. */
 export function useAssignmentTodo() {
   const assigns = useAssignsSigners()
-  return useQuery({ queryKey: TODO, queryFn: fetchAssignmentTodo, enabled: assigns, staleTime: 60_000 })
+  const select = useContentFields<AssignmentTodo>('plant_name')
+  return useQuery({ queryKey: TODO, queryFn: fetchAssignmentTodo, enabled: assigns, staleTime: 60_000, select })
 }
 
 export function useAssignStep() {

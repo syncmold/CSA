@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
 import { actsAsAuditAdmin, readsSettings } from '../../domain/access'
 import { pendingTemplates, standingRejection } from '../../domain/templateVersions'
+import { useContentText } from '../../hooks/useContentText'
 import { useMyAuditRole } from '../../hooks/useMyAuditRole'
 import { useRejectionEvents, useTemplateRows } from '../../hooks/useTemplateVersions'
 import { INK, palette, textSize } from '../../theme'
@@ -33,6 +34,7 @@ function Bar({ testId, text, to, action }: { testId: string; text: ReactNode; to
 
 function Reminders({ approves }: { approves: boolean }) {
   const { t } = useTranslation('tplmgmt')
+  const tContent = useContentText()
   const { session } = useAuth()
   const me = session?.employee.emp_id
   const templates = useTemplateRows()
@@ -57,7 +59,7 @@ function Reminders({ approves }: { approves: boolean }) {
         <Bar
           key={`${tpl.id}:${no}`}
           testId="rejected-reminder"
-          text={t('homeRejected', { template: `${tpl.code} ${tpl.name}`, no, reason: r.reason ?? '' })}
+          text={t('homeRejected', { template: `${tpl.code} ${tContent(tpl.name)}`, no, reason: tContent(r.reason ?? '') })}
           to={`/admin/template-mgmt/${tpl.id}?no=${no}`}
           action={t('toRevise')}
         />

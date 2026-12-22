@@ -168,7 +168,7 @@ export function SignPhonePanel({
             {t('approveLastNote')}
           </PhoneNote>
         )}
-        <PhoneField label={`${t('phone.commentLabel')}（${t('phone.optional')}）`}>
+        <PhoneField label={`${t('phone.commentLabel')}${t('common:inParens', { text: t('phone.optional') })}`}>
           <Input.TextArea
             autoSize={{ minRows: 3, maxRows: 8 }}
             style={TEXT_BOX}

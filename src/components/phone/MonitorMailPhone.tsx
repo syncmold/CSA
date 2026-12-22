@@ -96,7 +96,7 @@ export function MonitorMailPhone({ state, refreshing, health, tab, onTab }: { st
           ))}
           <div style={{ fontSize: textSize(12), lineHeight: 1.6 }}>{t('events.never')}</div>
           <div style={PHONE_SUB}>{t('events.also')}</div>
-          <div style={PHONE_SUB}>{`${t('job.title')}：${t('job.note')}`}</div>
+          <div style={PHONE_SUB}>{`${t('job.title')}${t('common:colonSep')}${t('job.note')}`}</div>
         </div>
       </PhoneSheet>
     </>

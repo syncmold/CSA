@@ -7,6 +7,7 @@ import { routeWriteError, signerLabel } from '../domain/routes'
 import { useEmployees, usePersonLookup } from '../hooks/useEmployeeSearch'
 import { FormModal } from './TemplateEditModals'
 import { useContentText } from '../hooks/useContentText'
+import { storedText } from '../i18n/content'
 
 const GROUPS: StepGroup[] = ['plant', 'audit_review']
 
@@ -48,17 +49,23 @@ export function RouteStepModal({
   onSave: (input: NewStepInput, beforePosition: number | null) => Promise<unknown>
   onClose: () => void
 }) {
-  const { t } = useTranslation('flows')
+  const { t, i18n } = useTranslation('flows')
+  const tContent = useContentText()
   const adding = !initial
+  // The field shows a name in the page's language; what is saved is the 中文 it stands for, which every page and PDF starts from.
+  const storedName = (shown: string, link: RouteLink | null) => {
+    if (link) return i18n.getFixedT('zh-TW', 'flows')(`links.${link}.name`)
+    return initial ? storedText(shown, initial.name, tContent) : shown
+  }
 
   return (
     <FormModal<StepValues>
       title={t(adding ? 'addStep' : 'editStep')}
-      initialValues={initial ?? { step_group: 'plant', before: defaultBefore('plant', steps), link: null }}
+      initialValues={initial ? { ...initial, name: tContent(initial.name) } : { step_group: 'plant', before: defaultBefore('plant', steps), link: null }}
       onSave={(v) =>
         onSave(
           {
-            name: v.name.trim(),
+            name: storedName(v.name.trim(), adding && v.step_group === 'audit_review' ? v.link : null),
             step_group: v.step_group,
             // 稽核室的一般關卡（子公司擔當稽核）可以留空，發出前在分派填寫人分派（Q143、Q147）。廠區端的簽核人不在這裡
             // 改（Q147：都在分派填寫人分派），修改關卡時留著原本的人。

@@ -203,10 +203,10 @@ export function SelectionTab({ year, years, onYear, nextYear, ownYears, plants, 
           t('selection.legendPick'),
           t('selection.note'),
           source !== undefined && source !== year ? t('selection.carried', { year, from: source }) : null,
-          ownCodes ? t('selection.staffOnly', { codes: ownCodes.join('、') || '—' }) : null,
+          ownCodes ? t('selection.staffOnly', { codes: ownCodes.join(t('common:listSep')) || '—' }) : null,
         ]
           .filter(Boolean)
-          .join('．')}
+          .join(t('common:sentenceSep'))}
       />
       {picking && (
         <PickDialog
@@ -283,11 +283,11 @@ function Cell({ template, notApplicable, ink, editable, label, onPick, testId }:
   const state = template ? (eff ? '' : ' tpl-noeff') : notApplicable ? ' tpl-na' : ' tpl-unset'
   const cls = `tpl-cell${state}${editable ? '' : ' tpl-ro'}`
   const title = template
-    ? `${template.code} ${tContent(template.name)}（${eff ? t('versionNo', { no: eff.no }) : t('selection.noEffective')}）`
+    ? `${template.code} ${tContent(template.name)}${t('common:inParens', { text: eff ? t('versionNo', { no: eff.no }) : t('selection.noEffective') })}`
     : notApplicable ? t('selection.naLong') : t('selection.unset')
   if (!editable) return <span className={cls} tabIndex={-1} data-testid={testId} title={title}>{body}</span>
   return (
-    <button type="button" className={cls} onClick={onPick} aria-label={`${label}：${title}`} title={title} data-testid={testId}>
+    <button type="button" className={cls} onClick={onPick} aria-label={`${label}${t('common:colonSep')}${title}`} title={title} data-testid={testId}>
       {body}
     </button>
   )
@@ -395,7 +395,7 @@ function PickDialog({ year, picking, current, templates, plantsUsing, onClose }:
                     {using.length === 0 ? (
                       <span style={{ color: palette.textTertiary }}>—</span>
                     ) : (
-                      <Tooltip title={using.join('、')}>
+                      <Tooltip title={using.join(t('common:listSep'))}>
                         <span>{t('selection.pickPlantCount', { count: using.length })}</span>
                       </Tooltip>
                     )}

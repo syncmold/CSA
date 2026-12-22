@@ -1,7 +1,7 @@
 import type { Language } from './chooseLanguage'
 
 /**
- * 資料的譯文：自評範本的名稱與控制要點、章節、自評單位、關卡與組成要素的名稱（Q184、Q185、Q186）。控制要點在發起時凍結成
+ * 資料的譯文：自評範本的名稱與控制要點、章節、自評單位、關卡、廠區、公司的名稱，版本說明、退回原因與年度備註（Q184、Q185、Q186）。控制要點在發起時凍結成
  * 中文文字（Q125），所以譯文以中文原文為鍵，放在資料庫的 content_translation，稽核者在自評範本管理隨時可改；原文改了就找不到
  * 譯文，畫面照舊顯示中文，不會顯示過時的譯文。
  */
@@ -33,3 +33,9 @@ export function translateContent(text: string, dictionary: ContentDictionary | u
     ? parts.map((part) => dictionary[part.trim()] ?? part).join(' – ')
     : text
 }
+
+/**
+ * What to save for a field that opened with a stored 中文 text shown in the page's language: that 中文 when the field was
+ * left as it was, so a translation is never written back; what was typed otherwise.
+ */
+export const storedText = (typed: string, stored: string, tContent: (text: string) => string): string => (typed === tContent(stored).trim() ? stored : typed)

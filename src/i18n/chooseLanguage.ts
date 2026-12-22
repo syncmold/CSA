@@ -1,4 +1,4 @@
-/** Interface languages shipped so far (簡中 later); 越南文 and 泰文 cover the pages 越南廠 and 泰國廠 people use, the rest fall back to 繁中. */
+/** Interface languages shipped so far (簡中 later). 越南文 and 泰文 cover every page; the 正本 PDF and the 指派表 Excel stay 繁中 (Q20). */
 export const SUPPORTED_LANGUAGES = ['zh-TW', 'en', 'vi', 'th'] as const
 export type Language = (typeof SUPPORTED_LANGUAGES)[number]
 

@@ -94,7 +94,7 @@
     "launchedYears": "Các năm đã khởi tạo",
     "neverLaunched": "Chưa khởi tạo lần nào",
     "launchedYear": "{{year}} ({{forms}} bảng)",
-    "versionCount": "Tổng cộng {{count}} phiên bản"
+    "versionCount": "{{count}} phiên bản"
   },
   "units": {
     "template": "Mẫu",
