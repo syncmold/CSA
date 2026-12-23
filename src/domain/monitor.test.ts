@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { browserOf, clockOf, concurrencyCurve, curvePeak, errorKindOf, monitorAlert, monitorNavFlag, monitorTabOf, niceMax, shiftDay, taipeiMinutes, weekdayOf } from './monitor'
+import { browserOf, clockOf, concurrencyCurve, curvePeak, errorKindOf, isDeployProbe, isFailedLogin, monitorAlert, monitorNavFlag, monitorTabOf, niceMax, shiftDay, taipeiMinutes, weekdayOf } from './monitor'
 
 const QUIET = { critical: 0, error_surge: false, errors_last_hour: 0 }
 
@@ -89,5 +89,16 @@ describe('使用紀錄 helpers', () => {
     expect(shiftDay('2026-12-01', -1)).toBe('2026-11-30')
     expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01')
     expect(weekdayOf('2026-12-14')).toBe(1)
+  })
+})
+
+describe('isFailedLogin', () => {
+  it("counts a refused sign-in, not a success nor the deploy command's own check (Q194)", () => {
+    expect(isFailedLogin({ ok: false, reason: 'oms_token_invalid' })).toBe(true)
+    expect(isFailedLogin({ ok: false, reason: 'exchange_failed' })).toBe(true)
+    expect(isFailedLogin({ ok: true, reason: null })).toBe(false)
+    expect(isFailedLogin({ ok: false, reason: 'deploy_probe' })).toBe(false)
+    expect(isDeployProbe({ reason: 'deploy_probe' })).toBe(true)
+    expect(isDeployProbe({ reason: 'oms_token_invalid' })).toBe(false)
   })
 })

@@ -167,6 +167,7 @@
     },
     "ok": "Signed in",
     "refused": "Failed",
+    "deployProbe": "Deploy check",
     "renewal": "renewal",
     "unknown": "(unknown)",
     "reason": {
@@ -178,6 +179,7 @@
       "oms_unavailable": "OMS unreachable",
       "dev_login_disabled": "Dev login is off",
       "exchange_failed": "The exchange failed",
+      "deploy_probe": "Automatic deploy check, not a person",
       "other": "{{code}}"
     }
   },

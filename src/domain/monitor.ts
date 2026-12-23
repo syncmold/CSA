@@ -1,6 +1,6 @@
 // 系統監控 (Q178): what the page's one alert and the menu say, across the Email 通知 and the 使用紀錄, and how the
 // 使用紀錄 reads what the database kept (error kinds, the day's 同時在線 curve, chart scales).
-import type { ConcurrencyPoint, UsageAlerts, UsageErrorGroup } from '../api/usage'
+import type { ConcurrencyPoint, UsageAlerts, UsageErrorGroup, UsageLogin } from '../api/usage'
 import type { Ink } from '../theme'
 import { alertIsUrgent, flagIsUrgent, type MailAlert, type MailNavFlag } from './mail'
 
@@ -160,3 +160,9 @@ export function shiftDay(day: string, by: number): string {
 }
 
 export const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay()
+
+/** The deploy command's own check of the exchange (Q194): listed in the 登入紀錄, but nobody signing in. */
+export const isDeployProbe = (login: Pick<UsageLogin, 'reason'>): boolean => login.reason === 'deploy_probe'
+
+/** A sign-in someone tried and did not get: what 只看失敗 shows. */
+export const isFailedLogin = (login: Pick<UsageLogin, 'ok' | 'reason'>): boolean => !login.ok && !isDeployProbe(login)

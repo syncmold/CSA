@@ -1,7 +1,7 @@
 // Fetch-API adapter for the exchange core (Q97, #56): the demo environments run it as a Supabase Edge Function
 // (supabase/functions/csa-exchange), called cross-origin from the GitHub Pages site. Same contract as the Vite
 // middleware in node.ts, except that 開發期直接登入 (Q82) does not exist here at all: GET always reports it off.
-import { exchange, noteAttempt, type AttemptOrigin, type ExchangeDeps } from './core.ts'
+import { DEPLOY_PROBE_TOKEN, exchange, noteAttempt, type AttemptOrigin, type ExchangeDeps } from './core.ts'
 import { omsMatchResponse, type OmsMatchDeps } from './omsMatch.ts'
 import { omsPeopleResponse, type OmsPeopleDeps } from './omsPeople.ts'
 
@@ -63,6 +63,7 @@ export function createWebExchangeHandler(deps: ExchangeDeps, options: WebExchang
       renewal,
       ip: req.headers.get('cf-connecting-ip')?.trim() || req.headers.get('x-real-ip')?.trim() || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
       userAgent: req.headers.get('user-agent'),
+      deployProbe: omsToken === DEPLOY_PROBE_TOKEN,
     }
     try {
       const result = await exchange(omsToken, deps)

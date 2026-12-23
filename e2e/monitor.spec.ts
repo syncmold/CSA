@@ -34,10 +34,11 @@ const OVERVIEW = {
   ],
   login_failed_today: 14,
   login_failed_top_ip: 12,
-  logins_total_today: 3,
+  logins_total_today: 4,
   logins_today: [
     { at: `${TODAY}T03:00:00Z`, emp_id: 'ZZ0003', name: '測試三', ok: false, reason: 'not_authorized', renewal: false, ip: '203.0.113.9', user_agent: UA },
     { at: `${TODAY}T02:00:00Z`, emp_id: null, name: null, ok: false, reason: 'oms_token_invalid', renewal: true, ip: '203.0.113.9', user_agent: UA },
+    { at: `${TODAY}T01:30:00Z`, emp_id: null, name: null, ok: false, reason: 'deploy_probe', renewal: false, ip: '10.1.2.3', user_agent: 'node' },
     { at: `${TODAY}T01:00:00Z`, emp_id: 'ZZ0001', name: '測試一', ok: true, reason: null, renewal: false, ip: '10.1.2.3', user_agent: UA },
   ],
   suspicious: [
@@ -104,9 +105,13 @@ test('使用紀錄: the numbers, the errors, the suspicious activity and the sig
   await expect(suspicious.nth(1)).toContainText('非上班時段登入')
 
   const logins = page.getByTestId('usage-logins-table').locator('tbody tr.ant-table-row')
-  await expect(logins).toHaveCount(3)
+  await expect(logins).toHaveCount(4)
   await expect(logins.nth(0)).toContainText('不在放行名單')
   await expect(logins.nth(1)).toContainText('（不明）')
+  // The deploy command's own check (Q194) is marked as such, and is not a failed sign-in.
+  await expect(logins.nth(2)).toContainText('部署測試')
+  await expect(logins.nth(2)).not.toContainText('失敗')
+  await expect(logins.nth(2)).not.toContainText('（不明）')
   await page.getByTestId('usage-logins-failed').click()
   await expect(logins).toHaveCount(2)
 })

@@ -106,7 +106,7 @@ export type ExchangeError =
 /** One sign-in or renewal as the 使用紀錄 keeps it (Q163): who, if known, from where, and why not when refused. */
 export interface LoginAttempt {
   ok: boolean
-  /** The ExchangeError, or `exchange_failed` when the exchange itself broke; null when let in. */
+  /** The ExchangeError, `exchange_failed` when the exchange itself broke, or `deploy_probe`; null when let in. */
   reason: string | null
   /** Unknown while OMS has not said who the token is (an invalid token). */
   empId: string | null
@@ -121,7 +121,17 @@ export interface AttemptOrigin {
   renewal: boolean
   ip: string | null
   userAgent: string | null
+  /** What was sent is DEPLOY_PROBE_TOKEN. */
+  deployProbe?: boolean
 }
+
+/**
+ * The made-up OMS token the deploy command signs in with after every deploy, once per allowed origin, to see that OMS
+ * is reachable and refuses it (Q194). The 使用紀錄 marks that refusal `deploy_probe`, so it does not read as an attack.
+ * Not a secret, and it lets nobody in: it goes to OMS like any other token. The same text as in scripts/deploy/deploy.mjs
+ * of the organisation's repository.
+ */
+export const DEPLOY_PROBE_TOKEN = 'deploy-probe-not-a-token'
 
 /**
  * Keeps the outcome of one exchange in the 使用紀錄. It never throws and never changes the answer: a sign-in must not
@@ -129,12 +139,19 @@ export interface AttemptOrigin {
  */
 export async function noteAttempt(deps: ExchangeDeps, result: ExchangeResult | 'exchange_failed', origin: AttemptOrigin): Promise<void> {
   if (!deps.csa.recordAttempt) return
+  const { deployProbe, ...from } = origin
   const attempt: LoginAttempt =
     result === 'exchange_failed'
-      ? { ok: false, reason: 'exchange_failed', empId: null, ...origin }
+      ? { ok: false, reason: 'exchange_failed', empId: null, ...from }
       : result.ok
-        ? { ok: true, reason: null, empId: result.employee.emp_id, ...origin }
-        : { ok: false, reason: result.error, empId: result.empId ?? null, ...origin }
+        ? { ok: true, reason: null, empId: result.employee.emp_id, ...from }
+        : {
+            ok: false,
+            // Only the refusal the probe is there for; anything else that goes wrong with it is a real failure.
+            reason: deployProbe && result.error === 'oms_token_invalid' ? 'deploy_probe' : result.error,
+            empId: result.empId ?? null,
+            ...from,
+          }
   try {
     await deps.csa.recordAttempt(attempt)
   } catch (error) {

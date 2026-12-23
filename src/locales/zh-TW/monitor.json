@@ -167,6 +167,7 @@
     },
     "ok": "成功",
     "refused": "失敗",
+    "deployProbe": "部署測試",
     "renewal": "續期",
     "unknown": "（不明）",
     "reason": {
@@ -178,6 +179,7 @@
       "oms_unavailable": "OMS 連不上",
       "dev_login_disabled": "開發期直接登入沒有開",
       "exchange_failed": "換證服務出錯",
+      "deploy_probe": "部署網站時的自動檢查，不是有人登入",
       "other": "{{code}}"
     }
   },

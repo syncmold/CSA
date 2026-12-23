@@ -8,7 +8,7 @@ import type { Suspicious, SuspiciousLevel, UsageDay, UsageErrorGroup, UsageLogin
 import { personLabel } from '../../domain/access'
 import { shownMessage } from '../../domain/errors'
 import {
-  browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, niceMax, PAGE_NAMES, shiftDay, taipeiMinutes, weekdayOf,
+  browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, isDeployProbe, isFailedLogin, niceMax, PAGE_NAMES, shiftDay, taipeiMinutes, weekdayOf,
   type CurvePoint,
 } from '../../domain/monitor'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -414,16 +414,16 @@ function SuspiciousList({ rows }: { rows: Suspicious[] }) {
 function Logins({ data }: { data: UsageOverview }) {
   const { t } = useTranslation('monitor')
   const [only, setOnly] = useState<'all' | 'failed'>('all')
-  const rows = only === 'failed' ? data.logins_today.filter((l) => !l.ok) : data.logins_today
+  const rows = only === 'failed' ? data.logins_today.filter(isFailedLogin) : data.logins_today
   const shown = rows.slice(0, LOGINS_SHOWN)
   const columns: ColumnsType<UsageLogin> = [
     { title: t('logins.columns.at'), key: 'at', width: 90, render: (_, l) => <span style={{ ...NUM, color: palette.textSecondary }}>{timeOf(l.at)}</span> },
-    { title: t('logins.columns.who'), key: 'who', width: 180, ellipsis: true, render: (_, l) => (l.emp_id ? personLabel(l.emp_id, l.name) : <span style={MUTED}>{t('logins.unknown')}</span>) },
+    { title: t('logins.columns.who'), key: 'who', width: 180, ellipsis: true, render: (_, l) => (l.emp_id ? personLabel(l.emp_id, l.name) : <span style={MUTED}>{isDeployProbe(l) ? '—' : t('logins.unknown')}</span>) },
     {
-      title: t('logins.columns.result'), key: 'result', width: 120,
+      title: t('logins.columns.result'), key: 'result', width: 200,
       render: (_, l) => (
         <Flex gap={4}>
-          <Tag ink={l.ok ? 'green' : 'red'}>{t(l.ok ? 'logins.ok' : 'logins.refused')}</Tag>
+          {isDeployProbe(l) ? <Tag ink="grey">{t('logins.deployProbe')}</Tag> : <Tag ink={l.ok ? 'green' : 'red'}>{t(l.ok ? 'logins.ok' : 'logins.refused')}</Tag>}
           {l.renewal && <Tag ink="grey">{t('logins.renewal')}</Tag>}
         </Flex>
       ),
@@ -454,7 +454,7 @@ function Logins({ data }: { data: UsageOverview }) {
         pagination={false}
         columns={columns}
         dataSource={shown}
-        scroll={{ x: 860, y: 360 }}
+        scroll={{ x: 940, y: 360 }}
         onRow={(l) => ({ 'data-ok': String(l.ok) }) as object}
         locale={{ emptyText: t(only === 'failed' ? 'logins.emptyFailed' : 'logins.empty') }}
       />

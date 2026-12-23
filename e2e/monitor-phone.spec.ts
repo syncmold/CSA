@@ -40,10 +40,11 @@ const OVERVIEW = {
   ],
   login_failed_today: 14,
   login_failed_top_ip: 12,
-  logins_total_today: 3,
+  logins_total_today: 4,
   logins_today: [
     { at: `${TODAY}T03:00:00Z`, emp_id: 'ZZ0003', name: '測試三', ok: false, reason: 'not_authorized', renewal: false, ip: '203.0.113.9', user_agent: UA },
     { at: `${TODAY}T02:00:00Z`, emp_id: null, name: null, ok: false, reason: 'oms_token_invalid', renewal: true, ip: '203.0.113.9', user_agent: UA },
+    { at: `${TODAY}T01:30:00Z`, emp_id: null, name: null, ok: false, reason: 'deploy_probe', renewal: false, ip: '10.1.2.3', user_agent: 'node' },
     { at: `${TODAY}T01:00:00Z`, emp_id: 'ZZ0001', name: '測試一', ok: true, reason: null, renewal: false, ip: '10.1.2.3', user_agent: UA },
   ],
   suspicious: [
@@ -162,15 +163,17 @@ test('使用紀錄: 錯誤, 可疑活動 and 登入紀錄 are a row each that op
   await expect(suspicious.nth(1)).toContainText('非上班時段登入')
   await page.getByTestId('usage-suspicious').getByRole('button', { name: '關閉' }).click()
 
-  await expect(page.getByTestId('usage-logins-row')).toContainText('今天 3 次・失敗 14 次（其中 12 次來自同一個 IP）')
+  await expect(page.getByTestId('usage-logins-row')).toContainText('今天 4 次・失敗 14 次（其中 12 次來自同一個 IP）')
   await page.getByTestId('usage-logins-row').click()
   const logins = page.getByTestId('usage-login')
-  await expect(logins).toHaveCount(3)
+  await expect(logins).toHaveCount(4)
   await expect(logins.nth(0)).toContainText('不在放行名單')
   await expect(logins.nth(1)).toContainText('（不明）')
+  await expect(logins.nth(2)).toContainText('部署測試')
+  await expect(logins.nth(2)).not.toContainText('失敗')
   await page.getByTestId('usage-logins-failed').click()
   await expect(logins).toHaveCount(2)
-  await expect(page.getByTestId('usage-logins-count')).toHaveText('顯示 2 筆，今天共 3 筆')
+  await expect(page.getByTestId('usage-logins-count')).toHaveText('顯示 2 筆，今天共 4 筆')
   await noSidewaysScroll(page)
   await page.getByTestId('usage-logins').getByRole('button', { name: '關閉' }).click()
 

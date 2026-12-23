@@ -6,7 +6,8 @@ import type { UsageDay, UsageErrorGroup, UsageOverview } from '../../api/usage'
 import { personLabel } from '../../domain/access'
 import { shownMessage } from '../../domain/errors'
 import {
-  browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_STEP, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, shiftDay, taipeiMinutes, weekdayOf,
+  browserOf, clockOf, concurrencyCurve, CURVE_FROM, CURVE_STEP, CURVE_TO, curvePeak, ERROR_KIND_INK, errorKindOf, isDeployProbe, isFailedLogin, shiftDay, taipeiMinutes,
+  weekdayOf,
 } from '../../domain/monitor'
 import { useUsageConcurrency } from '../../hooks/useUsage'
 import { INK, palette, textSize } from '../../theme'
@@ -419,7 +420,7 @@ function SuspiciousList({ data }: { data: UsageOverview }) {
 function LoginsList({ data }: { data: UsageOverview }) {
   const { t } = useTranslation('monitor')
   const [only, setOnly] = useState<'all' | 'failed'>('all')
-  const rows = only === 'failed' ? data.logins_today.filter((l) => !l.ok) : data.logins_today
+  const rows = only === 'failed' ? data.logins_today.filter(isFailedLogin) : data.logins_today
   const shown = rows.slice(0, LOGINS_SHOWN)
   return (
     <div style={SHEET_BODY}>
@@ -438,13 +439,13 @@ function LoginsList({ data }: { data: UsageOverview }) {
             <div key={`${l.at}\n${l.emp_id}\n${l.ip}\n${l.reason}`} className="csa-phone-row" style={{ ...SHEET_ROW, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }} data-testid="usage-login" data-ok={String(l.ok)}>
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <span style={{ fontSize: textSize(13), fontWeight: 500, overflowWrap: 'anywhere' }}>
-                  {l.emp_id ? personLabel(l.emp_id, l.name) : <span style={{ fontWeight: 400, color: palette.textTertiary }}>{t('logins.unknown')}</span>}
+                  {l.emp_id ? personLabel(l.emp_id, l.name) : <span style={{ fontWeight: 400, color: palette.textTertiary }}>{isDeployProbe(l) ? '—' : t('logins.unknown')}</span>}
                 </span>
-                {l.reason && <span style={{ fontSize: textSize(11), color: INK.red.color }}>{t([`logins.reason.${l.reason}`, 'logins.reason.other'], { code: l.reason })}</span>}
+                {l.reason && <span style={{ fontSize: textSize(11), color: isDeployProbe(l) ? palette.textTertiary : INK.red.color }}>{t([`logins.reason.${l.reason}`, 'logins.reason.other'], { code: l.reason })}</span>}
                 <span style={{ ...PHONE_SUB, ...PHONE_NUM, overflowWrap: 'anywhere' }}>{[timeOf(l.at), l.ip, browserOf(l.user_agent)].filter(Boolean).join('・')}</span>
               </div>
               <span style={{ flex: 'none', display: 'flex', gap: 4 }}>
-                <PhoneChip tone={l.ok ? 'green' : 'red'}>{t(l.ok ? 'logins.ok' : 'logins.refused')}</PhoneChip>
+                {isDeployProbe(l) ? <PhoneChip>{t('logins.deployProbe')}</PhoneChip> : <PhoneChip tone={l.ok ? 'green' : 'red'}>{t(l.ok ? 'logins.ok' : 'logins.refused')}</PhoneChip>}
                 {l.renewal && <PhoneChip>{t('logins.renewal')}</PhoneChip>}
               </span>
             </div>

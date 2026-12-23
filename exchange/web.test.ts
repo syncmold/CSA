@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ExchangeDeps, LoginAttempt } from './core'
+import { DEPLOY_PROBE_TOKEN, type ExchangeDeps, type LoginAttempt } from './core'
 import { createWebExchangeHandler } from './web'
 
 // The Edge Function's HTTP shell: what it writes to the 使用紀錄 (Q163) for each sign-in, and that it answers the same
@@ -10,11 +10,11 @@ const never = () => {
   throw new Error('not used')
 }
 
-function handlerWith(recordAttempt: (attempt: LoginAttempt) => Promise<void>, admitted: boolean) {
+function handlerWith(recordAttempt: (attempt: LoginAttempt) => Promise<void>, admitted: boolean, omsDown = false) {
   const deps: ExchangeDeps = {
     oms: {
       getUser: async (token) => {
-        if (token === 'boom') throw new Error('OMS unreachable')
+        if (token === 'boom' || omsDown) throw new Error('OMS unreachable')
         return token === 'good' ? { id: 'uuid-1', email: 'fq0123@id.syncmold.com.tw' } : null
       },
       getAccess: async () => ({ emp_id: 'FQ0123', name: '王小明', factory_code: 'FQ', active: true, systems: ['CSA'] }),
@@ -65,6 +65,23 @@ describe('web exchange handler and the 使用紀錄', () => {
     await handlerWith(record, true)(post({ oms_token: 'good' }, { 'cf-connecting-ip': '198.51.100.7' }))
     await handlerWith(record, true)(post({ oms_token: 'good' }, { 'x-real-ip': '198.51.100.8' }))
     expect(attempts.map((a) => a.ip)).toEqual(['198.51.100.7', '198.51.100.8'])
+  })
+
+  it("marks the deploy command's own probe, answers it like any bad token, and keeps other bad tokens as they are", async () => {
+    const attempts: LoginAttempt[] = []
+    const record = async (attempt: LoginAttempt) => void attempts.push(attempt)
+    const probed = await handlerWith(record, true)(post({ oms_token: DEPLOY_PROBE_TOKEN }))
+    expect(probed.status).toBe(401)
+    expect(await probed.json()).toEqual({ error: 'oms_token_invalid' })
+    expect((await handlerWith(record, true)(post({ oms_token: 'bad' }))).status).toBe(401)
+    // OMS not reachable is what the probe looks for: that one is a real failure.
+    expect((await handlerWith(record, true, true)(post({ oms_token: DEPLOY_PROBE_TOKEN }))).status).toBe(502)
+    const from = { empId: null, renewal: false, ip: '203.0.113.9', userAgent: 'TestBrowser/1' }
+    expect(attempts).toEqual([
+      { ok: false, reason: 'deploy_probe', ...from },
+      { ok: false, reason: 'oms_token_invalid', ...from },
+      { ok: false, reason: 'exchange_failed', ...from },
+    ])
   })
 
   it('signs in all the same when the record cannot be written', async () => {

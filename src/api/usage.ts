@@ -34,7 +34,7 @@ export interface UsageLogin {
   emp_id: string | null
   name: string | null
   ok: boolean
-  /** The exchange's code when refused (not_authorized…). */
+  /** The exchange's code when refused (not_authorized…); `deploy_probe` for the deploy command's own check (Q194). */
   reason: string | null
   renewal: boolean
   ip: string | null

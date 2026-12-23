@@ -167,6 +167,7 @@
     },
     "ok": "Thành công",
     "refused": "Thất bại",
+    "deployProbe": "Kiểm tra triển khai",
     "renewal": "Gia hạn phiên",
     "unknown": "(không rõ)",
     "reason": {
@@ -178,6 +179,7 @@
       "oms_unavailable": "Không kết nối được với OMS",
       "dev_login_disabled": "Chưa bật đăng nhập trực tiếp dành cho giai đoạn phát triển",
       "exchange_failed": "Dịch vụ đổi token gặp lỗi",
+      "deploy_probe": "Kiểm tra tự động, không phải người dùng",
       "other": "{{code}}"
     }
   },

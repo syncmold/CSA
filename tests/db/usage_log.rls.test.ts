@@ -37,7 +37,7 @@ const recordLogin = (args: { p_ok: boolean; p_reason?: string; p_emp_id?: string
 
 async function cleanUp() {
   ok(await admin.from('usage_event').delete().like('emp_id', `${RUN}%`))
-  ok(await admin.from('usage_event').delete().eq('ip', IP))
+  ok(await admin.from('usage_event').delete().like('ip', `${IP}%`))
   ok(await admin.from('usage_presence').delete().like('emp_id', `${RUN}%`))
 }
 
@@ -180,6 +180,31 @@ describe('使用紀錄的統計只給系統維護員', () => {
     const after = ok(await maint.rpc('usage_alerts')) as unknown as { critical: number }[]
     expect(after[0]!.critical).toBe(before[0]!.critical + 1)
     expect((await overview(maint)).login_failed_top_ip).toBeGreaterThanOrEqual(10)
+  })
+
+  it('部署測試：登入紀錄照列，不算登入失敗次數，再多次也不進可疑活動（Q194）', async () => {
+    const ip = `${IP}P`
+    const before = await overview(maint)
+    for (let i = 0; i < 12; i++) ok(await recordLogin({ p_ok: false, p_reason: 'deploy_probe', p_ip: ip }))
+    for (let i = 0; i < 9; i++) ok(await recordLogin({ p_ok: false, p_reason: 'oms_token_invalid', p_ip: ip }))
+    const after = await overview(maint)
+    expect(after.logins_today.filter((l) => l.ip === ip && l.reason === 'deploy_probe')).toHaveLength(12)
+    expect(after.login_failed_today).toBe(before.login_failed_today + 9)
+    expect(after.suspicious.find((s) => s.ip === ip)).toBeUndefined()
+    // 真正的失敗到 10 次照樣算嚴重，次數不含部署測試。
+    ok(await recordLogin({ p_ok: false, p_reason: 'oms_token_invalid', p_ip: ip }))
+    expect((await overview(maint)).suspicious.find((s) => s.ip === ip)).toMatchObject({ level: 'critical', rule: 'ip_failures', n: 10 })
+    // 拿部署測試的假憑證灌滿 100 筆，也擋不掉真正失敗的紀錄。
+    for (let i = 12; i < 105; i++) ok(await recordLogin({ p_ok: false, p_reason: 'deploy_probe', p_ip: ip }))
+    ok(await recordLogin({ p_ok: false, p_reason: 'oms_token_invalid', p_ip: ip }))
+    const kept = await events({ ip, kind: 'login_failed' })
+    expect(kept.filter((e) => e.code === 'deploy_probe')).toHaveLength(100)
+    expect(kept.filter((e) => e.code === 'oms_token_invalid')).toHaveLength(11)
+    // 清單只給 500 筆：再多的部署測試也擠不掉較早的真正失敗。
+    ok(await admin.from('usage_event').insert(Array.from({ length: 500 }, () => ({ kind: 'login_failed', code: 'deploy_probe', ip }))))
+    const listed = (await overview(maint)).logins_today
+    expect(listed).toHaveLength(500)
+    expect(listed.filter((l) => l.ip === ip && l.reason === 'oms_token_invalid')).toHaveLength(11)
   })
 
   it('同一 IP 的登入失敗 10 分鐘內最多記 100 筆：換證不必登入就能打，不能被灌爆', async () => {
