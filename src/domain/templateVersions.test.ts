@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EventRow, SectionRow, TemplateRow, VersionRow } from '../api/templateVersions'
 import {
-  chineseNumber, defaultVersion, rowTints, diffVersions, launchYearsIndex, levelChoices, nextLaunchFollows, nextVersionNo, plantElementUnitIndex, plantsChoosing, plantUnitIndex, removeSection, sameUnits, selectionYearOptions, setSectionLevel, standingRejection, toDraft, toSectionInput, withShownLevels, type Draft, type DraftSection,
+  chineseNumber, defaultVersion, rowTints, diffVersions, launchYearsIndex, levelChoices, nextLaunchFollows, nextVersionNo, plantElementUnitIndex, plantsChoosing, plantUnitIndex, removeSection, sameUnits, setSectionLevel, standingRejection, toDraft, toSectionInput, withShownLevels, type Draft, type DraftSection,
 } from './templateVersions'
 
 const version = (no: number, status: VersionRow['status']) => ({ no, status }) as VersionRow
@@ -40,10 +40,6 @@ describe('the yearly 選用', () => {
     // the next launch's own year and later ones need no reminder
     expect(nextLaunchFollows(2026, 2026, [2025])).toBeNull()
     expect(nextLaunchFollows(2027, 2026, [2025])).toBeNull()
-  })
-
-  it('offers the year before to two after, and the years with their own 選用, newest first', () => {
-    expect(selectionYearOptions(2027, [2020, 2027])).toEqual([2029, 2028, 2027, 2026, 2020])
   })
 })
 

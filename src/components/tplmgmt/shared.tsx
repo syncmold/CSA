@@ -6,8 +6,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fetchLaunchedYears } from '../../api/issued'
 import type { VersionStatus } from '../../api/templateVersions'
-import { selectionYearOptions, STATUS_INK, whoDid } from '../../domain/templateVersions'
-import { nextLaunchYear } from '../../domain/years'
+import { STATUS_INK, whoDid } from '../../domain/templateVersions'
+import { nextLaunchYear, pickYear, yearOptions } from '../../domain/years'
 import { LAUNCHED_YEARS } from '../../hooks/useYearChoice'
 import { useSelectionYears } from '../../hooks/useTemplateVersions'
 import { useUrlParam } from '../../hooks/useUrlParam'
@@ -89,7 +89,9 @@ export function useWho() {
 export const FIELD_LABEL: CSSProperties = { display: 'block', fontWeight: 600, marginBottom: 6 }
 
 /**
- * The 年度 of 範本選用: `?year=` when it is one of the menu's, else the year the current 自評表發起 would launch next.
+ * The 年度 of 範本選用, menu and default alike as 自評表發起's (Q193): `?year=` when it is one of the menu's, else the
+ * newest launched year, whose batches may still be going out, or the first year before any launch. The menu is the next
+ * launch's year and the launched ones: a later year changed by mistake would not reach the next launch.
  * Only 範本選用 follows the menu (使用者 2026-12-02): 範本版本庫, 自評單位 and 範本明細 hold nothing yearly, and
  * where they list a template's plants they take `nextYear`, the next launch's, whatever the menu says.
  */
@@ -98,11 +100,15 @@ export function useTplYear() {
   const own = useSelectionYears()
   const [param, setParam] = useUrlParam('year')
   if (!launched.data) return { year: null, nextYear: null, options: [] as number[], setYear: (_: number) => {}, ownYears: undefined }
-  const fallback = nextLaunchYear(launched.data, dayjs().year())
-  const options = selectionYearOptions(fallback, own.data ?? [])
-  const year = param && options.includes(Number(param)) ? Number(param) : fallback
+  const options = yearOptions(launched.data)
   // ownYears stays undefined until read: what follows which year cannot be said from a list not loaded yet.
-  return { year, nextYear: fallback, options, setYear: (y: number) => setParam(String(y)), ownYears: own.data }
+  return {
+    year: pickYear(options, param, null),
+    nextYear: nextLaunchYear(launched.data),
+    options: options.map((o) => o.year),
+    setYear: (y: number) => setParam(String(y)),
+    ownYears: own.data,
+  }
 }
 
 export function YearSelect({ year, options, onChange }: { year: number; options: number[]; onChange: (year: number) => void }) {

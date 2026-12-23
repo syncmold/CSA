@@ -7,7 +7,8 @@ import { signInAsAuditAdmin } from './support/mockSession'
 // page's (launch-top-up.spec.ts, launch-departed.spec.ts); every /rest/v1 answer is made up here.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-const THIS_YEAR = new Date().getFullYear()
+// The year a site with nothing launched starts on (FIRST_YEAR, Q193), not the calendar's.
+const THIS_YEAR = 2026
 const DUE = `${THIS_YEAR}-12-31`
 const READY = { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] }
 const UNASSIGNED = { ...READY, ready: false, unassigned_steps: [{ id: 's1', name: '自行檢查人員' }] }

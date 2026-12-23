@@ -6,7 +6,8 @@ import { signInAsAuditAdmin } from './support/mockSession'
 // The combinations are the year's 範本選用 (Q165): one 廠區 × 評估類別 each, with the 自評範本 the plant chose.
 // Every /rest/v1 answer is made up here; what the database does is in tests/db/tpl_launch.rls.test.ts.
 
-const THIS_YEAR = new Date().getFullYear()
+// The year a site with nothing launched starts on (FIRST_YEAR, Q193), not the calendar's.
+const THIS_YEAR = 2026
 const DUE = `${THIS_YEAR}-12-31`
 const READY = { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] }
 const PLANTS = { FQ: '福清富群', GT: '敬得(觀音)', TC: '敬得(太倉)' } as const
@@ -59,10 +60,9 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
   const launches = await mockApi(page, PART_LAUNCHED, [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 2 }] }])
   await page.goto('/admin/launch')
 
-  // The default is the next year to launch (#175); this year, launched in part, is chosen for its top-up, with its
-  // 截止日 shown and not editable and a note that a top-up issues the current templates and routes.
-  await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR + 1}（下次發起）`)
-  await chooseYear(page, `${THIS_YEAR}（已發起）`)
+  // The default is the newest launched year (Q193), so the next batch tops it up, with its 截止日 shown and not
+  // editable and a note that a top-up issues the current templates and routes.
+  await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
   await expect(page.getByTestId('year-note')).toHaveText(
     `${THIS_YEAR} 年度已發起：補發照這個年度的範本選用，用自評範本目前生效的版本與目前的簽核流程。`,
   )
@@ -104,14 +104,15 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
   })
 })
 
-test('a year with every combination launched cannot be launched again; the default is the next year', async ({ page }) => {
+test('a year with every combination launched cannot be launched again; the next year is launched by choosing it (Q193)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   const all = [candidate('01', 'FQ', [THIS_YEAR]), candidate('01', 'GT', [THIS_YEAR])]
   await mockApi(page, all, [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 2 }] }])
   await page.goto('/admin/launch')
 
+  await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
   // The next year has no 年度作業 yet: a first launch, with a 截止日 to pick.
-  await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR + 1}（下次發起）`)
+  await chooseYear(page, `${THIS_YEAR + 1}（下次發起）`)
   await expect(page.getByTestId('launch-due')).toBeVisible()
   await expect(page.getByTestId('launch-submit')).toHaveText(`發起 ${THIS_YEAR + 1} 年度（2 張自評表）`)
 
@@ -155,7 +156,7 @@ test('the 狀態 filter shows only the 可發起 ones and launches just those', 
   ])
 })
 
-test('after a first launch the 年度 menu moves on to the next year (#175, Q137)', async ({ page }) => {
+test('after a first launch the 年度 menu gains the next year, and the page opened again stays on the launched one (Q193)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   let cycles: unknown[] = []
   await page.route('**/rest/v1/**', async (r: Route) => {
@@ -190,6 +191,11 @@ test('after a first launch the 年度 menu moves on to the next year (#175, Q137
   await page.keyboard.press('Escape')
 
   await expect(page.getByTestId('year-bar')).toHaveAttribute('data-launched', 'true')
+
+  // A second batch: the page opened again is still on the year launched, not on the next one.
+  await page.goto('/')
+  await page.goto('/admin/launch')
+  await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
 })
 
 test('a 廠區 × 評估類別 without a 自評範本 or a 生效 version cannot be ticked; the 自評範本 filter narrows the launch (Q165)', async ({ page }) => {
@@ -206,7 +212,7 @@ test('a 廠區 × 評估類別 without a 自評範本 or a 生效 version cannot
   const unsetRow = page.getByTestId('launch-table').getByRole('row').filter({ has: page.getByTestId('candidate-unset') })
   await expect(unsetRow.getByTestId('candidate-category')).toContainText('研發循環')
   await expect(unsetRow.getByRole('checkbox')).toBeDisabled()
-  await expect(unsetRow.getByRole('link', { name: '去選範本 →' })).toHaveAttribute('href', '/admin/template-mgmt?tab=selection')
+  await expect(unsetRow.getByRole('link', { name: '去選範本 →' })).toHaveAttribute('href', `/admin/template-mgmt?tab=selection&year=${THIS_YEAR}`)
   const draftRow = rowOf(page, 'GT-03')
   await expect(draftRow.getByTestId('candidate-no_effective')).toContainText('範本沒有生效版本')
   await expect(draftRow.getByTestId('candidate-version')).toHaveCount(0)

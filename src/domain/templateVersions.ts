@@ -166,12 +166,6 @@ export function nextLaunchFollows(year: number, nextYear: number, ownYears: read
   return !ownYears.some((y) => y > year && y <= nextYear)
 }
 
-/** The 年度 menu: the year before the default to two after, and every year that has a 選用 of its own. */
-export function selectionYearOptions(defaultYear: number, ownYears: readonly number[]): number[] {
-  const years = new Set([defaultYear - 1, defaultYear, defaultYear + 1, defaultYear + 2, ...ownYears])
-  return [...years].sort((a, b) => b - a)
-}
-
 // 編修中的內容 ------------------------------------------------------------------------------------------------
 
 export interface DraftPoint {

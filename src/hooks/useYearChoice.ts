@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import { useEffect } from 'react'
 import { fetchLaunchedYears } from '../api/issued'
 import { nextLaunchYear, pickYear, yearOptions, type YearOption } from '../domain/years'
@@ -9,18 +8,18 @@ import { useSearchWriter } from './useUrlParam'
 export const LAUNCHED_YEARS = ['launched-years']
 
 /**
- * The year the next launch is for (the newest launched year of any plant + 1, as the database's tpl_next_launch_year):
+ * The year the next launch is for (the newest launched year of any plant + 1, see nextLaunchYear):
  * the 年度 whose 範本選用 自評範本管理 and 簽核設定 show where they hold nothing yearly. null while it loads.
  */
 export function useNextLaunchYear(): number | null {
   const launched = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
-  return launched.data ? nextLaunchYear(launched.data, dayjs().year()) : null
+  return launched.data ? nextLaunchYear(launched.data) : null
 }
 
 /**
- * Remembered per browser tab: a fresh visit starts on the next year to launch, not on a past year left from before.
- * Only a launched year is stored; choosing the next year clears it, so after a launch the page opened again moves on to
- * the new next year instead of staying on the one just launched.
+ * Remembered per browser tab: a fresh visit starts on the newest launched year, not on an older one left from before.
+ * Only a launched year is stored; choosing the next year clears it, so the page opened again is back on the newest
+ * launched year and the next one has to be chosen again (Q193).
  */
 const STORAGE_KEY = 'csa.year'
 
@@ -49,14 +48,14 @@ export interface YearChoice {
 }
 
 /**
- * 年度發起's 年度 (#175): `?year=` in the URL, else the year this tab chose last, else the next year to launch. Choosing
- * writes both. `choice` is null while the launched years load. 範本管理 and 簽核流程 have no 年度 (Q137 (2)).
+ * 年度發起's 年度 (#175): `?year=` in the URL, else the year this tab chose last, else the newest launched year (Q193).
+ * Choosing writes both. `choice` is null while the launched years load. 範本管理 and 簽核流程 have no 年度 (Q137 (2)).
  */
 export function useYearChoice() {
   const years = useQuery({ queryKey: LAUNCHED_YEARS, queryFn: fetchLaunchedYears })
   const [params, writeParams] = useSearchWriter()
   const requested = params.get('year')
-  const options = years.data ? yearOptions(years.data, dayjs().year()) : []
+  const options = years.data ? yearOptions(years.data) : []
   const isLaunched = (y: number) => options.some((o) => o.year === y && o.launched)
   // Read on every render, not once as usePlantChoice does: the year has no rows to move under it.
   const year = pickYear(options, requested, remembered())

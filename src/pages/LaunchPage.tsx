@@ -87,9 +87,10 @@ const WORDING = {
  * is the database's (Q89); the page shows its answers and sends the checked combinations it shows.
  * Only 稽核管理者 get candidates back; anyone else sees an empty list (RLS), like the other /admin pages.
  *
- * 年度 (#175): the menu is on the next year to launch unless another was chosen; a launched year is topped up. A launch
- * refreshes the years (useLaunchCycle), so the menu gains the next one. 範本管理 and 簽核流程 have no 年度 (Q137 (2)):
- * launching freezes their current contents into each 自評表, and later edits only reach the next launch and top-ups.
+ * 年度 (#175, Q193): the menu is on the newest launched year (topped up) unless another was chosen; the next year is only
+ * launched by choosing it, or before the first launch. A launch refreshes the years (useLaunchCycle), so the menu gains
+ * the next one. 範本管理 and 簽核流程 have no 年度 (Q137 (2)): launching freezes their current contents into each
+ * 自評表, and later edits only reach the next launch and top-ups.
  */
 export function LaunchPage() {
   // common too: writeErrorMessage falls back to the shared templates.errors.generic message.
@@ -113,8 +114,8 @@ export function LaunchPage() {
   // The filter sheet belongs to a phone: on a wider screen it closes, so turning back does not reopen it.
   if (filtering && !phone) setFiltering(false)
 
-  // After a launch the page stays on its year to show the outcome, though the menu's default moves on to the next. Kept
-  // here, not in the URL, so the other pages (and this one, opened again) still start on the next year (#175).
+  // After a launch the page stays on its year to show the outcome, even if someone else launched a newer one meanwhile.
+  // Kept here, not in the URL, so this page opened again starts on its default (#175).
   const [launchedYear, setLaunchedYear] = useState<number | null>(null)
   const shown =
     choice && launchedYear !== null
@@ -157,7 +158,7 @@ export function LaunchPage() {
       okText: t(wording.ok),
       cancelText: t('cancel'),
       onOk: async () => {
-        // Keep the screen on this year: once launched the default moves on to the next and would hide the outcome.
+        // Keep the screen on this year: the default may move meanwhile and would hide the outcome.
         setLaunchedYear(year)
         try {
           const result = await launch.run(year, dueDate, combos)
@@ -236,7 +237,7 @@ export function LaunchPage() {
       if (isLaunched(c, year)) return { kind: 'launched' }
       const detail = problemDetail(t, c, tContent)
       if (!detail) return { kind: 'ready' }
-      const links = [{ to: detail.view.to(c), label: t(`phone.fix.${detail.view.fix}`) }]
+      const links = [{ to: detail.view.to(c, year), label: t(`phone.fix.${detail.view.fix}`) }]
       if (detail.alsoAssign) links.push({ to: PROBLEM_VIEW.unassigned.to(c), label: t('phone.fix.toAssign') })
       return { kind: 'problem', problem: detail.problem, ink: detail.view.ink, label: t(detail.view.label), links, faults: detail.routeFaults }
     }
@@ -477,7 +478,7 @@ export function LaunchPage() {
                     ),
                 },
                 { title: t('plant'), key: 'plant', ...NO_WRAP, render: (_, c) => plantLabel(c) },
-                { title: t('route'), key: 'route', render: (_, c) => <RouteCell candidate={c} launched={isLaunched(c, year)} /> },
+                { title: t('route'), key: 'route', render: (_, c) => <RouteCell candidate={c} year={year} launched={isLaunched(c, year)} /> },
               ]}
             />
           </ConfigProvider>
@@ -545,7 +546,8 @@ function DepartedList({ departed }: { departed: DepartedSigner[] }) {
 const toRoute = (c: LaunchCandidate) => signoffPath(c.factory_code, { template: c.template_id ?? undefined })
 const PROBLEM_VIEW = {
   // 還沒選範本、範本沒有生效版本：在自評範本管理處理（Q158 (5)），這裡不能勾。
-  unset: { ink: 'orange', label: 'unset', fix: 'toSelection', to: () => '/admin/template-mgmt?tab=selection' },
+  // 範本選用 opens on the year launched here, also when that is not the default of both pages (Q193).
+  unset: { ink: 'orange', label: 'unset', fix: 'toSelection', to: (_: LaunchCandidate, year: number | null) => `/admin/template-mgmt?tab=selection&year=${year}` },
   no_effective: { ink: 'orange', label: 'noEffective', fix: 'toLibrary', to: () => '/admin/template-mgmt?tab=library' },
   no_route: { ink: 'red', label: 'noRoute', fix: 'toFlows', to: toRoute },
   not_ready: { ink: 'orange', label: 'notReady', fix: 'fixRoute', to: toRoute },
@@ -571,7 +573,7 @@ function problemDetail(t: TFunction, candidate: LaunchCandidate, content: (text:
 }
 
 /** Whether the combination was launched this year or its route can be launched; if neither, why and where to fix it. */
-function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launched: boolean }) {
+function RouteCell({ candidate, year, launched }: { candidate: LaunchCandidate; year: number | null; launched: boolean }) {
   const { t } = useTranslation('launch')
   const tContent = useContentText()
   if (launched) {
@@ -596,7 +598,7 @@ function RouteCell({ candidate, launched }: { candidate: LaunchCandidate; launch
   return (
     <Flex gap="0 16px" align="baseline" wrap style={ONE_LINE_CELL} data-testid={`candidate-${problem}`}>
       <InkDot ink={view.ink}>{t(view.label)}</InkDot>
-      <Link to={view.to(candidate)} style={NO_SHRINK}>{t(view.fix)} →</Link>
+      <Link to={view.to(candidate, year)} style={NO_SHRINK}>{t(view.fix)} →</Link>
       {alsoAssign && <Link to={PROBLEM_VIEW.unassigned.to(candidate)} style={NO_SHRINK}>{t(PROBLEM_VIEW.unassigned.fix)} →</Link>}
       {routeFaults.length > 0 && (
         <span style={{ ...MUTED, ...ELLIPSIS }} title={routeFaults.join(' ')}>{routeFaults.join(' ')}</span>

@@ -134,7 +134,8 @@ test('範本選用 reads one plant at a time: a strip of plants, a row a 評估�
   await expect(page.getByTestId('tpl-plant-OTHER')).toHaveText('其他廠區')
   expect((await page.getByTestId('tpl-plant-SY').boundingBox())!.height).toBeGreaterThanOrEqual(36)
   await expect(page.getByTestId('tpl-plant-name')).toHaveText('SY 台北總公司')
-  await expect(page.getByTestId('tpl-year')).toContainText(`${YEAR} 年度`)
+  // The newest launched year, whose batches may still be going out (Q193).
+  await expect(page.getByTestId('tpl-year')).toContainText(`${YEAR - 1} 年度`)
   await expect(page.getByTestId('tpl-launched')).toHaveText('已發起 0 張')
 
   await expect(page.getByTestId('tpl-cell-SY-1')).toContainText('C00_A00・第 1 版')
@@ -165,10 +166,13 @@ test('範本選用 reads one plant at a time: a strip of plants, a row a 評估�
   await sheet.getByLabel('關閉').click()
   await expect(sheet).toBeHidden()
 
-  // The year stays a choice.
+  // The year stays a choice: the next launch's and the launched ones, no later one to change by mistake (Q193).
   await page.getByTestId('tpl-year').click()
-  await expect(page.getByTestId(`tpl-year-${YEAR}`)).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByTestId('tpl-year-sheet').getByRole('radio')).toHaveCount(2)
+  await expect(page.getByTestId(`tpl-year-${YEAR - 1}`)).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByTestId(`tpl-year-${YEAR}`)).toContainText('下次發起')
+  await page.getByTestId(`tpl-year-${YEAR}`).click()
+  await expect(page.getByTestId('tpl-year')).toContainText(`${YEAR} 年度`)
   expect(writes).toEqual([])
 })
 
