@@ -101,7 +101,7 @@ export const FONT_STEP = 2
 export const textSize = (px: number) => px + FONT_STEP
 
 /**
- * The stacking level of the page's own fixed parts (#116): the bottom action bars (antd Affix: 核准／退回, 暫存／送出),
+ * The stacking level of the page's own fixed parts (#116): the bottom action bars (BottomBar: 核准／退回, 暫存／送出),
  * the narrow screens' top bar and the side menu (its fold button sticks out over the page). Above a table's fixed columns, which antd stacks by the
  * table's column count (the 自評表's 「#」 column measured 18), and below antd's overlays (Modal and Drawer 1000,
  * Select's drop-down 1150), so a dialog or a drop-down still opens over the bar.
@@ -154,7 +154,6 @@ export const antdTheme: ThemeConfig = {
     boxShadowTertiary: 'none',
   },
   components: {
-    Affix: { zIndexPopup: PAGE_CHROME_Z },
     Layout: { bodyBg: palette.bg, headerBg: palette.surface, siderBg: palette.surface, headerHeight: TOP_BAR_HEIGHT, headerPadding: '0 12px' },
     Menu: {
       itemBg: 'transparent',

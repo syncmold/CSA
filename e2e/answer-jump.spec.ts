@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
+import { expectWholeAtBottom, heightOf } from './support/bottomBar'
 import { signInAsAuditAdmin } from './support/mockSession'
 
 // 自評表作答時跳到未填與只看我的題目（#134）。登入的人是品保單位的自行檢查人員：第 1 章前 8 題、第 2 章整章是資材
@@ -160,6 +161,21 @@ test('counts a row as answered once 設計, 執行 and 滿意度 are all picked,
   await expect(page.getByText('有尚未暫存的修改')).toBeVisible()
   // Picking does not move on by itself.
   await expect(radio(page, 1, 10, '設計、執行有效控制滿意度', '需要加強')).toBeInViewport()
+})
+
+// 越南文 is longer: the 尚未暫存 note folds the bar onto a second line. See supervisor-revision.spec.ts for 核准／退回.
+test('stays whole at the bottom of the window when the 尚未暫存 note folds it onto two lines', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.addInitScript(() => {
+    localStorage.setItem('csa.language', 'vi')
+    localStorage.setItem('csa.siderCollapsed', '1')
+  })
+  await open(page, assessment())
+  await expectWholeAtBottom(page, bar(page))
+  const oneLine = await heightOf(bar(page))
+  await row(page, `p2:${MINE}`).getByRole('radio').first().click()
+  await expect.poll(() => heightOf(bar(page))).toBeGreaterThan(oneLine)
+  await expectWholeAtBottom(page, bar(page))
 })
 
 test('下一題未填 goes through my unit’s unanswered rows in order, then the 整體結論, then back to the first', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { Affix, Alert, Button, Card, Flex, Form, Input, Modal, Select, Typography, type message } from 'antd'
+import { Alert, Button, Flex, Form, Input, Modal, Select, Typography, type message } from 'antd'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useContentText } from '../hooks/useContentText'
@@ -9,6 +9,7 @@ import { errorText } from '../domain/errors'
 import { advanceMessageKey, myAnswerStep, mySignStep, returnTargets, stepLabel, stepLabelAt } from '../domain/signoff'
 import { usePhone } from '../hooks/useMediaQuery'
 import { useSignoffActions } from '../hooks/useSignoff'
+import { BottomBar } from './BottomBar'
 import { SignPhonePanel } from './phone/SignSheets'
 
 type Notify = ReturnType<typeof message.useMessage>[0]
@@ -139,48 +140,46 @@ export function SignoffPanel({
 
   return (
     <>
-      <Affix offsetBottom={0}>
-        <Card size="small" data-testid="signoff-panel">
-          <Flex gap={8} align="center" justify="space-between" wrap>
-            <Typography.Text>
-              {step.revisable_unit_name
-                ? t('panelNoteRevise', { name: stepLabel(step), unit: tContent(step.revisable_unit_name) })
-                : t('panelNote', { name: stepLabel(step) })}
-            </Typography.Text>
-            <Flex gap={8} align="center" wrap>
-              {unsaved && (
-                <Typography.Text type="warning" data-testid="signoff-unsaved">
-                  {t('unsavedAnswers')}
-                </Typography.Text>
-              )}
-              {onSave && (
-                <Button
-                  disabled={!unsaved}
-                  loading={saving}
-                  onClick={save}
-                  data-testid="save-answers"
-                >
-                  {t('save')}
-                </Button>
-              )}
-              <Button danger disabled={unsaved || earlierSteps.length === 0} onClick={() => setReturning(true)} data-testid="open-return">
-                {t('return')}
-              </Button>
+      <BottomBar testId="signoff-panel">
+        <Flex gap={8} align="center" justify="space-between" wrap>
+          <Typography.Text>
+            {step.revisable_unit_name
+              ? t('panelNoteRevise', { name: stepLabel(step), unit: tContent(step.revisable_unit_name) })
+              : t('panelNote', { name: stepLabel(step) })}
+          </Typography.Text>
+          <Flex gap={8} align="center" wrap>
+            {unsaved && (
+              <Typography.Text type="warning" data-testid="signoff-unsaved">
+                {t('unsavedAnswers')}
+              </Typography.Text>
+            )}
+            {onSave && (
               <Button
-                type="primary"
-                disabled={unsaved}
-                onClick={() => {
-                  setComment('')
-                  setApproving(true)
-                }}
-                data-testid="open-approve"
+                disabled={!unsaved}
+                loading={saving}
+                onClick={save}
+                data-testid="save-answers"
               >
-                {t('approve')}
+                {t('save')}
               </Button>
-            </Flex>
+            )}
+            <Button danger disabled={unsaved || earlierSteps.length === 0} onClick={() => setReturning(true)} data-testid="open-return">
+              {t('return')}
+            </Button>
+            <Button
+              type="primary"
+              disabled={unsaved}
+              onClick={() => {
+                setComment('')
+                setApproving(true)
+              }}
+              data-testid="open-approve"
+            >
+              {t('approve')}
+            </Button>
           </Flex>
-        </Card>
-      </Affix>
+        </Flex>
+      </BottomBar>
 
       <Modal
         open={approving}

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
+import { expectWholeAtBottom, heightOf } from './support/bottomBar'
 import { EMPLOYEE, signInAsAuditAdmin } from './support/mockSession'
 
 // 主管修改 (Q155, #242): when it is a 部門主管's turn, their unit's answers become inputs (not the 整體結論); they 暫存
@@ -108,6 +109,29 @@ test.describe('部門主管修改答案', () => {
     await expect(panel.getByTestId('signoff-unsaved')).toHaveCount(0)
     await expect(panel.getByTestId('open-approve')).toBeEnabled()
   })
+
+  // The 尚未暫存 note folds the bar onto a second line; the bar kept its one-line height and its buttons hung below the window.
+  for (const [width, height] of [[1328, 747], [1536, 730]] as const) {
+    test(`keeps the whole panel on screen when a change folds it onto two lines (${width}×${height})`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      // With the side menu folded the panel starts on one line at both widths.
+      await page.addInitScript(() => localStorage.setItem('csa.siderCollapsed', '1'))
+      await page.reload()
+      const panel = page.getByTestId('signoff-panel')
+      await expectWholeAtBottom(page, panel)
+      const oneLine = await heightOf(panel)
+
+      await page.getByTestId('control-point-row').nth(0).getByRole('radio', { name: /第 1 章第 1 題.*否/ }).click()
+      await expect(panel.getByTestId('signoff-unsaved')).toBeVisible()
+      expect(await heightOf(panel)).toBeGreaterThan(oneLine)
+      await expectWholeAtBottom(page, panel)
+
+      await panel.getByTestId('save-answers').click()
+      await expect(panel.getByTestId('signoff-unsaved')).toHaveCount(0)
+      expect(await heightOf(panel)).toBe(oneLine)
+      await expectWholeAtBottom(page, panel)
+    })
+  }
 
   test('lists on the sheet what a refused 核准 reported', async ({ page }) => {
     await page.getByTestId('open-approve').click()

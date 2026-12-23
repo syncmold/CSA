@@ -1,5 +1,5 @@
 import { PlusOutlined, RightOutlined, SendOutlined, WarningOutlined } from '@ant-design/icons'
-import { Affix, Alert, Button, Card, Checkbox, Divider, Flex, Input, Popconfirm, Popover, Radio, Switch, Table, Tag, Typography, type message } from 'antd'
+import { Alert, Button, Card, Checkbox, Divider, Flex, Input, Popconfirm, Popover, Radio, Switch, Table, Tag, Typography, type message } from 'antd'
 import type { ColumnsType, ColumnType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type RefObject } from 'react'
@@ -59,6 +59,7 @@ import { useAnswerChanges, useAnswering } from '../hooks/useAnswering'
 import { usePhone } from '../hooks/useMediaQuery'
 import { holdReloadsWhile } from '../loadChunk'
 import { AnswerChips, PHONE_LABEL, PHONE_UI, PhoneChapterHead, PhoneChip, PhoneChoice, PhoneFolded, PhoneOptions, PhoneRowChoice, PhoneStrip, phoneCard, SummaryTile } from './AnswerPhone'
+import { BottomBar } from './BottomBar'
 import { PointText } from './PointText'
 import { PHONE_CLAMP_2, PHONE_NUM, PHONE_SUB, PhoneList, PhonePicks, PhoneRow, PhoneSection } from './phone/kit'
 import { CARD_HEADER_STYLE, CARD_STYLE, INK, PAGE_CHROME_Z, palette, TOP_BAR_HEIGHT, SHEET, subheadingNameStyle, subheadingStyle, textSize } from '../theme'
@@ -1773,29 +1774,27 @@ export function AnswerSheet({
         </Flex>
       </Card>
       {editableUnit && (
-        <Affix offsetBottom={0}>
-          <Card size="small" data-testid="answer-bar">
-            <Flex gap={8} align="center" wrap>
-              {onlyMineBox}
-              <Divider orientation="vertical" />
-              {progressText}
-              {/* A plain button: on the bar only 送出 is purple (方向 A, #131). */}
-              <Button onClick={onNext} data-testid="next-unanswered">
-                {allAnswered ? t('toConclusion') : t('nextUnanswered')}
+        <BottomBar testId="answer-bar">
+          <Flex gap={8} align="center" wrap>
+            {onlyMineBox}
+            <Divider orientation="vertical" />
+            {progressText}
+            {/* A plain button: on the bar only 送出 is purple (方向 A, #131). */}
+            <Button onClick={onNext} data-testid="next-unanswered">
+              {allAnswered ? t('toConclusion') : t('nextUnanswered')}
+            </Button>
+            <span style={{ flex: 1 }} />
+            {unsaved && <Typography.Text type="warning">{t('unsaved')}</Typography.Text>}
+            <Button onClick={onSave} loading={save.isPending && !submit.isPending} disabled={submit.isPending} data-testid="save-answers">
+              {t('save')}
+            </Button>
+            <Popconfirm title={t('submitConfirm')} onConfirm={onSubmit}>
+              <Button type="primary" loading={submit.isPending} disabled={save.isPending} data-testid="submit-answers">
+                {t('submit')}
               </Button>
-              <span style={{ flex: 1 }} />
-              {unsaved && <Typography.Text type="warning">{t('unsaved')}</Typography.Text>}
-              <Button onClick={onSave} loading={save.isPending && !submit.isPending} disabled={submit.isPending} data-testid="save-answers">
-                {t('save')}
-              </Button>
-              <Popconfirm title={t('submitConfirm')} onConfirm={onSubmit}>
-                <Button type="primary" loading={submit.isPending} disabled={save.isPending} data-testid="submit-answers">
-                  {t('submit')}
-                </Button>
-              </Popconfirm>
-            </Flex>
-          </Card>
-        </Affix>
+            </Popconfirm>
+          </Flex>
+        </BottomBar>
       )}
     </>
   )
