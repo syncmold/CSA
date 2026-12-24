@@ -417,7 +417,7 @@ function NextSettings({
         )}
         {chosenId && phoneList.strip}
         <SignoffPlantHeading plant={label} count={t('phone.count', { count: rows.length })} named={phoneList.named} />
-        {/* 其他廠區: which 境外公司 the 年度 about to be launched covers. */}
+        {/* 其他公司: which 境外公司 the 年度 about to be launched covers. */}
         {plant.factory_code === OTHER_PLANT && (
           <div style={phoneCard()}>
             <PlantYearNote key={sheetYear} plant={plant} year={sheetYear} inCard />
@@ -441,7 +441,7 @@ function NextSettings({
       <Col xs={24} xl={8}>
         <TemplateList
           title={t('listTitle', { plant: label, count: rows.length })}
-          // 其他廠區: which 境外公司 the 年度 about to be launched covers.
+          // 其他公司: which 境外公司 the 年度 about to be launched covers.
           note={plant.factory_code === OTHER_PLANT && <PlantYearNote key={sheetYear} plant={plant} year={sheetYear} />}
           emptyText={emptyText}
           rows={rows}

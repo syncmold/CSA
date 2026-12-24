@@ -21,10 +21,10 @@ describe('plantLabel', () => {
     expect(options.map(plantLabel)).toEqual(['GT 敬得(觀音)', 'FQ', '未指定廠區'])
   })
 
-  it('writes 其他廠區 by its name alone: its code OTHER is CSA’s own and not shown', () => {
-    expect(plantLabel({ key: 'OTHER', code: 'OTHER', name: '其他廠區' })).toBe('其他廠區')
+  it('writes 其他公司 by its name alone: its code OTHER is CSA’s own and not shown', () => {
+    expect(plantLabel({ key: 'OTHER', code: 'OTHER', name: '其他公司' })).toBe('其他公司')
     expect(plantCodeName('OTHER', '')).toBe('OTHER')
-    expect([shownPlantCode('OTHER', '其他廠區'), shownPlantCode('SY', '台北總公司')]).toEqual(['', 'SY'])
-    expect([plantShort('OTHER', '其他廠區'), plantShort('SY', '台北總公司')]).toEqual(['其他廠區', 'SY'])
+    expect([shownPlantCode('OTHER', '其他公司'), shownPlantCode('SY', '台北總公司')]).toEqual(['', 'SY'])
+    expect([plantShort('OTHER', '其他公司'), plantShort('SY', '台北總公司')]).toEqual(['其他公司', 'SY'])
   })
 })

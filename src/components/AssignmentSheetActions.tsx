@@ -286,7 +286,7 @@ function ImportReview({
 const plantName = (plant: PagePlant) => plantCodeName(plant.factoryCode, plant.shownName ?? plant.plantName)
 /** The key of what is said differently on 下次發出 (the 簽核流程, Q147): the same key ending in Next. */
 const k = (plant: PagePlant, key: string) => (plant.next ? `${key}Next` : key)
-/** How the messages name the page's plant: its code, 其他廠區 by its name (Q175). */
+/** How the messages name the page's plant: its code, 其他公司 by its name (Q175). */
 const shortName = (plant: PagePlant) => plantShort(plant.factoryCode, plant.shownName ?? plant.plantName)
 /** The plant a file says it is of: the page's own as the page names it, another's by its code. */
 const claimPlant = (claim: { factoryCode: string }, plant: PagePlant) => (claim.factoryCode === plant.factoryCode ? shortName(plant) : claim.factoryCode)

@@ -17,7 +17,7 @@ export function defaultSourceRoot() {
 
 /**
  * 原檔資料夾（相對於原檔根目錄）→ OMS 廠區代碼。稽核部每廠一個資料夾（2026-10-28 提供的 2025 年度自評表）。
- * samoa 在 OMS 沒有廠區：範本編號用 SAMOA，適用廠區是 CSA 自己的「其他廠區」OTHER（Q139，20261208000000 的 migration）。
+ * samoa 在 OMS 沒有廠區：範本編號用 SAMOA，適用廠區是 CSA 自己的「其他公司」OTHER（Q139，20261208000000 的 migration）。
  */
 export const PLANTS = [
   { code: 'SY', dir: '台北母公司(桃園廠轉信鋐，調整內文)' },

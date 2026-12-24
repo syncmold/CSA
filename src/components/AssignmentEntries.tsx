@@ -41,7 +41,7 @@ export function EntriesAndBranches({
   factoryCode: string
   canChange: boolean
   detailActions?: ReactNode
-  /** Right under the list's heading (其他廠區's 年度備註). */
+  /** Right under the list's heading (其他公司's 年度備註). */
   listNote?: ReactNode
   headHeight: number
 }) {

@@ -8,7 +8,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
 const SY = { id: 'p-sy', factory_code: 'SY', name: '台北總公司' }
 const KH = { id: 'p-kh', factory_code: 'KH', name: '東莞冠皇' }
-const OTHER = { id: 'p-other', factory_code: 'OTHER', name: '其他廠區' }
+const OTHER = { id: 'p-other', factory_code: 'OTHER', name: '其他公司' }
 const PLANTS = [SY, KH, OTHER]
 
 const CATEGORIES = [
@@ -45,7 +45,7 @@ const YEAR = 2027
 const pick = (plant: { id: string }, category_id: string, template_id: string | null) => ({
   plant_id: plant.id, category_id, template_id, not_applicable: template_id === null, source_year: YEAR,
 })
-// SY has no 採購及付款循環; 其他廠區 has not chosen a 控制環境 yet.
+// SY has no 採購及付款循環; 其他公司 has not chosen a 控制環境 yet.
 const SELECTION = [
   pick(SY, 'c-env', 't-env'), pick(SY, 'c-sale', 't-esa'), pick(SY, 'c-buy', null),
   pick(KH, 'c-env', 't-env'), pick(KH, 'c-sale', 't-esa'), pick(KH, 'c-buy', 't-epr'),
@@ -127,11 +127,11 @@ test('範本選用 reads one plant at a time: a strip of plants, a row a 評估�
   await expect(page.getByTestId('tpl-tab-selection')).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('tpl-pending-badge')).toContainText('1')
 
-  // The plants are square buttons side by side, never a dropdown; 其他廠區 goes by its name, not by a code.
+  // The plants are square buttons side by side, never a dropdown; 其他公司 goes by its name, not by a code.
   const strip = page.getByTestId('tpl-plants')
   await expect(strip.getByRole('radio')).toHaveCount(3)
   await expect(page.getByTestId('tpl-plant-SY')).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByTestId('tpl-plant-OTHER')).toHaveText('其他廠區')
+  await expect(page.getByTestId('tpl-plant-OTHER')).toHaveText('其他公司')
   expect((await page.getByTestId('tpl-plant-SY').boundingBox())!.height).toBeGreaterThanOrEqual(36)
   await expect(page.getByTestId('tpl-plant-name')).toHaveText('SY 台北總公司')
   // The newest launched year, whose batches may still be going out (Q193).
@@ -150,7 +150,7 @@ test('範本選用 reads one plant at a time: a strip of plants, a row a 評估�
   await expect(page.getByTestId('tpl-cell-KH-3')).toContainText('EPR_A00')
   await expect(page.getByTestId('tpl-cell-KH-3')).toContainText('沒有生效版本')
   await page.getByTestId('tpl-plant-OTHER').click()
-  await expect(page.getByTestId('tpl-plant-name')).toHaveText('其他廠區')
+  await expect(page.getByTestId('tpl-plant-name')).toHaveText('其他公司')
   await expect(page.getByTestId('tpl-cell-OTHER-1')).toContainText('尚未選擇')
 
   // A row opens the choices of its 評估類別; nothing is saved until 「改用這份」, which waits for a change.
@@ -192,11 +192,11 @@ test('範本版本庫 lists the templates under their 組成要素, filtered by 
   const list = page.getByTestId('tpl-library')
   await expect(list.locator('[data-testid^="tpl-row-"]')).toHaveCount(3)
   await expect(page.getByTestId('tpl-row-C00_A00')).toContainText('選用 2 廠・SY、KH')
-  // The row shows the newest version and says which one a launch uses; 其他廠區 by its name.
+  // The row shows the newest version and says which one a launch uses; 其他公司 by its name.
   await expect(page.getByTestId('tpl-row-ESA_A00')).toContainText('選用 3 廠')
   await expect(page.getByTestId('tpl-row-ESA_A00')).toContainText('發起時用第 1 版')
   await expect(page.getByTestId('tpl-row-ESA_A00')).toContainText(/第 2 版\s*待核定/)
-  await expect(page.getByTestId('tpl-row-EPR_A00')).toContainText('選用 2 廠・KH、其他廠區')
+  await expect(page.getByTestId('tpl-row-EPR_A00')).toContainText('選用 2 廠・KH、其他公司')
   await expect(page.getByTestId('tpl-row-EPR_A00')).toContainText(/第 1 版\s*編修中/)
   await noSidewaysScroll(page)
 
@@ -232,7 +232,7 @@ test('自評單位 shows a template’s default units and a row a plant; a plant
   await expect(rows.nth(0).getByTestId('tpl-units-kind')).toHaveText('同預設')
   await expect(rows.nth(1)).toContainText('KH 東莞冠皇')
   await expect(rows.nth(1).getByTestId('tpl-units-kind')).toHaveText('另外指定')
-  await expect(rows.nth(2)).toContainText('其他廠區')
+  await expect(rows.nth(2)).toContainText('其他公司')
   await expect(page.getByRole('table')).toHaveCount(0)
   await noSidewaysScroll(page)
 
@@ -344,7 +344,7 @@ test('a 範本版本 is a card with its facts and two buttons over the questions
   const card = page.getByTestId('tpl-version-card')
   await expect(card).toContainText('第 1 版')
   await expect(card).toContainText('生效')
-  await expect(card.getByTestId('tpl-chosen-by')).toContainText('SY、KH、其他廠區')
+  await expect(card.getByTestId('tpl-chosen-by')).toContainText('SY、KH、其他公司')
   await expect(card.getByTestId('tpl-banner')).toContainText('第 1 版生效中')
   // 複製成下一版 and 空白表單 are the card's two buttons; a version already open blocks the copy.
   await expect(card.getByTestId('tpl-copy')).toHaveText('複製成第 3 版')

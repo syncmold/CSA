@@ -161,7 +161,7 @@ function MembersPhone({
   const open = members.find((m) => m.emp_id === openId) ?? null
   const codes = (ids: string[]) => {
     const named = ids.slice(0, ids.length > PLANTS_NAMED ? PLANTS_NAMED - 1 : PLANTS_NAMED).map((id) => {
-      // 其他廠區 has no code to show (GLOSSARY): its name stands in.
+      // 其他公司 has no code to show (GLOSSARY): its name stands in.
       const p = plantById(id, plants)
       return p ? shownPlantCode(p.factory_code, p.name) || p.name : id
     }).join(t('common:listSep'))

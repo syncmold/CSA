@@ -97,7 +97,7 @@ describe('answerOf: one OMS row for one 廠區 (Q130 (4))', () => {
     expect(answerOf(row('A', { factory_code: 'FQ', posting_factory: 'SY' }), 'SY')).toEqual(ok())
     expect(answerOf(row('A', { factory_code: 'FQ', concurrent_factories: ['GT', 'SY'] }), 'SY')).toEqual(ok())
     expect(answerOf(row('A', { factory_code: 'FQ' }), 'SY')).toEqual({ status: 'other_plant', csa: true })
-    expect(answerOf(row('A', { factory_code: 'FQ' }), 'OTHER')).toEqual(ok()) // 其他廠區 has nobody of its own (Q139)
+    expect(answerOf(row('A', { factory_code: 'FQ' }), 'OTHER')).toEqual(ok()) // 其他公司 has nobody of its own (Q139)
   })
 
   it('says 不在 OMS, 已離職, 留停 and 轉調 apart; any other status OMS adds counts as 已離職', () => {

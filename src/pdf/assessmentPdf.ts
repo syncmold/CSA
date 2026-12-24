@@ -44,7 +44,7 @@ export type PdfAssessment = Pick<
 export interface AssessmentPdfInput {
   assessment: PdfAssessment
   companyName: string
-  /** The plant's 備註 for the 年度 (其他廠區: which 境外公司 assessed themselves), printed under the 整體結論. */
+  /** The plant's 備註 for the 年度 (其他公司: which 境外公司 assessed themselves), printed under the 整體結論. */
   plantNote?: string | null
   /** The whole 簽核歷程, voided sign-offs included. */
   signoffs: Signoff[]

@@ -24,7 +24,7 @@ export interface OmsMatcher {
 const NOT_FOUND: OmsMatchAnswer = { status: 'not_found', csa: false }
 
 /**
- * Q130 (4): someone 在職 is 對得上 when this 廠區 is their 主檔, 派駐 or 兼管 廠區 (or it is 其他廠區), else 廠區不同.
+ * Q130 (4): someone 在職 is 對得上 when this 廠區 is their 主檔, 派駐 or 兼管 廠區 (or it is 其他公司), else 廠區不同.
  * Any other OMS status than 在職 is not written.
  */
 export function answerOf(row: ChannelRow, factoryCode: string): OmsMatchAnswer {

@@ -44,10 +44,10 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 }
 
-/** CSA 自己的廠區「其他廠區」的代碼：不給人看（Q175）。同 src/domain/plantChoice.ts 的 OTHER_PLANT（寄信程式不引用 app 的程式）。 */
+/** CSA 自己的廠區「其他公司」的代碼：不給人看（Q175）。同 src/domain/plantChoice.ts 的 OTHER_PLANT（寄信程式不引用 app 的程式）。 */
 const OTHER_PLANT = 'OTHER'
 
-/** 廠區照畫面的寫法：「SY 台北總公司」；其他廠區只寫名稱（同 plantCodeName）；自評彙整全廠區那一份是「全廠區」。 */
+/** 廠區照畫面的寫法：「SY 台北總公司」；其他公司只寫名稱（同 plantCodeName）；自評彙整全廠區那一份是「全廠區」。 */
 function plantOf(m: MailFacts): string {
   if (m.allPlants) return '全廠區'
   return m.factoryCode === OTHER_PLANT && m.plantName ? m.plantName : [m.factoryCode, m.plantName].filter(Boolean).join(' ')

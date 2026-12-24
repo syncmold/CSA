@@ -16,7 +16,7 @@ export interface AssessmentPdfSource {
   /** The 答案修改紀錄 the exporter may see (RLS, as for the answers; Q155). */
   changes: AnswerChange[]
   company: PdfCompany
-  /** The plant's 備註 for the 自評表's 年度 (其他廠區), null when it has none. */
+  /** The plant's 備註 for the 自評表's 年度 (其他公司), null when it has none. */
   plantNote: string | null
 }
 

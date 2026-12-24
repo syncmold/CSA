@@ -12,7 +12,7 @@ import { palette, textSize } from '../../theme'
 const MAX_LENGTH = 500
 
 /**
- * 其他廠區's note for one 年度 (使用者 2026-12-10): which 境外公司 assess themselves differs from year to year, so the
+ * 其他公司's note for one 年度 (使用者 2026-12-10): which 境外公司 assess themselves differs from year to year, so the
  * 稽核室 writes them down here, under the list's title; the 自評表 PDF of that 年度 prints it under the 整體結論. Whoever
  * may change the plant's routes writes it (the database decides); the others read it. `inCard`: on a phone it is a card
  * of its own, so it has no line under it.

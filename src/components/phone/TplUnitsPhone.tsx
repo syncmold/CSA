@@ -317,7 +317,7 @@ function ElementSheet({ templateId, plant, units, defaultUnitId, mine, onPoint, 
   const current = mine ?? defaultUnitId
   const [chosen, setChosen] = useState<string | null>(current)
   const code = plant.factory_code
-  // In sentences the plant goes by its code; 其他廠區 has none to show and goes by its name.
+  // In sentences the plant goes by its code; 其他公司 has none to show and goes by its name.
   const who = plantShort(plant.factory_code, plant.name)
   const nameOf = (id: string | null) => { const name = units.find((u) => u.id === id)?.name; return name === undefined ? undefined : tContent(name) }
 
@@ -467,7 +467,7 @@ function PlantPoints({ tpl, version, plant, sections, units, own, editable, whol
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [bulkOpen, setBulkOpen] = useState(false)
   const [bulk, setBulk] = useState<string | undefined>()
-  // In sentences the plant goes by its code; 其他廠區 has none to show and goes by its name.
+  // In sentences the plant goes by its code; 其他公司 has none to show and goes by its name.
   const who = plantShort(plant.factory_code, plant.name)
   const ticks = Boolean(whole) && editable
   const keys = sections.flatMap((s) => s.tpl_control_point.map((cp) => cp.key))

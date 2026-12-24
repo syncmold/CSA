@@ -55,7 +55,7 @@ export function SignoffIssuedPhone({
   /** Whether 換人 is offered: once the forms are out, only to a 稽核主管 or 系統維護員. */
   canChange: boolean
   lead: string
-  /** Under the heading (其他廠區's 年度備註). */
+  /** Under the heading (其他公司's 年度備註). */
   note?: ReactNode
   /** The list's top bar, with the 指派表's two rows in its 「⋯」 when there is one to hand it. */
   listBar: (sheet?: SheetRun) => ReactNode

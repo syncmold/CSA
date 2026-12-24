@@ -97,7 +97,7 @@ describe('公司 Logo', () => {
   })
 })
 
-describe('廠區的年度備註（其他廠區）', () => {
+describe('廠區的年度備註（其他公司）', () => {
   const note = (client: SupabaseClient) => client.rpc('plant_year_note', { p_plant_id: ID.plant, p_year: YEAR })
   const setNote = (client: SupabaseClient, text: string) => client.rpc('set_plant_year_note', { p_plant_id: ID.plant, p_year: YEAR, p_note: text })
 

@@ -90,8 +90,8 @@ describe('寄送紀錄的篩選', () => {
     expect(mailFormText(t, row('7', { flow: 'summary', all_plants: true, factory_code: null, plant_name: null }))).toBe('mail:log.form.summary(2026|mail:log.form.allPlants)')
     expect(mailFormText(t, { ...rows[3]!, version_no: 2 })).toBe('mail:log.form.template(ESA_A00 研發循環|2)')
     expect(mailFormText(t, rows[4]!)).toBe('')
-    // 其他廠區只寫名稱，不帶代碼 OTHER（Q175）。
-    expect(mailFormText(t, row('8', { factory_code: 'OTHER', plant_name: '其他廠區' }))).toBe('mail:log.form.assessment(2026|其他廠區|EPD_A00 研發循環)')
+    // 其他公司只寫名稱，不帶代碼 OTHER（Q175）。
+    expect(mailFormText(t, row('8', { factory_code: 'OTHER', plant_name: '其他公司' }))).toBe('mail:log.form.assessment(2026|其他公司|EPD_A00 研發循環)')
   })
 
   it('重寄被拒：照資料庫給的原因說', () => {

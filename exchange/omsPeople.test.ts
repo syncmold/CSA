@@ -88,7 +88,7 @@ describe('omsPeople', () => {
       return result.ok ? result.people.map((p) => p.other_plant) : result
     }
     expect(await other({ emp_ids: ids, factory_code: 'SY' })).toEqual([false, true, false, false, false])
-    expect(await other({ emp_ids: ids, factory_code: 'OTHER' })).toEqual([false, false, false, false, false]) // 其他廠區: anyone 在職 (Q139)
+    expect(await other({ emp_ids: ids, factory_code: 'OTHER' })).toEqual([false, false, false, false, false]) // 其他公司: anyone 在職 (Q139)
     expect(await other({ emp_ids: ids })).toEqual([false, false, false, false, false])
     expect(await other({ emp_ids: ids, factory_code: 7 })).toEqual({ ok: false, status: 400, error: 'invalid_request' })
     expect(await omsPeople('token', { emp_ids: ids }, { ...deps, csaRequired: true })).toMatchObject({ ok: true, csaRequired: true })

@@ -205,7 +205,7 @@ describe('整體結論', () => {
   }, 30_000)
 })
 
-describe('備註（其他廠區的年度備註）', () => {
+describe('備註（其他公司的年度備註）', () => {
   it('prints the plant’s note for the 年度 between the 整體結論 and the 簽核欄, and nothing without one', async () => {
     const text = signaturePage(await render(pdfInput({ plantNote: ' 甲公司(SAMOA)、乙公司(BVI) ' }))).lines.join('\n')
     expect(text).toContain('備註：甲公司(SAMOA)、乙公司(BVI)')

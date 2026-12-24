@@ -164,7 +164,7 @@ export function assignmentWorkbook(sheet: AssignmentSheet): Promise<Blob> {
   ).toBlob()
 }
 
-/** `SY_指派表_2026.xlsx`, 其他廠區 by its name (分派表 before Q151; the file name is never read on import). */
+/** `SY_指派表_2026.xlsx`, 其他公司 by its name (分派表 before Q151; the file name is never read on import). */
 export const workbookName = (sheet: Pick<AssignmentSheet, 'factoryCode' | 'plantName' | 'year'>) =>
   `${plantShort(sheet.factoryCode, sheet.plantName)}_指派表_${sheet.year}.xlsx`
 

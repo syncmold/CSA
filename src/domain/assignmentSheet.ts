@@ -14,7 +14,7 @@
 import dayjs from 'dayjs'
 import type { OmsMatchAnswer, OmsMatchStatus } from '../../exchange/omsMatch'
 import type { AssignableStep, AssignmentForm, AssignmentRoute } from '../api/assignment'
-import { plantCodeName } from './plantChoice'
+import { OTHER_PLANT, OTHER_PLANT_FORMER_NAME, plantCodeName } from './plantChoice'
 import { nameInBranch } from './signoff'
 
 /**
@@ -210,7 +210,7 @@ export const sheetTitle = (sheet: Pick<AssignmentSheet, 'factoryCode' | 'plantNa
   `${plantCodeName(sheet.factoryCode, sheet.plantName)}｜${sheet.year} 年度 指派表`
 
 /**
- * `factoryCode` is row 1's first word: the 廠區代碼, or for 其他廠區, whose row 1 has no code (plantCodeName), its name,
+ * `factoryCode` is row 1's first word: the 廠區代碼, or for 其他公司, whose row 1 has no code (plantCodeName), its name,
  * which checkSheet turns back into the code.
  */
 export function parseTitle(text: string): { factoryCode: string; year: number } | null {
@@ -355,8 +355,10 @@ export function checkSheet(sheets: readonly RawSheet[], page: PagePlant, forms: 
   const main = sheets.find((s) => isMainSheet(s.sheet))
   const system = readSystem(sheets.find((s) => s.sheet === SHEET_NAMES.system))
   const row1 = parseTitle(text(main?.data[0]?.[0]))
-  // 其他廠區's row 1 has its name where the others have their code: the same plant.
-  const title = row1?.factoryCode === plantCodeName(page.factoryCode, page.plantName) ? { ...row1, factoryCode: page.factoryCode } : row1
+  // 其他公司's row 1 has its name where the others have their code: the same plant. A file from before it was renamed has
+  // the former name (Q196).
+  const ownNames = [plantCodeName(page.factoryCode, page.plantName), ...(page.factoryCode === OTHER_PLANT ? [OTHER_PLANT_FORMER_NAME] : [])]
+  const title = row1 && ownNames.includes(row1.factoryCode) ? { ...row1, factoryCode: page.factoryCode } : row1
 
   // 1 檔案是哪一廠: row 1 and 系統資料 both name the page's plant and 年度; never the file name.
   const same = (claim: { factoryCode: string; year: number } | null) => claim?.factoryCode === page.factoryCode && claim.year === page.year

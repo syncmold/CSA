@@ -23,7 +23,7 @@ export function StateMark({ state }: { state: SettingsState }) {
 /**
  * 簽核設定's left column (Q159 (2)): the plant's 自評範本 under their 組成要素, folded until opened, each with its state; the
  * counts of each state at the top. `chosenId` is the 自評範本 whose route the right column shows; its group starts open.
- * `note` goes right under the title (其他廠區's 年度備註).
+ * `note` goes right under the title (其他公司's 年度備註).
  */
 export function TemplateList({
   title,

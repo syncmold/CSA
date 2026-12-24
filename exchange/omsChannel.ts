@@ -90,13 +90,13 @@ export function employmentOf(row: ChannelRow | undefined): Employment {
 }
 
 /**
- * CSA's own 廠區 that OMS does not have (其他廠區, Q139): nobody belongs to it, so anyone 在職 counts as of it. Same code as
+ * CSA's own 廠區 that OMS does not have (其他公司, Q139): nobody belongs to it, so anyone 在職 counts as of it. Same code as
  * OTHER_PLANT in src/domain/plantChoice.ts and the 20261208000000 migration (the exchange does not import the app's
  * code): rename all three together.
  */
 export const ANY_PLANT_CODES: ReadonlySet<string> = new Set(['OTHER'])
 
-/** Q130 (4): someone is of a 廠區 when it is their 主檔, 派駐 or 兼管 廠區, or the 廠區 is 其他廠區. */
+/** Q130 (4): someone is of a 廠區 when it is their 主檔, 派駐 or 兼管 廠區, or the 廠區 is 其他公司. */
 export function isOfPlant(row: ChannelRow, factoryCode: string): boolean {
   const plant = factoryCode.trim().toUpperCase()
   const plants = [row.factory_code, row.posting_factory, ...(row.concurrent_factories ?? [])].map((c) => (c ?? '').toUpperCase())
