@@ -569,7 +569,7 @@ export function AnswerSheet({
     if (chapter) scrollUnderStrip(chapter, true, true)
   }, [])
   // How long until the 截止日, as 首頁 says it: red once past, orange within a week.
-  const dueInDays = dayjs(a.annual_cycle.due_date).startOf('day').diff(dayjs().startOf('day'), 'day')
+  const dueInDays = dayjs(a.due_date).startOf('day').diff(dayjs().startOf('day'), 'day')
   const due = Number.isNaN(dueInDays)
     ? null
     : {

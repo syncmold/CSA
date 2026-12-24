@@ -39,7 +39,7 @@ export function SignSummary({
   const mine = a.can_approve ? mySignStep(a) : null
   const closed = a.status === 'closed'
 
-  const dueInDays = dayjs(a.annual_cycle.due_date).startOf('day').diff(dayjs().startOf('day'), 'day')
+  const dueInDays = dayjs(a.due_date).startOf('day').diff(dayjs().startOf('day'), 'day')
   const due =
     closed || Number.isNaN(dueInDays) ? null : (
       <PhoneChip tone={({ overdue: 'red', soon: 'orange', none: undefined } as const)[dueLevel(dueInDays) ?? 'none']} icon={<ClockCircleOutlined />} style={PHONE_NUM} testId="sign-due">

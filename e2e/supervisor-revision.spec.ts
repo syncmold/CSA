@@ -27,7 +27,7 @@ const ASSESSMENT = {
   my_current_steps: [STEP],
   can_approve: true,
   plant: { factory_code: 'JS', name: '中山富鴻齊' },
-  annual_cycle: { year: 2029, due_date: '2026-12-11' },
+  due_date: '2026-12-11', annual_cycle: { year: 2029 },
   pdf_company: { company: { name: '富群', logo_path: null } },
   assessment_section: [
     { id: 'as1', position: 1, level: 1, code: null, name: '企業應蒐集、產生及使用攸關、具品質之資訊', assessment_control_point: [answerPoint('a1', 1, Q1), answerPoint('a2', 2, Q2)] },

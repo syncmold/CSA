@@ -533,7 +533,7 @@ export interface TrackingSheets {
 
 const DETAIL_COLUMNS = [
   'year', 'company', 'plant', 'factoryCode', 'templateCode', 'templateName', 'status', 'stepPosition', 'stepCount',
-  'stepName', 'signerEmpId', 'signerName', 'enteredAt', 'days', 'closedAt', 'dueDate',
+  'stepName', 'signerEmpId', 'signerName', 'enteredAt', 'days', 'closedAt', 'plantDue', 'auditDue',
 ] as const
 
 /** What the Excel export writes, built from the same matrix the screen shows; 總覽 has every column, expanded. */
@@ -552,7 +552,7 @@ export function trackingSheets(matrix: TrackingMatrix, t: TFunction, tContent: C
       r.current_signer_name ?? '',
       // A 結案 one has no current 關卡 to have entered; its time is the 結案 date.
       r.status === 'closed' ? '' : taipeiMinute(r.entered_step_at), r.days_at_step ?? '',
-      r.closed_at ? taipeiDate(r.closed_at) : '', r.due_date,
+      r.closed_at ? taipeiDate(r.closed_at) : '', r.plant_due_date, r.audit_due_date,
     ]),
   ]
   return { overview, detail }

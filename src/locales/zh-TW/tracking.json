@@ -13,7 +13,7 @@
     "in_progress": "進行中",
     "closed": "已結案"
   },
-  "subtitle": "{{year}} 年度 · 截止日 {{due}}",
+  "subtitle": "{{year}} 年度 · 廠區截止日 {{plantDue}} · 稽核截止日 {{auditDue}}",
   "views": {
     "heatmap": "熱度矩陣",
     "queue": "待處理優先"
@@ -93,11 +93,12 @@
     "enteredAt": "進入目前關卡（台北時間）",
     "days": "停留天數",
     "closedAt": "結案日期",
-    "dueDate": "截止日"
+    "plantDue": "廠區截止日",
+    "auditDue": "稽核截止日"
   },
   "unassigned": "待指派",
   "phone": {
-    "subtitle": "{{year}} 年度・截止日 {{due}}",
+    "subtitle": "截止日 廠區 {{plantDue}}、稽核 {{auditDue}}",
     "kpi": {
       "total": "自評表",
       "totalSub": "{{plants}} 廠區・未發起 {{count}} 張",

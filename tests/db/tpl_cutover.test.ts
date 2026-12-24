@@ -151,7 +151,7 @@ beforeAll(async () => {
   await choose('p2', 'purchase')
 
   // 已經發出的一張舊自評表（2030 年度，所以下次發起是 2031）。
-  ID.cycle = await id(`insert into public.annual_cycle (year, due_date) values (2030, '2030-12-31')`)
+  ID.cycle = await id(`insert into public.annual_cycle (year, plant_due_date, due_date) values (2030, '2030-11-30', '2030-12-31')`)
   ID.oldForm = await id(
     `insert into public.assessment (cycle_id, plant_id, template_id, template_code, template_name, template_layout)
      values ($1, $2, $3, 'P1-02', '採購及付款循環', 'control_activity')`,

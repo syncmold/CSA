@@ -26,7 +26,7 @@ const NAMES: Record<string, string> = {
 function row(company: string, plant: string, template: string, over: Record<string, unknown> = {}) {
   return {
     assessment_id: `00000000-0000-4000-8000-${Buffer.from(`${plant}${template}`).toString('hex').padStart(12, '0').slice(-12)}`,
-    year: 2027, due_date: '2027-03-31',
+    year: 2027, due_date: '2027-03-31', plant_due_date: '2027-03-31', audit_due_date: '2027-04-30',
     company_id: `c-${company}`, company_name: company, plant_id: `p-${plant}`, factory_code: plant, plant_name: `${plant}廠`,
     template_id: `t-${template}`, template_code: template, template_name: NAMES[template],
     status: 'in_progress', current_step_position: 3, step_count: 10, current_step_name: '部門主管－資材',
@@ -98,7 +98,7 @@ async function mockApi(page: Page, as: As) {
       const rows = [...me.runs.map((plant_id) => ({ emp_id: EMPLOYEE.emp_id, plant_id })), { emp_id: 'ZZ0002', plant_id: 'p-SY' }]
       return route.fulfill({ json: rows.filter((r) => url.searchParams.get('emp_id') === `eq.${r.emp_id}`).map(({ plant_id }) => ({ plant_id })) })
     }
-    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2027, due_date: '2027-03-31', assessment: [{ count: 6 }] }, { year: 2026, due_date: '2026-03-31', assessment: [{ count: 1 }] }] })
+    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2027, plant_due_date: '2027-03-31', due_date: '2027-04-30', assessment: [{ count: 6 }] }, { year: 2026, plant_due_date: '2026-03-31', due_date: '2026-04-30', assessment: [{ count: 1 }] }] })
     if (url.pathname.endsWith('/rpc/tracking_template')) {
       return route.fulfill({ json: TEMPLATES.filter((t) => mine(t.applies_to)).map((t) => ({ ...t, applies_to: t.applies_to.filter((id) => mine([id])) })) })
     }
@@ -272,7 +272,7 @@ test('匯出 Excel writes the matrix expanded, filters applied, plus one 明細 
   // 明細 has no 範本版本 column (one template per 編號, Q137 (4)).
   expect(sheets[1]!.data[0]).toEqual([
     '年度', '公司', '廠區', '廠區代碼', '範本編號', '範本名稱', '狀態', '目前關卡', '總關數', '關卡名稱', '簽核人工號', '簽核人姓名',
-    '進入目前關卡（台北時間）', '停留天數', '結案日期', '截止日',
+    '進入目前關卡（台北時間）', '停留天數', '結案日期', '廠區截止日', '稽核截止日',
   ])
   expect(sheets[1]!.data.slice(1).map((r) => `${r[3]}/${r[4]}/${r[13] ?? ''}`)).toEqual(['FQ/A/0', 'FQ/02/5', 'SZ/A/12', 'SZ/10.3/3'])
 })

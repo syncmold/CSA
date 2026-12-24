@@ -76,7 +76,7 @@ export function pdfInput(overrides: Partial<AssessmentPdfInput> = {}): Assessmen
     assessment: {
       template_name: '採購及付款循環',
       template_layout: 'control_activity',
-      annual_cycle: { year: 2026, due_date: '2026-12-31' },
+      annual_cycle: { year: 2026 },
       assessment_step: STEPS,
       assessment_section: [
         {

@@ -11,7 +11,8 @@ const sheet = (n: number, over: Record<string, unknown>) => ({
   my_part: 'fill', my_answered: 3, my_question_count: 7, my_started: true, can_open: true, ...over,
 })
 const MINE = [
-  sheet(1, {}),
+  // 台北稽核退回過的表看稽核截止日，標題列最近的那一個（Q195）。
+  sheet(1, { due_date: '2026-12-31' }),
   sheet(2, { my_part: 'sign', due_in_days: -2, stage: 'signing', current_step_name: '部門主管', my_answered: null, my_question_count: null, my_started: null }),
   sheet(3, { my_part: 'upcoming', current_step_name: '自行檢查人員' }),
   sheet(4, { my_part: 'upcoming', can_open: false, current_step_position: null, current_step_name: null }),
@@ -42,7 +43,7 @@ async function mockApi(page: Page, role: string | null) {
     }
     // The menu's count of what waits (我的待簽).
     if (url.pathname.endsWith('/my_pending_assessment')) return route.fulfill({ json: MINE.filter((r) => r.my_part === 'fill' || r.my_part === 'sign') })
-    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2026, due_date: '2026-11-30', assessment: [{ count: TRACKING.length }] }] })
+    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2026, plant_due_date: '2026-11-30', due_date: '2026-12-31', assessment: [{ count: TRACKING.length }] }] })
     if (url.pathname.endsWith('/tracking_assessment')) return route.fulfill({ json: TRACKING })
     return route.fulfill({ json: [] })
   })

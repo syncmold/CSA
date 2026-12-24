@@ -76,7 +76,7 @@ describe('myStatus', () => {
 
 function tracked(plant: string, code: string, over: Partial<TrackingRow> = {}): TrackingRow {
   return {
-    assessment_id: `${plant}/${code}`, year: 2026, due_date: '2026-10-28',
+    assessment_id: `${plant}/${code}`, year: 2026, due_date: '2026-10-28', plant_due_date: '2026-10-28', audit_due_date: '2026-11-30',
     company_id: 'c', company_name: '公司', plant_id: `p-${plant}`, factory_code: plant, plant_name: `${plant}廠`,
     template_id: `t-${code}`, template_code: `${plant}-${code}`, template_name: '表',
     status: 'in_progress', current_step_position: 1, step_count: 5, current_step_name: '自行檢查人員',

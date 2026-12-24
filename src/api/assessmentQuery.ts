@@ -3,7 +3,8 @@
 
 export const ASSESSMENT_TREE =
   'id,template_code,template_name,template_layout,status,current_step_position,my_current_steps,can_approve,' +
-  'plant(factory_code,name),annual_cycle(year,due_date),' +
+  // 截止日: the reader's own (Q195); the 年度作業 has one for each stage.
+  'due_date:assessment_due_date,plant(factory_code,name),annual_cycle(year),' +
   'assessment_section(id,position,level,code,name,' +
   'assessment_control_point(id,position,code,text,is_reverse,' +
   'assessment_control_point_unit(position,assessing_unit_name,assessment_answer(design,execution,satisfaction,improvement)))),' +

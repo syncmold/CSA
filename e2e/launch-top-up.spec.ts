@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
+import { fillDues } from './support/dues'
 import { signInAsAuditAdmin } from './support/mockSession'
 
 // 年度發起的廠區篩選與同年度補發 (#115, Q119): only the chosen 廠區' combinations are shown, counted and sent; a year that
@@ -8,6 +9,7 @@ import { signInAsAuditAdmin } from './support/mockSession'
 
 // The year a site with nothing launched starts on (FIRST_YEAR, Q193), not the calendar's.
 const THIS_YEAR = 2026
+const PLANT_DUE = `${THIS_YEAR}-11-30`
 const DUE = `${THIS_YEAR}-12-31`
 const READY = { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] }
 const PLANTS = { FQ: '福清富群', GT: '敬得(觀音)', TC: '敬得(太倉)' } as const
@@ -40,7 +42,7 @@ async function mockApi(page: Page, candidates: unknown[], cycles: unknown[]): Pr
     if (path.endsWith('/rpc/tpl_launch_signers')) return r.fulfill({ json: [] })
     if (path.endsWith('/rpc/tpl_launch_cycle')) {
       launches.push(request)
-      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: true, due_date: DUE, assessments: 2, checked: true } })
+      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: true, plant_due_date: PLANT_DUE, due_date: DUE, assessments: 2, checked: true } })
     }
     return r.fulfill({ json: [] })
   })
@@ -57,7 +59,7 @@ async function chooseYear(page: Page, label: string) {
 
 test('tops up this year with one 廠區 only, keeping the year\'s 截止日', async ({ page }) => {
   await signInAsAuditAdmin(page)
-  const launches = await mockApi(page, PART_LAUNCHED, [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 2 }] }])
+  const launches = await mockApi(page, PART_LAUNCHED, [{ year: THIS_YEAR, plant_due_date: PLANT_DUE, due_date: DUE, assessment: [{ count: 2 }] }])
   await page.goto('/admin/launch')
 
   // The default is the newest launched year (Q193), so the next batch tops it up, with its 截止日 shown and not
@@ -66,9 +68,11 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
   await expect(page.getByTestId('year-note')).toHaveText(
     `${THIS_YEAR} 年度已發起：補發照這個年度的範本選用，用自評範本目前生效的版本與目前的簽核流程。`,
   )
-  await expect(page.getByTestId('already-launched')).toContainText(`${THIS_YEAR} 年度已發起 2 張（截止 ${DUE}）`)
-  await expect(page.getByTestId('launch-due-kept')).toContainText(`${DUE}（沿用 ${THIS_YEAR} 年度，不能改）`)
-  await expect(page.getByTestId('launch-due')).toHaveCount(0)
+  await expect(page.getByTestId('already-launched')).toContainText(`${THIS_YEAR} 年度已發起 2 張（廠區截止日 ${PLANT_DUE}、稽核截止日 ${DUE}）`)
+  await expect(page.getByTestId('launch-plant-due-kept')).toHaveText(PLANT_DUE)
+  await expect(page.getByTestId('launch-audit-due-kept')).toHaveText(DUE)
+  await expect(page.getByText('（都沿用，不能改）')).toBeVisible()
+  await expect(page.getByTestId('launch-plant-due').or(page.getByTestId('launch-audit-due'))).toHaveCount(0)
 
   // FQ's are 已發起 and cannot be checked; TC's 04 without a route is checked and blocks everything.
   await expect(rowOf(page, 'FQ-01').getByTestId('candidate-launched')).toHaveText('已發起')
@@ -92,13 +96,14 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
 
   await page.getByTestId('launch-submit').click()
   await expect(page.getByTestId('launch-confirm')).toContainText('發起範圍：GT 敬得(觀音) 2 張')
-  await expect(page.getByTestId('launch-confirm')).toContainText(`共 2 張自評表，截止日 ${DUE}（沿用 ${THIS_YEAR} 年度）`)
+  await expect(page.getByTestId('launch-confirm')).toContainText(`共 2 張自評表，廠區截止日 ${PLANT_DUE}、稽核截止日 ${DUE}（沿用 ${THIS_YEAR} 年度）`)
   await page.getByRole('dialog').getByRole('button', { name: '補發', exact: true }).click()
 
-  await expect(page.getByTestId('launch-outcome')).toContainText(`已補發 ${THIS_YEAR} 年度：2 張自評表（GT 敬得(觀音) 2 張），截止日沿用 ${DUE}`)
+  await expect(page.getByTestId('launch-outcome')).toContainText(`已補發 ${THIS_YEAR} 年度：2 張自評表（GT 敬得(觀音) 2 張），沿用廠區截止日 ${PLANT_DUE}、稽核截止日 ${DUE}`)
   expect(launches).toHaveLength(1)
   expect(launches[0]!.postDataJSON()).toMatchObject({
     p_year: THIS_YEAR,
+    p_plant_due_date: PLANT_DUE,
     p_due_date: DUE,
     p_combos: [{ template_id: 't-01', plant_id: 'p-GT' }, { template_id: 't-02', plant_id: 'p-GT' }],
   })
@@ -107,13 +112,14 @@ test('tops up this year with one 廠區 only, keeping the year\'s 截止日', as
 test('a year with every combination launched cannot be launched again; the next year is launched by choosing it (Q193)', async ({ page }) => {
   await signInAsAuditAdmin(page)
   const all = [candidate('01', 'FQ', [THIS_YEAR]), candidate('01', 'GT', [THIS_YEAR])]
-  await mockApi(page, all, [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 2 }] }])
+  await mockApi(page, all, [{ year: THIS_YEAR, plant_due_date: PLANT_DUE, due_date: DUE, assessment: [{ count: 2 }] }])
   await page.goto('/admin/launch')
 
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
-  // The next year has no 年度作業 yet: a first launch, with a 截止日 to pick.
+  // The next year has no 年度作業 yet: a first launch, with its two 截止日 to pick.
   await chooseYear(page, `${THIS_YEAR + 1}（下次發起）`)
-  await expect(page.getByTestId('launch-due')).toBeVisible()
+  await expect(page.getByTestId('launch-plant-due')).toBeVisible()
+  await expect(page.getByTestId('launch-audit-due')).toBeVisible()
   await expect(page.getByTestId('launch-submit')).toHaveText(`發起 ${THIS_YEAR + 1} 年度（2 張自評表）`)
 
   await chooseYear(page, `${THIS_YEAR}（已發起）`)
@@ -129,7 +135,7 @@ test('a year with every combination launched cannot be launched again; the next 
 
 test('the 狀態 filter shows only the 可發起 ones and launches just those', async ({ page }) => {
   await signInAsAuditAdmin(page)
-  const launches = await mockApi(page, PART_LAUNCHED, [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 2 }] }])
+  const launches = await mockApi(page, PART_LAUNCHED, [{ year: THIS_YEAR, plant_due_date: PLANT_DUE, due_date: DUE, assessment: [{ count: 2 }] }])
   await page.goto('/admin/launch')
   await chooseYear(page, `${THIS_YEAR}（已發起）`)
 
@@ -165,20 +171,19 @@ test('after a first launch the 年度 menu gains the next year, and the page ope
     if (path.endsWith('/rpc/tpl_launch_candidates')) return r.fulfill({ json: [candidate('01', 'GT', cycles.length ? [THIS_YEAR] : [])] })
     if (path.endsWith('/annual_cycle')) return r.fulfill({ json: cycles })
     if (path.endsWith('/rpc/tpl_launch_cycle')) {
-      cycles = [{ year: THIS_YEAR, due_date: '2099-12-31', assessment: [{ count: 1 }] }]
-      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, due_date: '2099-12-31', assessments: 1, checked: true } })
+      cycles = [{ year: THIS_YEAR, plant_due_date: '2099-11-30', due_date: '2099-12-31', assessment: [{ count: 1 }] }]
+      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, plant_due_date: '2099-11-30', due_date: '2099-12-31', assessments: 1, checked: true } })
     }
     return r.fulfill({ json: [] })
   })
   await page.goto('/admin/launch')
 
-  // Nothing launched yet: this year is the next one, launched for the first time with a 截止日 to pick.
+  // Nothing launched yet: this year is the next one, launched for the first time with its two 截止日 to pick.
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（下次發起）`)
   await expect(page.getByTestId('year-note')).toHaveText(
     '發起時會把自評範本生效的版本、各廠的自評單位與簽核流程目前的內容凍結進每張自評表；之後再改，只影響下一次發起與補發。',
   )
-  await page.locator('[data-testid="launch-due"] input, input[data-testid="launch-due"]').fill('2099-12-31')
-  await page.keyboard.press('Enter')
+  await fillDues(page, '2099-11-30', '2099-12-31')
   await page.getByTestId('launch-submit').click()
   await page.getByRole('dialog').getByRole('button', { name: '發起', exact: true }).click()
 
@@ -228,8 +233,7 @@ test('a 廠區 × 評估類別 without a 自評範本 or a 生效 version cannot
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('launch-table').getByRole('row')).toHaveCount(3) // header + 2
   await expect(page.getByTestId('launch-count')).toContainText('已勾選 2／2 個組合')
-  await page.locator('[data-testid="launch-due"] input, input[data-testid="launch-due"]').fill('2099-12-31')
-  await page.keyboard.press('Enter')
+  await fillDues(page, '2099-11-30', '2099-12-31')
   await page.getByTestId('launch-submit').click()
   await page.getByRole('dialog').getByRole('button', { name: '發起', exact: true }).click()
   await expect(page.getByTestId('launch-outcome')).toBeVisible()

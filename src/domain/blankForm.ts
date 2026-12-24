@@ -74,8 +74,7 @@ export function blankAssessment(input: BlankAssessmentInput): BlankAssessment {
   return {
     template_name: input.templateName,
     template_layout: input.layout,
-    // No 截止日: a blank form is not launched. The PDF prints the year only.
-    annual_cycle: { year: input.year, due_date: '' },
+    annual_cycle: { year: input.year },
     assessment_section: input.content.map((s) => ({
       id: s.id,
       position: s.position,

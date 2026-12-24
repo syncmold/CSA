@@ -13,7 +13,7 @@ const id = (plant: string, template: string) => `00000000-0000-4000-8000-${Buffe
 
 function row(plant: string, template: string, over: Record<string, unknown> = {}) {
   return {
-    assessment_id: id(plant, template), year: 2027, due_date: '2027-03-31', due_in_days: 20,
+    assessment_id: id(plant, template), year: 2027, due_date: '2027-03-31', plant_due_date: '2027-03-31', audit_due_date: '2027-04-30', due_in_days: 20,
     company_id: `c-${plant}`, company_name: `${plant}公司`, plant_id: `p-${plant}`, factory_code: plant, plant_name: `${plant}廠`,
     template_id: `t-${template}`, template_code: template, template_name: NAMES[template],
     status: 'in_progress', current_step_position: 3, step_count: 10, current_step_name: '部門主管－資材',
@@ -51,7 +51,7 @@ async function open(page: Page, path = '/admin/tracking') {
     const url = new URL(route.request().url())
     if (url.pathname.endsWith('/employee_ref')) return route.fulfill({ json: [{ audit_role: 'audit_admin', viewer_plant_ids: [] }] })
     if (url.pathname.endsWith('/plant_coordinator') && route.request().method() === 'HEAD') return route.fulfill({ status: 200, headers: { 'content-range': '*/0' }, body: '' })
-    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2027, due_date: '2027-03-31', assessment: [{ count: 6 }] }, { year: 2026, due_date: '2026-03-31', assessment: [{ count: 1 }] }] })
+    if (url.pathname.endsWith('/annual_cycle')) return route.fulfill({ json: [{ year: 2027, plant_due_date: '2027-03-31', due_date: '2027-04-30', assessment: [{ count: 6 }] }, { year: 2026, plant_due_date: '2026-03-31', due_date: '2026-04-30', assessment: [{ count: 1 }] }] })
     if (url.pathname.endsWith('/rpc/tracking_template')) return route.fulfill({ json: TEMPLATES })
     if (url.pathname.endsWith('/tracking_assessment')) return route.fulfill({ json: url.searchParams.get('year') === 'eq.2026' ? ROWS_2026 : ROWS_2027 })
     return route.fulfill({ json: [] })
@@ -65,7 +65,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 
 test('熱度矩陣 is a row per 廠區 and a cell per 組成要素; 控制作業 opens its forms under the row', async ({ page }) => {
   await open(page)
-  await expect(page.getByTestId('top-bar')).toContainText('2027 年度・截止日 03-31')
+  await expect(page.getByTestId('top-bar')).toContainText('截止日 廠區 2027-03-31、稽核 2027-04-30')
   await expect(page.getByTestId('tracking-view-heatmap')).toHaveAttribute('aria-checked', 'true')
   // The desktop's table and its dropdowns are not drawn.
   await expect(page.locator('table')).toHaveCount(0)
@@ -143,7 +143,7 @@ test('the filters are three buttons that each open a sheet; 匯出 Excel is the 
   // Another 年度 starts from every 廠區 again.
   await page.getByTestId('tracking-year').click()
   await page.getByTestId('tracking-year-2026').click()
-  await expect(page.getByTestId('top-bar')).toContainText('2026 年度・截止日 03-31')
+  await expect(page.getByTestId('top-bar')).toContainText('截止日 廠區 2026-03-31、稽核 2026-04-30')
   await expect(page.getByTestId('tracking-plant')).toHaveText('全部廠區')
   await expect(page.getByTestId('tracking-kpi-total')).toContainText('1 廠區')
   await fits(page)

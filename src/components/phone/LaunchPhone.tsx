@@ -1,11 +1,10 @@
 import { CheckOutlined, MinusOutlined } from '@ant-design/icons'
 import { Button, DatePicker, Select, Spin } from 'antd'
-import dayjs, { type Dayjs } from 'dayjs'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { LaunchCandidate } from '../../api/launch'
-import { candidateKey, plantLabel, STATUS_FILTERS, type CandidateProblem, type StatusFilter } from '../../domain/launch'
+import type { DueDates, LaunchCandidate } from '../../api/launch'
+import { candidateKey, DUE_STAGES, dueDisabled, pickDue, pickedDues, plantLabel, STATUS_FILTERS, type CandidateProblem, type PickedDues, type StatusFilter } from '../../domain/launch'
 import { categoryLabel } from '../../domain/templateVersions'
 import type { YearChoice } from '../../hooks/useYearChoice'
 import { palette, textSize, type Ink } from '../../theme'
@@ -75,10 +74,10 @@ export function LaunchPhone({
   choice: YearChoice | null
   yearsFailed: boolean
   onYear: (year: number) => void
-  /** The 截止日 of a year launched already (a top-up keeps it); null for a first launch. */
-  dueKept: string | null
-  due: Dayjs | null
-  onDue: (due: Dayjs | null) => void
+  /** The two 截止日 of a year launched already (a top-up keeps them); null for a first launch. */
+  dueKept: DueDates | null
+  due: PickedDues
+  onDue: (due: PickedDues) => void
   status: StatusFilter
   onStatus: (status: StatusFilter) => void
   /** undefined before the list is in: 0 would read as nothing to launch. */
@@ -110,50 +109,53 @@ export function LaunchPhone({
   return (
     <>
       <PhoneHero sticky testId="launch-hero">
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          {/* A little wider than the 截止日: 「2030（下次發起）」 is read whole. */}
-          <div style={{ ...HALF, flex: 1.2 }}>
-            <PhoneField label={t('common:years.label')}>
-              {choice ? (
-                <Select<number>
-                  value={choice.year}
-                  onChange={onYear}
-                  popupMatchSelectWidth={false}
-                  style={CONTROL}
-                  aria-label={t('common:years.label')}
-                  data-testid="year-select"
-                  options={choice.options.map((o) => ({ value: o.year, label: t(o.launched ? 'common:years.launched' : 'common:years.next', { year: o.year }) }))}
-                />
-              ) : (
-                <div style={{ height: PHONE_UI.controlHeight, display: 'flex', alignItems: 'center' }}>
-                  {yearsFailed ? '—' : <Spin size="small" />}
-                </div>
-              )}
-            </PhoneField>
+        <PhoneField label={t('common:years.label')}>
+          {choice ? (
+            <Select<number>
+              value={choice.year}
+              onChange={onYear}
+              popupMatchSelectWidth={false}
+              style={CONTROL}
+              aria-label={t('common:years.label')}
+              data-testid="year-select"
+              options={choice.options.map((o) => ({ value: o.year, label: t(o.launched ? 'common:years.launched' : 'common:years.next', { year: o.year }) }))}
+            />
+          ) : (
+            <div style={{ height: PHONE_UI.controlHeight, display: 'flex', alignItems: 'center' }}>
+              {yearsFailed ? '—' : <Spin size="small" />}
+            </div>
+          )}
+        </PhoneField>
+        <div>
+          {/* From the bottom: a label that takes two lines (泰文) leaves the two fields level. */}
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
+            {DUE_STAGES.map((stage) => (
+              <div key={stage} style={HALF}>
+                <PhoneField label={t(`${stage}Due`)}>
+                  {dueKept ? (
+                    <span style={{ ...PHONE_NUM, fontSize: textSize(13), fontWeight: 500, color: palette.text }} data-testid={`launch-${stage}-due-kept`}>
+                      {dueKept[stage]}
+                    </span>
+                  ) : (
+                    <DatePicker
+                      value={due[stage]}
+                      onChange={(day) => onDue(pickDue(due, stage, day))}
+                      disabledDate={dueDisabled(due, stage)}
+                      defaultPickerValue={(stage === 'audit' && due.plant) || undefined}
+                      status={due[stage] ? undefined : 'warning'}
+                      placeholder={t('required')}
+                      placement={stage === 'plant' ? 'bottomLeft' : 'bottomRight'}
+                      inputReadOnly
+                      style={CONTROL}
+                      aria-label={t(`${stage}Due`)}
+                      data-testid={`launch-${stage}-due`}
+                    />
+                  )}
+                </PhoneField>
+              </div>
+            ))}
           </div>
-          <div style={HALF}>
-            <PhoneField label={t('dueDate')}>
-              {topUp ? (
-                <div style={{ minHeight: PHONE_UI.controlHeight, display: 'flex', flexDirection: 'column', justifyContent: 'center' }} data-testid="launch-due-kept">
-                  <span style={{ ...PHONE_NUM, fontSize: textSize(13), fontWeight: 500, color: palette.text }}>{dueKept}</span>
-                  <span style={PHONE_SUB}>{t('phone.dueKept', { year })}</span>
-                </div>
-              ) : (
-                <DatePicker
-                  value={due}
-                  onChange={onDue}
-                  disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-                  status={due ? undefined : 'warning'}
-                  placeholder={t('required')}
-                  placement="bottomRight"
-                  inputReadOnly
-                  style={CONTROL}
-                  aria-label={t('dueDate')}
-                  data-testid="launch-due"
-                />
-              )}
-            </PhoneField>
-          </div>
+          {topUp && <div style={{ ...PHONE_SUB, marginTop: 4 }}>{t('phone.dueKept', { year })}</div>}
         </div>
         {error === null && (
           <PhonePicks
@@ -208,7 +210,7 @@ export function LaunchPhone({
       )}
       {blocked}
 
-      <PhoneFoot note={t(topUp ? 'phone.footNoteTopUp' : due ? 'phone.footNote' : 'phone.dueNeeded', { year })} testId="launch-bar">
+      <PhoneFoot note={t(topUp ? 'phone.footNoteTopUp' : pickedDues(due) ? 'phone.footNote' : 'phone.dueNeeded', { year })} testId="launch-bar">
         <Button type="primary" block disabled={!ready} loading={pending} onClick={onLaunch} style={PHONE_BUTTON} data-testid="launch-submit">
           {t(topUp ? 'phone.topUp' : 'phone.launch', { count: picked.length })}
         </Button>

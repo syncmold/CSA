@@ -243,7 +243,7 @@ test('Email 通知: four rows say whether the mails go out, and the 寄送紀錄
   // 寄信時機 opens everything that sends a mail.
   await page.getByTestId('mail-events-more').click()
   const list = page.getByTestId('mail-events-list')
-  await expect(list).toContainText('截止日前 5 天還沒處理')
+  await expect(list).toContainText('那一關的截止日（廠區或稽核）前 5 天還沒處理')
   await expect(list).toContainText('寄給：每一位稽核主管')
   await expect(list).toContainText('不寄信的事：指派簽核人')
 })

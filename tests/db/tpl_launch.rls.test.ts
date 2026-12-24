@@ -16,6 +16,7 @@ const FACTORY = { ready: `${RUN}P1`, bare: `${RUN}P2` }
 // 1000 區間：要比 template_versions 的 32000 小——那一檔測「最新一個有選用的年度」，全庫最大的選用年度得是它的；
 // 也比真實年度小，這裡讀到的範本選用就只有自己寫的。
 const YEAR = 1000 + Math.floor(Math.random() * 900) // 會用到 YEAR、YEAR + 1
+const PLANT_DUE = '2099-11-30'
 const DUE = '2099-12-31'
 const UNIT = { a: `${RUN}資材`, b: `${RUN}品保`, c: `${RUN}倉管` }
 const ID: Record<string, string> = {}
@@ -90,7 +91,7 @@ const content = (a: Tree) =>
   ])
 
 const launch = (year: number, combos: unknown, departed: string[] = []) =>
-  chief.rpc('tpl_launch_cycle', { p_year: year, p_due_date: DUE, p_combos: combos, p_departed: departed })
+  chief.rpc('tpl_launch_cycle', { p_year: year, p_plant_due_date: PLANT_DUE, p_due_date: DUE, p_combos: combos, p_departed: departed })
 
 beforeAll(async () => {
   await requirePostgrest()
@@ -200,7 +201,7 @@ describe('發起檢查看這個廠區實際會用的自評單位', () => {
 describe('發起 tpl_launch_cycle', () => {
   it('只有稽核主管能發起', async () => {
     const outsider = await loginAs(EMP.outsider, '丁')
-    expect((await outsider.rpc('tpl_launch_cycle', { p_year: YEAR, p_due_date: DUE, p_combos: [combo('cyc', 'ready')] })).error?.code).toBe('42501')
+    expect((await outsider.rpc('tpl_launch_cycle', { p_year: YEAR, p_plant_due_date: PLANT_DUE, p_due_date: DUE, p_combos: [combo('cyc', 'ready')] })).error?.code).toBe('42501')
     expect((await outsider.rpc('tpl_launch_signers', { p_combos: [combo('cyc', 'ready')] })).error?.code).toBe('42501')
   })
 
@@ -229,11 +230,18 @@ describe('發起 tpl_launch_cycle', () => {
     })
   })
 
+  it('第一次發起兩個截止日都要給，稽核截止日不能早於廠區截止日（Q195）；不合就不建立年度作業', async () => {
+    const dues = (plant: string | null, audit: string | null) =>
+      chief.rpc('tpl_launch_cycle', { p_year: YEAR, p_plant_due_date: plant, p_due_date: audit, p_combos: [combo('cyc', 'ready')] })
+    for (const [plant, audit] of [[null, DUE], [PLANT_DUE, null], [DUE, PLANT_DUE]] as const) expect((await dues(plant, audit)).error?.code).toBe('22023')
+    expect(ok(await admin.from('annual_cycle').select('id').eq('year', YEAR))).toEqual([])
+  })
+
   it('發出生效版本的內容與這個廠區的自評單位，凍結進自評表，並鎖住那一格的選用', async () => {
     const k3 = await pointKey(ID.cyc!, '要點三')
     ok(await plantUnits('cyc', k3, ['b', 'a'])) // 這個廠區的要點三由品保、資材兩個單位作答
     const result = ok(await launch(YEAR, [combo('cyc', 'ready'), combo('env', 'ready')]))
-    expect(result).toMatchObject({ ok: true, top_up: false, due_date: DUE, assessments: 2 })
+    expect(result).toMatchObject({ ok: true, top_up: false, plant_due_date: PLANT_DUE, due_date: DUE, assessments: 2 })
 
     const cyc = await issued(YEAR, 'cyc', 'ready')
     expect(cyc).toMatchObject({ template_id: null, tpl_template_id: ID.cyc, tpl_version_no: 1, template_code: code('cyc'), template_name: 'cyc 範本', template_layout: 'control_activity' })
@@ -265,7 +273,7 @@ describe('發起 tpl_launch_cycle', () => {
     expect((await select(YEAR, 'ready', 'purchase', null)).error).toMatchObject({ hint: 'launched' })
   })
 
-  it('同一年同一格不發第二次；同年度再發別的廠區是追加，沿用截止日', async () => {
+  it('同一年同一格不發第二次；同年度再發別的廠區是追加，沿用兩個截止日', async () => {
     expect(ok(await launch(YEAR, [combo('cyc', 'ready')]))).toMatchObject({ ok: false, error: 'already_launched', launched: [{ template_code: code('cyc'), factory_code: FACTORY.ready }] })
 
     await makeTplRoute(ID.cyc!, ID.bare!, [
@@ -274,8 +282,8 @@ describe('發起 tpl_launch_cycle', () => {
       { name: '台北稽核人員', group: 'audit_review', signer: EMP.chief, unitId: null },
       { name: '稽核主管', group: 'audit_review', signer: EMP.chief, unitId: null },
     ])
-    const topUp = ok(await withCoordinators([ID.bare!], () => chief.rpc('tpl_launch_cycle', { p_year: YEAR, p_due_date: '2100-01-01', p_combos: [combo('cyc', 'bare')] })))
-    expect(topUp).toMatchObject({ ok: true, top_up: true, due_date: DUE, assessments: 1 })
+    const topUp = ok(await withCoordinators([ID.bare!], () => chief.rpc('tpl_launch_cycle', { p_year: YEAR, p_plant_due_date: '2100-01-01', p_due_date: '2100-02-01', p_combos: [combo('cyc', 'bare')] })))
+    expect(topUp).toMatchObject({ ok: true, top_up: true, plant_due_date: PLANT_DUE, due_date: DUE, assessments: 1 })
     // bare 廠沒有另外指定單位：要點三照版本的預設單位
     expect(content(await issued(YEAR, 'cyc', 'bare'))[1]).toEqual(['（一）驗收', 2, [['要點三', false, [UNIT.b]]]])
   })

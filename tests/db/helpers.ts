@@ -535,6 +535,8 @@ export function loggedActions(target: string): Promise<string[]> {
  *        supervisor_revision（#242；只發年度作業，兩檔不相干）
  *  33000 section_na（整組不適用，#244）
  *  34000 mail_notifications（Email 通知的排信，#254）
+ *  35000 two_stage_due（兩段截止日，Q195）
+ *  36000 plant_summary（自評彙整，Q174）
  *  99000 records（自評表紀錄，#164）：首頁只留「最新年度」，所以要是全庫最大的年度，放在最上面
- * 新測試檔請挑一個沒人用的 1000 年區間（下一個是 35000），並補進上表。
+ * 新測試檔請挑一個沒人用的 1000 年區間（下一個是 37000），並補進上表。
  */

@@ -11,6 +11,7 @@ import type { TemplateComponent } from './templates'
 export interface TrackingRow {
   assessment_id: string
   year: number
+  /** The 截止日 the 自評表 goes by now: that of the stage its 關卡 shown is in (Q195). */
   due_date: string
   company_id: string
   company_name: string
@@ -38,7 +39,7 @@ export interface TrackingRow {
   closed_at: string | null
   /** 填寫中／簽核中／結案 (Q115, the same definition as 我的自評表). */
   stage: AssessmentStage
-  /** Calendar days (Asia/Taipei) from today to the 截止日; negative once it has passed. */
+  /** Calendar days (Asia/Taipei) from today to `due_date`; negative once it has passed. */
   due_in_days: number
   /** 適用單位數: the 分流 this 自評表 has (#99); 0 for a route without any. */
   branch_count: number
@@ -46,13 +47,16 @@ export interface TrackingRow {
   branches_done: number
   /** The 分流 of the 關卡 shown (before the 匯流, the one longest without a move); null after the 匯流. */
   current_step_branch_unit: string | null
+  /** The year's two 截止日 (Q195). */
+  plant_due_date: string
+  audit_due_date: string
 }
 
 const TRACKING_COLUMNS = [
   'assessment_id', 'year', 'due_date', 'company_id', 'company_name', 'plant_id', 'factory_code', 'plant_name',
   'template_id', 'template_code', 'template_name', 'status', 'current_step_position', 'step_count', 'current_step_name',
   'current_signer_emp_id', 'current_signer_name', 'entered_step_at', 'days_at_step', 'closed_at', 'stage', 'due_in_days',
-  'branch_count', 'branches_done', 'current_step_branch_unit',
+  'branch_count', 'branches_done', 'current_step_branch_unit', 'plant_due_date', 'audit_due_date',
 ].join(',')
 
 /**

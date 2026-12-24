@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import type { LaunchCandidate } from '../api/launch'
@@ -7,12 +8,16 @@ import {
   canPick,
   departedFix,
   departedLabel,
+  dueDisabled,
   filterScope,
   isYearFull,
   launchRefusal,
   launchScope,
   launchSelection,
   launchStatus,
+  NO_DUES,
+  pickDue,
+  pickedDues,
   byPlantOrder,
   plantOptions,
   templateOptions,
@@ -271,5 +276,28 @@ describe('candidateProblem', () => {
     expect(candidateProblem(candidate('02', 'FQ', 'no_route'))).toBe('no_route')
     expect(candidateProblem(candidate('02', 'FQ', 'no_coordinator'))).toBe('no_coordinator')
     expect(candidateProblem(candidate('02', 'FQ'))).toBeNull()
+  })
+})
+
+describe('兩個截止日 (Q195)', () => {
+  const day = (offset: number) => dayjs().startOf('day').add(offset, 'day')
+
+  it('廠區截止日從今天起；稽核截止日從廠區截止日起，同一天可以', () => {
+    expect([-1, 0, 1].map((n) => dueDisabled(NO_DUES, 'plant')(day(n)))).toEqual([true, false, false])
+    expect([-1, 0].map((n) => dueDisabled(NO_DUES, 'audit')(day(n)))).toEqual([true, false])
+    const picked = pickDue(NO_DUES, 'plant', day(10))
+    expect([9, 10, 11].map((n) => dueDisabled(picked, 'audit')(day(n)))).toEqual([true, false, false])
+    // 改廠區截止日不受已選的稽核截止日限制
+    expect(dueDisabled(pickDue(picked, 'audit', day(20)), 'plant')(day(30))).toBe(false)
+  })
+
+  it('兩個都選了才能發起；廠區截止日改到稽核截止日之後，稽核截止日要重選', () => {
+    const plant = pickDue(NO_DUES, 'plant', dayjs('2099-01-31'))
+    expect(pickedDues(plant)).toBeNull()
+    const both = pickDue(plant, 'audit', dayjs('2099-02-28'))
+    expect(pickedDues(both)).toEqual({ plant: '2099-01-31', audit: '2099-02-28' })
+    expect(pickedDues(pickDue(both, 'plant', dayjs('2099-02-28')))).toEqual({ plant: '2099-02-28', audit: '2099-02-28' })
+    expect(pickDue(both, 'plant', dayjs('2099-03-01')).audit).toBeNull()
+    expect(pickedDues(pickDue(both, 'plant', null))).toBeNull()
   })
 })

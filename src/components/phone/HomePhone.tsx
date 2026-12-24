@@ -47,7 +47,7 @@ export function HomePhone({ greeting, empId, seesTracking }: { greeting: string;
   const upcoming = rows.filter((r) => r.my_part === 'upcoming')
   const done = rows.filter((r) => r.my_part === 'done')
   // The year the employee is working on: the newest among what waits for them, else among all their rows.
-  const current = [...(todo.length ? todo : rows)].sort((a, b) => b.year - a.year)[0]
+  const current = [...(todo.length ? todo : rows)].sort((a, b) => b.year - a.year || a.due_date.localeCompare(b.due_date))[0]
 
   return (
     <>

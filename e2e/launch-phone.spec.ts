@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
 import { signInAsAuditAdmin } from './support/mockSession'
 
-// 自評表發起 on a phone (mockup 15; 使用者 2026-12-17「全部都按照 mockup 做」): 年度 and 截止日 on top with the counts that
+// 自評表發起 on a phone (mockup 15; 使用者 2026-12-17「全部都按照 mockup 做」): 年度 and the two 截止日 on top with the counts that
 // filter the list, a row a 範本 × 廠區 with its tick, one button at the bottom saying how many it launches. A row that
 // cannot be launched is grey, says why, links to where it is fixed and cannot be ticked. The rules are the desktop
 // page's (launch-top-up.spec.ts, launch-departed.spec.ts); every /rest/v1 answer is made up here.
@@ -9,7 +9,11 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
 // The year a site with nothing launched starts on (FIRST_YEAR, Q193), not the calendar's.
 const THIS_YEAR = 2026
+const PLANT_DUE = `${THIS_YEAR}-11-30`
 const DUE = `${THIS_YEAR}-12-31`
+/** The calendar open now (the other field's stays in the page, hidden), and its days that can be picked. */
+const openCalendar = (page: Page) => page.locator('.ant-picker-dropdown:visible')
+const OPEN_DAY = 'td.ant-picker-cell-in-view:not(.ant-picker-cell-disabled)'
 const READY = { ready: true, no_steps: false, no_merge_steps: false, missing_units: [], unused_units: [], branch_first_step_not_editable: [], missing_links: [], audit_chief_not_last: false, pending_unit_points: 0, unassigned_steps: [] }
 const UNASSIGNED = { ...READY, ready: false, unassigned_steps: [{ id: 's1', name: '自行檢查人員' }] }
 const PLANTS = [
@@ -46,7 +50,7 @@ async function mockApi(page: Page, candidates: unknown[], cycles: unknown[]): Pr
     if (path.endsWith('/rpc/tpl_launch_signers')) return r.fulfill({ json: [] })
     if (path.endsWith('/rpc/tpl_launch_cycle')) {
       launches.push(request)
-      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: cycles.length > 0, due_date: DUE, assessments: 1, checked: true } })
+      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: cycles.length > 0, plant_due_date: PLANT_DUE, due_date: DUE, assessments: 1, checked: true } })
     }
     return r.fulfill({ json: [] })
   })
@@ -91,15 +95,19 @@ test('lists a row a 範本 × 廠區, ticks only what can be launched, and launc
   await expect(page.getByTestId('launch-count')).toHaveText('全部廠區　已勾選 2／2 張')
   await expect(page.getByTestId('launch-blocked')).toHaveCount(0)
 
-  // Without a 截止日 the button waits and the bar says what is missing.
+  // Without the two 截止日 (Q195) the button waits and the bar says what is missing.
   const submit = page.getByTestId('launch-submit')
   await expect(submit).toHaveText('發起 2 張自評表')
   await expect(submit).toBeDisabled()
-  await expect(page.getByTestId('launch-bar')).toContainText('先選截止日才能發起。')
+  await expect(page.getByTestId('launch-bar')).toContainText('先選廠區截止日與稽核截止日才能發起。')
   await expect(submit).toBeInViewport({ ratio: 1 })
   expect((await submit.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-  await page.getByTestId('launch-due').click()
-  await page.locator('.ant-picker-dropdown td.ant-picker-cell-in-view:not(.ant-picker-cell-disabled)').last().click()
+  await page.getByTestId('launch-plant-due').click()
+  await openCalendar(page).locator(OPEN_DAY).last().click()
+  await expect(openCalendar(page)).toHaveCount(0)
+  await expect(submit).toBeDisabled()
+  await page.getByTestId('launch-audit-due').click()
+  await openCalendar(page).locator(OPEN_DAY).last().click()
   await expect(submit).toBeEnabled()
   await expect(page.getByTestId('launch-bar')).toContainText('發起時會把範本版本、自評單位與簽核流程凍結進每張自評表。')
 
@@ -163,15 +171,16 @@ test('a year launched already is topped up: its 截止日 kept, what went out gr
   const launches = await mockApi(
     page,
     [candidate('01', 'FQ', { launched_years: [THIS_YEAR] }), candidate('02', 'FQ'), candidate('01', 'GT', { problem: 'not_ready', launch_check: UNASSIGNED })],
-    [{ year: THIS_YEAR, due_date: DUE, assessment: [{ count: 1 }] }],
+    [{ year: THIS_YEAR, plant_due_date: PLANT_DUE, due_date: DUE, assessment: [{ count: 1 }] }],
   )
   await page.goto(`/admin/launch?year=${THIS_YEAR}`)
 
   await expect(page.getByTestId('year-select')).toContainText(`${THIS_YEAR}（已發起）`)
-  await expect(page.getByTestId('launch-due-kept')).toContainText(DUE)
-  await expect(page.getByTestId('launch-due-kept')).toContainText(`沿用 ${THIS_YEAR} 年度，不能改`)
-  await expect(page.getByTestId('launch-due')).toHaveCount(0)
-  await expect(page.getByTestId('already-launched')).toContainText(`${THIS_YEAR} 年度已發起 1 張（截止 ${DUE}）`)
+  await expect(page.getByTestId('launch-plant-due-kept')).toHaveText(PLANT_DUE)
+  await expect(page.getByTestId('launch-audit-due-kept')).toHaveText(DUE)
+  await expect(page.getByTestId('launch-hero')).toContainText(`都沿用 ${THIS_YEAR} 年度，不能改`)
+  await expect(page.getByTestId('launch-plant-due').or(page.getByTestId('launch-audit-due'))).toHaveCount(0)
+  await expect(page.getByTestId('already-launched')).toContainText(`${THIS_YEAR} 年度已發起 1 張（廠區截止日 ${PLANT_DUE}、稽核截止日 ${DUE}）`)
   const launched = rowOf(page, 'E01_A00').filter({ hasText: 'FQ' })
   await expect(launched.getByTestId('candidate-launched')).toHaveText('已發起')
   await expect(launched.getByRole('checkbox')).toBeDisabled()
@@ -180,10 +189,10 @@ test('a year launched already is topped up: its 截止日 kept, what went out gr
   await expect(submit).toHaveText('補發 1 張自評表')
   await expect(submit).toBeEnabled()
   await submit.click()
-  await expect(page.getByTestId('launch-confirm')).toContainText(`截止日 ${DUE}（沿用 ${THIS_YEAR} 年度）`)
+  await expect(page.getByTestId('launch-confirm')).toContainText(`廠區截止日 ${PLANT_DUE}、稽核截止日 ${DUE}（沿用 ${THIS_YEAR} 年度）`)
   await page.getByRole('button', { name: '補發', exact: true }).click()
   await expect(page.getByTestId('launch-outcome')).toContainText(`已補發 ${THIS_YEAR} 年度：1 張自評表`)
-  expect(launches[0]!.postDataJSON()).toMatchObject({ p_year: THIS_YEAR, p_due_date: DUE, p_combos: [{ template_id: 't-02', plant_id: 'p-FQ' }] })
+  expect(launches[0]!.postDataJSON()).toMatchObject({ p_year: THIS_YEAR, p_plant_due_date: PLANT_DUE, p_due_date: DUE, p_combos: [{ template_id: 't-02', plant_id: 'p-FQ' }] })
 })
 
 test('a wider window keeps the table', async ({ page }) => {

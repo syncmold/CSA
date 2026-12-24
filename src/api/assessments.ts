@@ -86,8 +86,10 @@ export interface Assessment {
   my_current_steps: MyCurrentStep[]
   /** Whether the signed-in employee may 核准 or 退回 now (database function can_approve, #6). */
   can_approve: boolean
+  /** The 截止日 the signed-in employee goes by: that of their own 關卡's stage (database function assessment_due_date, Q195). */
+  due_date: string
   plant: { factory_code: string; name: string }
-  annual_cycle: { year: number; due_date: string }
+  annual_cycle: { year: number }
   assessment_section: AssessmentSection[]
   assessment_step: AssessmentStep[]
   assessment_conclusion: UnitConclusion[]

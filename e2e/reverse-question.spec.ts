@@ -24,7 +24,7 @@ const ASSESSMENT = {
   my_current_steps: [{ position: 1, name: `自行檢查人員－${UNIT}`, branch_unit_name: UNIT, editable_unit_name: UNIT, return_targets: [], closes: false }],
   can_approve: false,
   plant: { factory_code: 'SY', name: '台北總公司' },
-  annual_cycle: { year: 2026, due_date: '2026-12-31' },
+  due_date: '2026-12-31', annual_cycle: { year: 2026 },
   pdf_company: { company: { name: '富群', logo_path: null } },
   assessment_section: [
     {

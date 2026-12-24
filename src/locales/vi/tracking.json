@@ -13,7 +13,7 @@
     "in_progress": "Đang thực hiện",
     "closed": "Đã hoàn tất"
   },
-  "subtitle": "Năm {{year}} – Thời hạn {{due}}",
+  "subtitle": "Năm {{year}} – Thời hạn nhà máy {{plantDue}} – Thời hạn kiểm toán {{auditDue}}",
   "views": {
     "heatmap": "Bảng nhiệt",
     "queue": "Ưu tiên chờ xử lý"
@@ -93,11 +93,12 @@
     "enteredAt": "Thời điểm vào bước hiện tại (giờ Đài Bắc)",
     "days": "Số ngày chờ xử lý",
     "closedAt": "Ngày hoàn tất",
-    "dueDate": "Thời hạn"
+    "plantDue": "Thời hạn nhà máy",
+    "auditDue": "Thời hạn kiểm toán"
   },
   "unassigned": "Chờ chỉ định",
   "phone": {
-    "subtitle": "Năm {{year}} – Thời hạn {{due}}",
+    "subtitle": "Thời hạn: nhà máy {{plantDue}}, kiểm toán {{auditDue}}",
     "kpi": {
       "total": "Bảng tự đánh giá",
       "totalSub": "{{plants}} nhà máy – chưa khởi tạo {{count}} bảng",

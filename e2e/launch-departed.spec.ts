@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
+import { fillDues } from './support/dues'
 import { signInAsAuditAdmin } from './support/mockSession'
 
 // 發出前的離職檢查 (Q147 (4), #222): on launch the page asks OMS's channel (the CSA backend's /oms-people) about the people
@@ -37,7 +38,7 @@ async function mockApi(page: Page, { omsDown = false, refuse = false, candidates
     if (path.endsWith('/rpc/tpl_launch_cycle')) {
       calls.launches.push(request)
       if (refuse) return r.fulfill({ json: { ok: false, error: 'departed_signers', departed: [DEPARTED, LINKED_DEPARTED] } })
-      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, due_date: '2099-12-31', assessments: 1, checked: !omsDown } })
+      return r.fulfill({ json: { ok: true, cycle_id: 'c1', top_up: false, plant_due_date: '2099-11-30', due_date: '2099-12-31', assessments: 1, checked: !omsDown } })
     }
     return r.fulfill({ json: [] })
   })
@@ -55,8 +56,7 @@ async function mockApi(page: Page, { omsDown = false, refuse = false, candidates
 
 async function launch(page: Page) {
   await page.goto('/admin/launch')
-  await page.locator('[data-testid="launch-due"] input, input[data-testid="launch-due"]').fill('2099-12-31')
-  await page.keyboard.press('Enter')
+  await fillDues(page, '2099-11-30', '2099-12-31')
   await page.getByTestId('launch-submit').click()
   await page.getByRole('dialog').getByRole('button', { name: '發起', exact: true }).click()
 }
@@ -71,7 +71,7 @@ test('launching asks OMS about the people on the routes once and tells the datab
   await expect(outcome).toHaveClass(/ant-alert-success/)
   expect(calls.asked).toEqual([['FQ1021', 'FQ9001', 'FQ9002']])
   expect(calls.launches).toHaveLength(1)
-  expect(calls.launches[0]!.postDataJSON()).toMatchObject({ p_due_date: '2099-12-31', p_departed: ['FQ9001', 'FQ9002'], p_checked: true })
+  expect(calls.launches[0]!.postDataJSON()).toMatchObject({ p_plant_due_date: '2099-11-30', p_due_date: '2099-12-31', p_departed: ['FQ9001', 'FQ9002'], p_checked: true })
 })
 
 test('a refusal names who on which route has left, and where to replace them', async ({ page }) => {

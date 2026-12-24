@@ -71,7 +71,7 @@ beforeAll(async () => {
   await db!.query(`set session_replication_role = replica`)
   ID.company = await id(`insert into public.company (name) values ('公司')`)
   ID.plant = await id(`insert into public.plant (factory_code, name, company_id) values ('P1', '一廠', $1)`, [ID.company])
-  ID.cycle = await id(`insert into public.annual_cycle (year, due_date) values (2030, '2030-12-31')`)
+  ID.cycle = await id(`insert into public.annual_cycle (year, plant_due_date, due_date) values (2030, '2030-11-30', '2030-12-31')`)
   await db!.query(
     `insert into public.employee_ref (emp_id, name, audit_role) values
        ($1, '舊主管', 'audit_admin'), ($2, '新主管', 'signer'), ($3, '維護', 'system_maintainer'), ($4, '別人', 'signer'), ($5, '流程上的人', 'signer')`,

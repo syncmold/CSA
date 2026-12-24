@@ -36,7 +36,7 @@ const nameOf = (code: string) => NAMES[paper(code)]?.[0] ?? `${code} 範本`
 
 function row(company: string, plant: string, code: string, over: Partial<TrackingRow> = {}): TrackingRow {
   return {
-    assessment_id: `${plant}/${code}`, year: 2027, due_date: '2027-03-31',
+    assessment_id: `${plant}/${code}`, year: 2027, due_date: '2027-03-31', plant_due_date: '2027-03-31', audit_due_date: '2027-04-30',
     company_id: `c-${company}`, company_name: `${company}公司`,
     plant_id: `p-${plant}`, factory_code: plant, plant_name: `${plant}廠`,
     template_id: `t-${code}`, template_code: code, template_name: nameOf(code),
@@ -490,10 +490,10 @@ describe('trackingSheets', () => {
     expect(detail.slice(1).map((r) => `${r[3]}/${r[4]}`)).toEqual(['FQ/FQ-A', 'FQ/FQ-01.1', 'SY/SY-A', 'SY/SY-01', 'SZ/SZ-10.3', 'SZ/SZ-10.4'])
     expect(detail.find((r) => r[3] === 'FQ' && r[4] === 'FQ-A')).toEqual([
       2027, '富群公司', 'FQ廠', 'FQ', 'FQ-A', '控制環境', 'stage.signing', 2, 6, '部門主管－資材', 'SS140', '王小明',
-      '2027-01-10 09:30', 5, '', '2027-03-31',
+      '2027-01-10 09:30', 5, '', '2027-03-31', '2027-04-30',
     ])
     // A 結案 one has no current 關卡 to have entered: only its 結案 date.
-    expect(detail.find((r) => r[4] === 'SY-A')!.slice(-4)).toEqual(['', '', '2027-02-18', '2027-03-31'])
+    expect(detail.find((r) => r[4] === 'SY-A')!.slice(-5)).toEqual(['', '', '2027-02-18', '2027-03-31', '2027-04-30'])
     expect(detail.find((r) => r[4] === 'SZ-10.3')![11]).toBe('')
   })
 })

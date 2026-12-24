@@ -44,7 +44,7 @@ function assessment(count: number) {
     my_current_steps: [],
     can_approve: false,
     plant: { factory_code: 'FQ', name: '福清富群' },
-    annual_cycle: { year: 2026, due_date: '2026-12-31' },
+    due_date: '2026-12-31', annual_cycle: { year: 2026 },
     pdf_company: { company: { name: '福清富群電子有限公司', logo_path: null } },
     assessment_section: [],
     assessment_step: [

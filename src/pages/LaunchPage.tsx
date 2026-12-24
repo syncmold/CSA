@@ -1,11 +1,10 @@
 import { FilterOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, ConfigProvider, DatePicker, Flex, Modal, Select, Spin, Table } from 'antd'
 import type { TFunction } from 'i18next'
-import dayjs, { type Dayjs } from 'dayjs'
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import type { DepartedSigner, LaunchCandidate } from '../api/launch'
+import type { DepartedSigner, DueDates, LaunchCandidate } from '../api/launch'
 import { AppShell } from '../components/AppShell'
 import { EdgeTabs, TabLabel } from '../components/EdgeTabs'
 import { Field } from '../components/Field'
@@ -23,14 +22,20 @@ import {
   candidateProblem,
   departedFix,
   departedLabel,
+  DUE_STAGES,
+  dueDisabled,
   filterScope,
   isLaunched,
   isYearFull,
   launchRefusal,
   launchScope,
   launchSelection,
+  NO_DUES,
+  pickDue,
+  pickedDues,
   plantLabel,
   byPlantOrder,
+  type PickedDues,
   plantOptions,
   STATUS_FILTERS,
   templateOptions,
@@ -53,6 +58,11 @@ import { useContentText } from '../hooks/useContentText'
 
 /** Words that explain rather than say: the hint, the kept 截止日's note, the launched years, the count, what a route lacks. */
 const MUTED: CSSProperties = { color: palette.textTertiary, fontSize: textSize(13) }
+/** The toolbar's controls: narrow enough for the two 截止日, 廠區 and 範本 on one line at 1536px. */
+const DUE_WIDTH: CSSProperties = { width: 150 }
+const FILTER_WIDTH: CSSProperties = { minWidth: 200 }
+/** A 截止日 a top-up keeps. */
+const KEPT_DUE: CSSProperties = { color: palette.text, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
 /** A 簽核流程 cell that takes the column's width without asking for more, so its row stays one line. */
 const ONE_LINE_CELL: CSSProperties = { width: 0, minWidth: '100%', whiteSpace: 'nowrap' }
 const NO_SHRINK: CSSProperties = { flexShrink: 0 }
@@ -81,7 +91,7 @@ const WORDING = {
 } as const
 
 /**
- * 年度發起 (#12): pick the year, 截止日 and 廠區, uncheck the 範本 × 廠區 combinations to leave out, launch. A year
+ * 年度發起 (#12): pick the year, its two 截止日 (廠區 and 稽核, Q195) and 廠區, uncheck the 範本 × 廠區 combinations to leave out, launch. A year
  * that already has its 年度作業 can be topped up with the combinations not launched yet, keeping its 截止日 (Q119).
  * Every rule (which combinations exist, which routes can be launched, each combination once a year, who may launch)
  * is the database's (Q89); the page shows its answers and sends the checked combinations it shows.
@@ -102,7 +112,7 @@ export function LaunchPage() {
   const role = useMyAuditRole()
   const [modal, modalHolder] = Modal.useModal()
   const { choice, choose, years } = useYearChoice()
-  const [chosenDue, setChosenDue] = useState<Dayjs | null>(null)
+  const [chosenDue, setChosenDue] = useState<PickedDues>(NO_DUES)
   const [plants, setPlants] = useState<string[]>([])
   const [templates, setTemplates] = useState<string[]>([])
   const [status, setStatus] = useState<StatusFilter>('all')
@@ -128,8 +138,8 @@ export function LaunchPage() {
   const plantOrder = (usePlants().data ?? []).map((p) => p.id)
   const rows = byPlantOrder(candidates.data ?? [], plantOrder)
   const existing = cycles.data?.find((c) => c.year === year)
-  // One 截止日 a year: a top-up keeps the year's.
-  const due = existing ? dayjs(existing.due_date) : chosenDue
+  // A year keeps its two 截止日: a top-up uses them again.
+  const due: DueDates | null = existing?.due ?? pickedDues(chosenDue)
   const full = isYearFull(rows, year)
   // On a phone a row with something missing cannot be ticked (it is grey, with where to fix it), so it counts as unticked:
   // what the button sends is always launchable.
@@ -144,7 +154,6 @@ export function LaunchPage() {
 
   const confirmLaunch = () => {
     if (!ready) return
-    const dueDate = due.format('YYYY-MM-DD')
     const combos = toCombos(picked)
     const issuedPerPlant = launchScope(t, picked, plantOrder)
     void modal.confirm({
@@ -152,7 +161,7 @@ export function LaunchPage() {
       content: (
         <Flex vertical gap={4} data-testid="launch-confirm">
           <span>{t('confirmScope', { scope: issuedPerPlant })}</span>
-          <span>{t(wording.body, { count: combos.length, due: dueDate, year })}</span>
+          <span>{t(wording.body, { count: combos.length, plantDue: due.plant, auditDue: due.audit, year })}</span>
         </Flex>
       ),
       okText: t(wording.ok),
@@ -161,7 +170,7 @@ export function LaunchPage() {
         // Keep the screen on this year: the default may move meanwhile and would hide the outcome.
         setLaunchedYear(year)
         try {
-          const result = await launch.run(year, dueDate, combos)
+          const result = await launch.run(year, due, combos)
           setOutcome(
             result.ok
               ? {
@@ -169,7 +178,7 @@ export function LaunchPage() {
                   type: result.checked ? 'success' : 'warning',
                   year,
                   text: t(WORDING[result.top_up ? 'topUp' : 'launch'][result.checked ? 'done' : 'doneUnchecked'], {
-                    year, count: result.assessments, scope: issuedPerPlant, due: result.due_date,
+                    year, count: result.assessments, scope: issuedPerPlant, plantDue: result.plant_due_date, auditDue: result.due_date,
                   }),
                 }
               : { type: 'error', year, text: launchRefusal(t, year, result, tContent), ...(result.error === 'departed_signers' ? { departed: result.departed } : {}) },
@@ -186,7 +195,7 @@ export function LaunchPage() {
     setLaunchedYear(null)
     choose(next)
     setOutcome(null)
-    setChosenDue(null)
+    setChosenDue(NO_DUES)
     setUnchecked(new Set())
     // Another year may have other templates chosen: the 範本 filter starts over.
     setTemplates([])
@@ -218,13 +227,13 @@ export function LaunchPage() {
         data-testid="launch-outcome"
       />
     ) : full && existing ? (
-      <Alert type="warning" showIcon title={t('yearFull', { year, due: existing.due_date })} data-testid="year-full" />
+      <Alert type="warning" showIcon title={t('yearFull', { year, plantDue: existing.due.plant, auditDue: existing.due.audit })} data-testid="year-full" />
     ) : (
       existing && (
         <Alert
           type="info"
           showIcon
-          title={t('alreadyLaunched', { year, count: existing.assessments, due: existing.due_date })}
+          title={t('alreadyLaunched', { year, count: existing.assessments, plantDue: existing.due.plant, auditDue: existing.due.audit })}
           data-testid="already-launched"
         />
       )
@@ -248,9 +257,13 @@ export function LaunchPage() {
           {outcome.departed && <DepartedList departed={outcome.departed} />}
         </PhoneNote>
       ) : full && existing ? (
-        <PhoneNote tone="orange" testId="year-full">{t('yearFull', { year, due: existing.due_date })}</PhoneNote>
+        <PhoneNote tone="orange" testId="year-full">{t('yearFull', { year, plantDue: existing.due.plant, auditDue: existing.due.audit })}</PhoneNote>
       ) : (
-        existing && <PhoneNote tone="blue" testId="already-launched">{t('alreadyLaunched', { year, count: existing.assessments, due: existing.due_date })}</PhoneNote>
+        existing && (
+          <PhoneNote tone="blue" testId="already-launched">
+            {t('alreadyLaunched', { year, count: existing.assessments, plantDue: existing.due.plant, auditDue: existing.due.audit })}
+          </PhoneNote>
+        )
       )
     return (
       <AppShell
@@ -276,7 +289,7 @@ export function LaunchPage() {
           choice={shown}
           yearsFailed={years.isError}
           onYear={changeYear}
-          dueKept={existing?.due_date ?? null}
+          dueKept={existing?.due ?? null}
           due={chosenDue}
           onDue={setChosenDue}
           status={status}
@@ -352,7 +365,7 @@ export function LaunchPage() {
       {/* overflow clip instead of hidden: still clips the corners, but is no scroll box, so the bottom bar can stick. */}
       <Card style={{ ...LIST_CARD_STYLE, overflow: 'clip' }} styles={{ body: CARD_BODY_STYLE }}>
         {/*
-          The toolbar: 截止日 and 廠區 on the left, the years already launched on the right (the 年度 is the menu above). 20px apart rather than
+          The toolbar: the two 截止日, 廠區 and 範本 on the left, the years already launched on the right (the 年度 is the menu above). 20px apart rather than
           the mockup's 24, as on 追蹤總覽, so a top-up year's fields still fit on one line at 1440px. Its own line only when the
           狀態 tabs right below, which draw theirs, are not shown.
         */}
@@ -364,30 +377,40 @@ export function LaunchPage() {
           style={{ paddingBlock: 12, borderBottom: candidates.isError ? `1px solid ${palette.border}` : undefined }}
         >
           {existing ? (
-            <Field label={t('dueDate')}>
-              {/* The note may wrap on a phone; the date itself stays whole. */}
-              <span data-testid="launch-due-kept" style={{ whiteSpace: 'normal' }}>
-                <span style={{ color: palette.text, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{existing.due_date}</span>
-                <span style={MUTED}>{t('dueKept', { year })}</span>
-              </span>
-            </Field>
+            <>
+              <Field label={t('plantDue')}>
+                <span data-testid="launch-plant-due-kept" style={KEPT_DUE}>{existing.due.plant}</span>
+              </Field>
+              <Field label={t('auditDue')}>
+                {/* The note may wrap; the date itself stays whole. */}
+                <span style={{ whiteSpace: 'normal' }}>
+                  <span data-testid="launch-audit-due-kept" style={KEPT_DUE}>{existing.due.audit}</span>
+                  <span style={MUTED}>{t('dueKept')}</span>
+                </span>
+              </Field>
+            </>
           ) : (
-            <Field as="label" label={t('dueDate')}>
-              <DatePicker
-                value={chosenDue}
-                onChange={(v) => setChosenDue(v)}
-                disabledDate={(d) => d.isBefore(dayjs(), 'day')}
-                status={chosenDue ? undefined : 'warning'}
-                placeholder={t('required')}
-                data-testid="launch-due"
-              />
-            </Field>
+            DUE_STAGES.map((stage) => (
+              <Field key={stage} as="label" label={t(`${stage}Due`)}>
+                <DatePicker
+                  value={chosenDue[stage]}
+                  onChange={(day) => setChosenDue(pickDue(chosenDue, stage, day))}
+                  disabledDate={dueDisabled(chosenDue, stage)}
+                  // The 稽核截止日 comes after the 廠區截止日: its calendar opens there.
+                  defaultPickerValue={(stage === 'audit' && chosenDue.plant) || undefined}
+                  status={chosenDue[stage] ? undefined : 'warning'}
+                  placeholder={t('required')}
+                  style={DUE_WIDTH}
+                  data-testid={`launch-${stage}-due`}
+                />
+              </Field>
+            ))
           )}
           <Field label={t('plantFilter')}>
             <Select
               data-testid="launch-plants"
               aria-label={t('plantFilter')}
-              style={{ minWidth: 240 }}
+              style={FILTER_WIDTH}
               mode="multiple"
               allowClear
               placeholder={t('allPlants')}
@@ -401,7 +424,7 @@ export function LaunchPage() {
             <Select
               data-testid="launch-templates"
               aria-label={t('templateFilter')}
-              style={{ minWidth: 240 }}
+              style={FILTER_WIDTH}
               mode="multiple"
               allowClear
               maxTagCount="responsive"

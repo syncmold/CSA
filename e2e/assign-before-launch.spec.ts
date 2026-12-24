@@ -111,7 +111,7 @@ test('發出前指派 → 發起 → 廠區管理員不能換、稽核主管能�
 
   // 2. 稽核主管發起：照抄流程上的人。
   const launched = ok(await chief.rpc('tpl_launch_cycle', {
-    p_year: YEAR, p_due_date: '2099-12-31', p_combos: [{ template_id: ID.template, plant_id: ID.plant }], p_departed: [], p_checked: true,
+    p_year: YEAR, p_plant_due_date: '2099-11-30', p_due_date: '2099-12-31', p_combos: [{ template_id: ID.template, plant_id: ID.plant }], p_departed: [], p_checked: true,
   })) as { ok: boolean }
   expect(launched.ok).toBe(true)
 

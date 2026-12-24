@@ -46,10 +46,19 @@ export interface LaunchCandidate {
   launched_years: number[]
 }
 
+/**
+ * A 年度作業's two 截止日 (Q195): `plant` for the 關卡 before 台北稽核人員, `audit` from that 關卡 to 結案. Which one a
+ * 自評表 or a person goes by is the database's to say (step_due_date); here they are only entered and shown.
+ */
+export interface DueDates {
+  plant: string
+  audit: string
+}
+
 /** A launched 年度作業 and how many 自評表 it issued. */
 export interface LaunchedCycle {
   year: number
-  due_date: string
+  due: DueDates
   assessments: number
 }
 
@@ -82,8 +91,9 @@ export type LaunchResult =
   | {
       ok: true
       cycle_id: string
-      /** The year already had its 年度作業: these were added to it, with its 截止日. */
+      /** The year already had its 年度作業: these were added to it, with its two 截止日. */
       top_up: boolean
+      plant_due_date: string
       due_date: string
       assessments: number
       /** false when OMS did not answer: launched all the same, without checking who has left (Q147 (4)). */
@@ -106,11 +116,11 @@ export async function fetchLaunchCandidates(year: number): Promise<LaunchCandida
 export async function fetchLaunchedCycles(): Promise<LaunchedCycle[]> {
   const { data, error } = await supabase
     .from('annual_cycle')
-    .select('year,due_date,assessment(count)')
+    .select('year,plant_due_date,due_date,assessment(count)')
     .order('year', { ascending: false })
-    .returns<{ year: number; due_date: string; assessment: { count: number }[] }[]>()
+    .returns<{ year: number; plant_due_date: string; due_date: string; assessment: { count: number }[] }[]>()
   if (error) throw error
-  return data.map((c) => ({ year: c.year, due_date: c.due_date, assessments: c.assessment[0]?.count ?? 0 }))
+  return data.map((c) => ({ year: c.year, due: { plant: c.plant_due_date, audit: c.due_date }, assessments: c.assessment[0]?.count ?? 0 }))
 }
 
 /**
@@ -133,19 +143,19 @@ async function notEmployedOf(empIds: readonly string[]): Promise<string[] | null
 }
 
 /**
- * Launches `year` for exactly these combinations, or tops it up when it already has its 年度作業 (then `dueDate` is
- * not used: one 截止日 a year). The database checks everything again and copies each route's 簽核人 onto the 自評表
+ * Launches `year` for exactly these combinations, or tops it up when it already has its 年度作業 (then `due` is not
+ * used: a year keeps its two 截止日). The database checks everything again and copies each route's 簽核人 onto the 自評表
  * (Q147). It cannot reach OMS, so the people those routes would put on the 自評表 are looked up here, once, and whoever
  * is not 在職 goes along: the database then refuses, naming them. With no answer from OMS it launches all the same,
  * unchecked, and says so (`checked`).
  */
-export async function launchCycle(year: number, dueDate: string, combos: Combo[]): Promise<LaunchResult> {
+export async function launchCycle(year: number, due: DueDates, combos: Combo[]): Promise<LaunchResult> {
   const signers = await supabase.rpc('tpl_launch_signers', { p_combos: combos })
   if (signers.error) throw signers.error
   const departed = await notEmployedOf(signers.data as string[])
 
   const { data, error } = await supabase.rpc('tpl_launch_cycle', {
-    p_year: year, p_due_date: dueDate, p_combos: combos, p_departed: departed ?? [], p_checked: departed !== null,
+    p_year: year, p_plant_due_date: due.plant, p_due_date: due.audit, p_combos: combos, p_departed: departed ?? [], p_checked: departed !== null,
   })
   if (error) throw error
   return data as LaunchResult

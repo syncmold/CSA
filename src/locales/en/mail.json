@@ -63,7 +63,7 @@
       "turn": { "when": "A step becomes current (also the first step after launch, and a new signer after a replacement)", "to": "The signer of that step", "note": "Parallel branches each get their own mail" },
       "returned": { "when": "The form is returned to a step", "to": "The signer of that step", "note": "The mail gives the reason" },
       "reminder": { "when": "A step has waited 5 days", "to": "The current signer", "note": "Once per turn; a return or a replacement starts the count again" },
-      "deadline": { "when": "5 days before the due date, still not handled", "to": "The signer whose turn it is", "note": "Once; not for a turn that starts after that day, and not after the due date" }
+      "deadline": { "when": "5 days before the step's due date (plant or audit), still not handled", "to": "The signer whose turn it is", "note": "Once per due date; not for a turn that starts after that day, and not after the due date" }
     },
     "summary": {
       "name": "Annual summary",

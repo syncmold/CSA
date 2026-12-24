@@ -164,7 +164,7 @@ test('寄信時機: a fourth cell beside the status, and 說明 lists everything
   const rows = list.locator('tbody tr.ant-table-row')
   await expect(rows).toHaveCount(10)
   await expect(rows.nth(0)).toContainText('自評表')
-  await expect(rows.nth(3)).toContainText('截止日前 5 天還沒處理')
+  await expect(rows.nth(3)).toContainText('那一關的截止日（廠區或稽核）前 5 天還沒處理')
   await expect(rows.nth(4)).toContainText('董事長')
   await expect(rows.nth(7)).toContainText('每一位稽核主管')
   await expect(list).toContainText('不寄信的事：指派簽核人')

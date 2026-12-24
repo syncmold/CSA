@@ -48,7 +48,7 @@ const VIEW_SWITCH_THEME = { components: { Radio: { colorPrimary: palette.selecte
  * components/phone/TrackingPhone: 匯出 Excel is the top bar's button, the counts stand over the 熱度矩陣 only.
  */
 export function TrackingPage() {
-  const { t } = useTranslation('tracking')
+  const { t, i18n } = useTranslation('tracking')
   const tContent = useContentText()
   const [notify, notifyHolder] = message.useMessage()
   const phone = usePhone()
@@ -97,7 +97,7 @@ export function TrackingPage() {
 
   const loading = cycles.isPending || (year !== null && tracking.isPending)
   const error = cycles.error ?? tracking.error
-  const due = cycles.data?.find((c) => c.year === year)?.due_date
+  const due = cycles.data?.find((c) => c.year === year)?.due
   const showData = !error && !loading && matrix.plants.length > 0
   const chooseYear = (y: number) => {
     setChosenYear(y)
@@ -116,13 +116,13 @@ export function TrackingPage() {
   ) : null
 
   if (phone) {
-    // The 截止日 without its year when it falls in the 年度 beside it.
-    const shortDue = due && year !== null && due.startsWith(`${year}-`) ? due.slice(5) : due
+    // Both 截止日 have to fit the narrow bar (the 年度 is in the filters below): 越南文 and 泰文 take more room, so month and day only.
+    const short = (day: string) => (i18n.language === 'vi' || i18n.language === 'th' ? day.slice(5) : day)
     return (
       <AppShell
         phoneBar={{
           title: t('title'),
-          subtitle: year !== null && shortDue ? t('phone.subtitle', { year, due: shortDue }) : undefined,
+          subtitle: due && t('phone.subtitle', { plantDue: short(due.plant), auditDue: short(due.audit) }),
           extra: exported.plants.length > 0 && (
             <button type="button" data-testid="tracking-export" aria-label={t('export')} disabled={exporting} onClick={() => void exportExcel()} style={ICON_BUTTON}>
               {exporting ? <LoadingOutlined /> : <DownloadOutlined />}
@@ -144,7 +144,7 @@ export function TrackingPage() {
       {notifyHolder}
       <PageHeader
         title={t('title')}
-        subtitle={year !== null && due ? t('subtitle', { year, due }) : undefined}
+        subtitle={year !== null && due ? t('subtitle', { year, plantDue: due.plant, auditDue: due.audit }) : undefined}
         extra={
           <ConfigProvider theme={VIEW_SWITCH_THEME}>
             <Radio.Group

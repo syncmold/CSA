@@ -29,7 +29,7 @@ const ASSESSMENT = {
   my_current_steps: [STEP],
   can_approve: true,
   plant: { factory_code: 'JS', name: '中山富鴻齊' },
-  annual_cycle: { year: 2029, due_date: '2099-12-31' },
+  due_date: '2099-12-31', annual_cycle: { year: 2029 },
   pdf_company: { company: { name: '富群', logo_path: null } },
   assessment_section: [
     {

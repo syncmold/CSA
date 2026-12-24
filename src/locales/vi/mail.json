@@ -63,7 +63,7 @@
       "turn": { "when": "Đến lượt một bước xử lý (gồm bước đầu tiên sau khi khởi tạo và người phê duyệt mới sau khi đổi người)", "to": "Người phê duyệt của bước đó", "note": "Khi các nhánh thực hiện song song, mỗi nhánh gửi riêng" },
       "returned": { "when": "Bị trả lại về một bước", "to": "Người phê duyệt của bước đó", "note": "Thư có kèm lý do trả lại" },
       "reminder": { "when": "Đã chờ ở cùng một bước đủ 5 ngày mà chưa xử lý", "to": "Người phê duyệt hiện tại", "note": "Mỗi lần đến lượt chỉ nhắc một lần; tính lại từ đầu sau khi bị trả lại hoặc đổi người" },
-      "deadline": { "when": "Còn 5 ngày đến thời hạn mà chưa xử lý", "to": "Người phê duyệt đang đến lượt tại thời điểm đó", "note": "Chỉ gửi một lần; không gửi cho người đến lượt sau ngày nhắc, cũng không gửi khi đã quá thời hạn" }
+      "deadline": { "when": "Còn 5 ngày đến thời hạn của bước đó (nhà máy hoặc kiểm toán) mà chưa xử lý", "to": "Người phê duyệt đang đến lượt tại thời điểm đó", "note": "Mỗi thời hạn chỉ gửi một lần; không gửi cho người đến lượt sau ngày nhắc, cũng không gửi khi đã quá thời hạn" }
     },
     "summary": {
       "name": "Tổng hợp tự đánh giá",

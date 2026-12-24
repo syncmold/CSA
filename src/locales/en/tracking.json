@@ -13,7 +13,7 @@
     "in_progress": "In progress",
     "closed": "Closed"
   },
-  "subtitle": "{{year}} · due {{due}}",
+  "subtitle": "{{year}} · plants due {{plantDue}} · audit due {{auditDue}}",
   "views": {
     "heatmap": "Heat map",
     "queue": "Longest waiting"
@@ -95,11 +95,12 @@
     "enteredAt": "Entered this step (Taipei time)",
     "days": "Days at step",
     "closedAt": "Closed on",
-    "dueDate": "Due date"
+    "plantDue": "Plant due date",
+    "auditDue": "Audit due date"
   },
   "unassigned": "To be assigned",
   "phone": {
-    "subtitle": "{{year}} · due {{due}}",
+    "subtitle": "Due: plants {{plantDue}}, audit {{auditDue}}",
     "kpi": {
       "total": "Assessments",
       "totalSub": "{{plants}} plants · {{count}} not launched",

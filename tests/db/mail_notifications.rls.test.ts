@@ -171,9 +171,10 @@ describe('排信', () => {
     expect((await brief()).filter(([kind]) => kind === 'reminder')).toEqual([])
   })
 
-  it('截止日提醒：截止日前 5 天起，還輪到的人一封，只排一次；提醒日之後才輪到的、過了截止日的不排（Q176）', async () => {
+  it('截止日提醒：廠區截止日前 5 天起，還輪到的人一封，只排一次；提醒日之後才輪到的、過了截止日的不排（Q176、Q195）', async () => {
     const cycle = (ok(await admin.from('assessment').select('cycle_id').eq('id', form).single()) as { cycle_id: string }).cycle_id
-    const due = (days: number) => admin.from('annual_cycle').update({ due_date: taipeiDay(days) }).eq('id', cycle)
+    // 停在第 1 關是第一段：看廠區截止日，稽核截止日還在 2099 年。
+    const due = (days: number) => admin.from('annual_cycle').update({ plant_due_date: taipeiDay(days) }).eq('id', cycle)
     const deadlines = async () => (await brief()).filter(([kind]) => kind === 'deadline')
     try {
       // 輪到是 3 天多以前；今天是截止日前第 5 天。
@@ -181,9 +182,10 @@ describe('排信', () => {
       ok(await admin.rpc('mail_enqueue_deadlines'))
       ok(await admin.rpc('mail_enqueue_reminders'))
       expect(await deadlines()).toEqual([['deadline', 1, EMP.self]])
-      const waiting = async () => (ok(await admin.rpc('mail_claim', { p_limit: 100000, p_hold: '0 seconds', p_all: true })) as { kind: string; assessment_id: string | null; still_waiting: boolean }[])
-        .find((m) => m.kind === 'deadline' && m.assessment_id === form)?.still_waiting
-      expect(await waiting()).toBe(true)
+      const claimed = async () => (ok(await admin.rpc('mail_claim', { p_limit: 100000, p_hold: '0 seconds', p_all: true })) as { kind: string; assessment_id: string | null; still_waiting: boolean; due_date: string }[])
+        .find((m) => m.kind === 'deadline' && m.assessment_id === form)
+      const waiting = async () => (await claimed())?.still_waiting
+      expect(await claimed()).toMatchObject({ still_waiting: true, due_date: taipeiDay(5) })
       // 過了截止日：排好還沒寄出的不寄了，也不再排。
       ok(await due(-1))
       expect(await waiting()).toBe(false)
@@ -197,7 +199,7 @@ describe('排信', () => {
       expect(await deadlines()).toEqual([])
     } finally {
       ok(await admin.from('mail_outbox').delete().eq('assessment_id', form).eq('kind', 'deadline'))
-      ok(await admin.from('annual_cycle').update({ due_date: '2099-12-31' }).eq('id', cycle))
+      ok(await admin.from('annual_cycle').update({ plant_due_date: '2099-12-31' }).eq('id', cycle))
     }
   })
 
@@ -287,6 +289,21 @@ describe('排信', () => {
   it('一路簽到結案：送出後才輪到的關卡是輪到簽核的信，結案後沒有還在等的信', async () => {
     ok(await (await as(EMP.mgr)).rpc('approve_assessment_step', { p_assessment_id: form }))
     ok(await (await as(EMP.plantMgr)).rpc('approve_assessment_step', { p_assessment_id: form }))
+    // 輪到台北稽核人員是第二段：廠區截止日到了不提醒，稽核截止日前 5 天才提醒，信裡也是稽核截止日（Q195）。
+    const cycle = (ok(await admin.from('assessment').select('cycle_id').eq('id', form).single()) as { cycle_id: string }).cycle_id
+    ok(await admin.from('mail_outbox').update({ arrived_at: new Date(Date.now() - 2 * 86_400_000).toISOString() }).eq('assessment_id', form).eq('kind', 'turn').eq('recipient_emp_id', EMP.boss))
+    const deadlines = async (plant: number, audit: number) => {
+      ok(await admin.from('annual_cycle').update({ plant_due_date: taipeiDay(plant), due_date: taipeiDay(audit) }).eq('id', cycle))
+      ok(await admin.rpc('mail_enqueue_deadlines'))
+      return (await brief()).filter(([kind]) => kind === 'deadline')
+    }
+    expect(await deadlines(3, 60)).toEqual([])
+    expect(await deadlines(-1, 4)).toEqual([['deadline', 4, EMP.boss]])
+    const mail = (ok(await admin.rpc('mail_claim', { p_limit: 100000, p_hold: '0 seconds', p_all: true })) as { kind: string; assessment_id: string | null; due_date: string }[])
+      .find((m) => m.kind === 'deadline' && m.assessment_id === form)
+    expect(mail).toMatchObject({ due_date: taipeiDay(4), still_waiting: true })
+    ok(await admin.from('mail_outbox').delete().eq('assessment_id', form).eq('kind', 'deadline'))
+    ok(await admin.from('annual_cycle').update({ plant_due_date: '2099-12-31', due_date: '2099-12-31' }).eq('id', cycle))
     ok(await boss.rpc('approve_assessment_step', { p_assessment_id: form }))
     ok(await boss.rpc('approve_assessment_step', { p_assessment_id: form }))
     expect(ok(await admin.from('assessment').select('status').eq('id', form).single())).toEqual({ status: 'closed' })

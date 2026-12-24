@@ -150,7 +150,7 @@ export function AssessmentPage() {
         items={[
           { key: 'year', label: t('assessments.year'), children: a.annual_cycle.year },
           { key: 'plant', label: t('assessments.plant'), children: shownPlantCode(a.plant.factory_code, a.plant.name) ? `${a.plant.name}${t('common:inParens', { text: a.plant.factory_code })}` : a.plant.name },
-          { key: 'due', label: t('assessments.dueDate'), children: a.annual_cycle.due_date },
+          { key: 'due', label: t('assessments.dueDate'), children: a.due_date },
           {
             key: 'status',
             label: t('assessments.status'),

@@ -1,8 +1,9 @@
 // 呈現用純函式 for 自評表發起 (#12；廠區篩選與補發 #115、Q119；讀自評範本、照範本篩選 Q165). Whether a combination can
 // be launched, and in which years it already was, comes from the database (`tpl_launch_candidates`, Q89); these only
 // keep track of what is shown and checked and put the answers into words.
+import dayjs, { type Dayjs } from 'dayjs'
 import type { TFunction } from 'i18next'
-import type { Combo, DepartedSigner, LaunchCandidate, LaunchResult } from '../api/launch'
+import type { Combo, DepartedSigner, DueDates, LaunchCandidate, LaunchResult } from '../api/launch'
 import { plantCodeName } from './plantChoice'
 import { signoffPath } from './signoffSettings'
 import { stepLabel } from './signoff'
@@ -29,6 +30,27 @@ export function isYearFull(candidates: readonly LaunchCandidate[], year: number 
 /** Identifies a 廠區 × 評估類別 in the page's unchecked set (a row may have no template yet). */
 export function candidateKey(c: Pick<LaunchCandidate, 'category_id' | 'plant_id'>): string {
   return `${c.category_id}|${c.plant_id}`
+}
+
+/** The 截止日 of a first launch, in the order they are entered: the 廠區's, then the 稽核's (Q195). */
+export const DUE_STAGES = ['plant', 'audit'] as const satisfies readonly (keyof DueDates)[]
+export type DueStage = (typeof DUE_STAGES)[number]
+export type PickedDues = Record<DueStage, Dayjs | null>
+export const NO_DUES: PickedDues = { plant: null, audit: null }
+
+/** Whether `stage`'s calendar greys out this day: before today, or a 稽核截止日 before the 廠區截止日. */
+export const dueDisabled = (picked: PickedDues, stage: DueStage) => (day: Dayjs) =>
+  day.isBefore(dayjs(), 'day') || (stage === 'audit' && picked.plant !== null && day.isBefore(picked.plant, 'day'))
+
+/** Picks one 截止日; a 廠區截止日 moved past the 稽核截止日 leaves the latter to be picked again. */
+export function pickDue(picked: PickedDues, stage: DueStage, day: Dayjs | null): PickedDues {
+  const next = { ...picked, [stage]: day }
+  return next.plant && next.audit?.isBefore(next.plant, 'day') ? { ...next, audit: null } : next
+}
+
+/** Both 截止日 as the database takes them; null until both are picked. */
+export function pickedDues({ plant, audit }: PickedDues): DueDates | null {
+  return plant && audit ? { plant: plant.format('YYYY-MM-DD'), audit: audit.format('YYYY-MM-DD') } : null
 }
 
 export interface TemplateOption {

@@ -41,7 +41,8 @@ interface AssessmentTree {
   status: string
   current_step_position: number
   plant: { factory_code: string }
-  annual_cycle: { year: number; due_date: string }
+  due_date: string
+  annual_cycle: { year: number }
   assessment_section: {
     position: number
     name: string
@@ -247,7 +248,8 @@ describe('自評表快照', () => {
       status: 'in_progress',
       current_step_position: 1,
       plant: { factory_code: FACTORY },
-      annual_cycle: { year: YEAR, due_date: DUE },
+      due_date: DUE,
+      annual_cycle: { year: YEAR },
     })
     const sections = sorted(a!.assessment_section).map((s) => [
       s.name,
